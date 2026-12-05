@@ -2797,6 +2797,46 @@
               }));
             }
           }
+          const [fRes, cRes] = await Promise.all([
+            fetch(`${cfg.url}/rest/v1/fines?select=*&order=created_at.desc`, { headers }),
+            fetch(`${cfg.url}/rest/v1/student_clearance_view?select=*&limit=1`, { headers })
+          ]);
+
+          if (fRes.ok) {
+            const fineRows = await fRes.json();
+            if (Array.isArray(fineRows) && fineRows.length > 0) {
+              ANNUAL_CHARGES.forEach((m) => { m.late = 0; m.damage = 0; m.note = 'No charges'; });
+              fineRows.forEach((f) => {
+                const dt = new Date(f.created_at);
+                const idx = isNaN(dt.getTime()) ? 0 : dt.getMonth();
+                const amt = Number(f.amount || 0);
+                if (f.type === 'damage' || f.type === 'lost') {
+                  ANNUAL_CHARGES[idx].damage += amt;
+                } else {
+                  ANNUAL_CHARGES[idx].late += amt;
+                }
+                ANNUAL_CHARGES[idx].note = f.note || (f.type === 'damage' ? 'Book damage' : 'Late return');
+              });
+              if (typeof rebuildOwedChart === 'function') rebuildOwedChart();
+            }
+          }
+
+          if (cRes.ok) {
+            const cRows = await cRes.json();
+            if (Array.isArray(cRows) && cRows[0]) {
+              const clr = cRows[0];
+              const unpaid = Number(clr.unpaid_balance || 0);
+              const banner = document.getElementById('clearanceBanner');
+              const statusTxt = document.getElementById('clearanceStatusText');
+              const owedEl = document.getElementById('cartTotalOwed');
+              if (owedEl) owedEl.textContent = `₱${unpaid.toFixed(2)}`;
+              if (banner && statusTxt) {
+                banner.className = 'clearance-banner ' + (clr.is_cleared ? 'clearance-ok' : 'clearance-blocked');
+                statusTxt.textContent = clr.is_cleared ? 'Cleared ✓' : `Clearance Hold — Pay ₱${unpaid.toFixed(2)}`;
+              }
+            }
+          }
+
           renderCartAndClearance();
         } catch (err) {}
       }
