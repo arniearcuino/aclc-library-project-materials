@@ -2788,7 +2788,8 @@
       }
 
       let fineRatePerDay = 10;
-      let borrowedCart = [];
+      let borrowedCart = JSON.parse(localStorage.getItem('aclc_reserve_cart') || '[]');
+      function saveReserveCart() { localStorage.setItem('aclc_reserve_cart', JSON.stringify(borrowedCart)); }
       let activeLoans = JSON.parse(localStorage.getItem('aclc_active_loans') || '[]');
       let waitlistIds = new Set(JSON.parse(localStorage.getItem('aclc_waitlist_ids') || '[]'));
       let simDaysOffset = 0;
@@ -2924,6 +2925,7 @@
       });
 
       function renderCartAndClearance() {
+        if (typeof saveReserveCart === 'function') saveReserveCart();
         const cartBadge = document.getElementById('cartBadge');
         const cartBody = document.getElementById('cartBody');
         const cartTotalOwed = document.getElementById('cartTotalOwed');
@@ -3321,12 +3323,12 @@
       renderFullCatalog();
 
       // 2026 Annual Charges Graph & History Filter
-      const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-      let annualCharges = MONTHS.map(m => ({ m, late: 0, damage: 0, note: 'No charges' }));
-      const owedBarChart = document.getElementById('owedBarChart');
-      const owedMonths = document.getElementById('owedMonths');
-      const owedMonthLabel = document.getElementById('owedMonthLabel');
-      const owedMonthAmt = document.getElementById('owedMonthAmt');
+      var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      var annualCharges = MONTHS.map(m => ({ m, late: 0, damage: 0, note: 'No charges' }));
+      var owedBarChart = document.getElementById('owedBarChart');
+      var owedMonths = document.getElementById('owedMonths');
+      var owedMonthLabel = document.getElementById('owedMonthLabel');
+      var owedMonthAmt = document.getElementById('owedMonthAmt');
 
       function selectOwedMonth(idx) {
         const d = annualCharges[idx] || { m: MONTHS[idx], late: 0, damage: 0, note: 'No charges' };
@@ -3338,7 +3340,13 @@
       }
 
       function renderOwedChartAndHistory() {
-        annualCharges = MONTHS.map(m => ({ m, late: 0, damage: 0, note: 'No charges' }));
+        const mNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        MONTHS = mNames;
+        annualCharges = mNames.map(m => ({ m, late: 0, damage: 0, note: 'No charges' }));
+        owedBarChart = document.getElementById('owedBarChart');
+        owedMonths = document.getElementById('owedMonths');
+        owedMonthLabel = document.getElementById('owedMonthLabel');
+        owedMonthAmt = document.getElementById('owedMonthAmt');
         const adminHist = JSON.parse(localStorage.getItem('aclc_admin_history_records') || '[]')
           .filter(r => !activeStudent.studentId || r.studentId === activeStudent.studentId);
 
