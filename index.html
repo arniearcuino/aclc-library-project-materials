@@ -1779,7 +1779,10 @@
     /* Printable Digital Library Card */
     .aclc-lib-card {
       position: relative;
-      background: #ffffff;
+      background-color: #ffffff;
+      background-image: url('/card-bg.jpg');
+      background-size: cover;
+      background-position: center;
       border: 1.5px solid #cbd5e1;
       border-radius: 12px;
       padding: 18px 20px;
@@ -3267,7 +3270,7 @@
                 </div>
               </div>
               <div class="no-print-card" style="margin-top:12px;display:flex;justify-content:flex-end;">
-                <button type="button" onclick="window.print()" style="background:var(--navy-primary);color:#fff;border:none;padding:9px 16px;border-radius:6px;font-weight:700;cursor:pointer;">Print Library Card (Ctrl+P)</button>
+                <button type="button" onclick="window.print()" style="background:var(--navy-primary);color:#fff;border:none;padding:9px 16px;border-radius:6px;font-weight:700;cursor:pointer;">Print Library Card</button>
               </div>
             `);
           }
