@@ -1928,10 +1928,6 @@
       </div>
 
       <div class="nav-right">
-        <button type="button" id="dashScanBtn" class="btn-cart" style="background:var(--gold);color:#071936;border-color:var(--gold);font-weight:800;" aria-label="Scan Book Barcode">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
-          <span>Scan Book</span>
-        </button>
         <div class="cart-wrap">
         <button type="button" class="btn-cart" id="cartBtn" aria-label="Open Borrowed Cart">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2014,6 +2010,7 @@
             />
           </div>
           <button type="submit" class="btn-search">Search Catalog</button>
+          <button type="button" id="dashScanBtn" class="btn-search" style="background:var(--gold);color:#071936;margin-left:8px;">Scan Book</button>
         </form>
       </div>
 
@@ -2560,6 +2557,7 @@
           const id = Number(holdBtn.getAttribute('data-hold-id'));
           const book = booksData.find((b) => b.id === id);
           if (!book) return;
+          if (isGuestMode) { showToast('Guest mode is browse-only. Sign in with a Student ID to reserve books.'); return; }
           book.held = !book.held;
           syncHoldAcrossLists(book.title, book.held);
           if (book.held) recordBorrowInSupabase(book); else removeFromBorrowedCart(book.title);
@@ -2727,6 +2725,7 @@
           const id = Number(hBtn.getAttribute('data-full-hold'));
           const b = fullCatalogBooks.find((x) => x.id === id);
           if (!b) return;
+          if (isGuestMode) { showToast('Guest mode is browse-only. Sign in with a Student ID to reserve books.'); return; }
           if (b.available === 0) {
             showToast(`Added "${b.title}" to your waitlist.`);
             return;
@@ -2863,6 +2862,13 @@
             showToast(`Checked out "${chosen.bookTitle}" to Not Returned Yet.`);
           });
         }, 30);
+      }
+      const isGuestMode = !!(activeStudent && (activeStudent.isGuest || String(activeStudent.studentId || '').toUpperCase() === 'GUEST'));
+      if (isGuestMode) {
+        document.getElementById('cartBtn')?.setAttribute('hidden', '');
+        document.getElementById('dashScanBtn')?.setAttribute('hidden', '');
+        document.getElementById('catalogScanBtn')?.setAttribute('hidden', '');
+        document.querySelector('[data-profile="Library Card"]')?.setAttribute('hidden', '');
       }
       document.getElementById('dashScanBtn')?.addEventListener('click', openScannerModal);
       document.getElementById('catalogScanBtn')?.addEventListener('click', openScannerModal);
