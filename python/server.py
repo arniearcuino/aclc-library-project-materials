@@ -340,6 +340,8 @@ def create_handler(
                 "/api/parse-id",
             ):
                 return True
+            if path.startswith("/api/reservations"):
+                return True
             if path in ("/api/scan/push", "/api/scan/lookup", "/api/scan/register-book", "/api/scan/update-book", "/api/scan/link-copy", "/api/scan/borrow", "/api/scan/return", "/api/scan/delete-book"):
                 return True
             if (
@@ -595,11 +597,40 @@ def create_handler(
                 snap = db.get_sync_snapshot() if db else {"books": [], "members": [], "loans": []}
                 return self._send_json({"ok": True, **snap})
 
+            if path == "/api/reservations":
+                if not self._require_auth():
+                    return
+                if not db:
+                    return self._send_json({"ok": False, "error": "Database unavailable"}, status=503)
+                qs = parse_qs(parsed.query)
+                student_id = str(qs.get("studentId", [""])[0]).strip()
+                reservations = db.list_reservations(student_id=student_id)
+                return self._send_json({"ok": True, "reservations": reservations})
+
+            if path == "/api/members/loan-history":
+                if not self._require_auth():
+                    return
+                if not db:
+                    return self._send_json({"ok": False, "error": "Database unavailable"}, status=503)
+                qs = parse_qs(parsed.query)
+                raw_id = str(qs.get("studentId", [""])[0]).strip()
+                parsed_id = parse_id_text(raw_id) if raw_id else {}
+                student_id = (
+                    parsed_id.get("student_id") or raw_id
+                    if parsed_id.get("ok")
+                    else raw_id
+                )
+                if not student_id:
+                    return self._send_json({"ok": False, "error": "Student ID is required"}, status=400)
+                history = db.get_member_loan_history(student_id)
+                fine_rate = float(public_env.get("OVERDUE_FINE_RATE") or 10)
+                return self._send_json({"ok": True, "fine_rate_per_day": fine_rate, **history})
+
             if path == "/api/members/clearance":
                 if not self._require_auth():
                     return
                 qs = parse_qs(parsed.query)
-                q = str(qs.get("query", [""])[0]).strip()
+                q = str(qs.get("query", qs.get("studentId", [""]))[0]).strip()
                 parsed_id = parse_id_text(q) if q else {}
                 lookup_key = (parsed_id.get("student_id") or parsed_id.get("full_name") or q) if parsed_id.get("ok") else q
                 fine_rate = float(public_env.get("OVERDUE_FINE_RATE") or 10)
@@ -974,11 +1005,19 @@ def create_handler(
                     body = self._read_json_body()
                 except (ValueError, UnicodeDecodeError):
                     return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
-                code = str(body.get("code") or "").strip()
-                raw_member = str(body.get("memberInput") or body.get("borrower") or "").strip()
+                code = str(body.get("code") or body.get("barcode") or "").strip()
+                raw_member = str(
+                    body.get("memberInput") or body.get("borrower") or body.get("studentId") or ""
+                ).strip()
                 parsed_id = parse_id_text(raw_member)
-                borrower_name = (parsed_id.get("full_name") or raw_member) if parsed_id.get("ok") else raw_member
-                student_id = parsed_id.get("student_id", "") if parsed_id.get("ok") else str(body.get("studentId") or "")
+                provided_student_id = str(body.get("studentId") or "").strip()
+                student_id = provided_student_id or (
+                    parsed_id.get("student_id", "") if parsed_id.get("ok") else ""
+                )
+                if parsed_id.get("ok") and re.match(r"^ACLC[-\s]*LIB[-\s]*", raw_member, re.IGNORECASE):
+                    borrower_name = student_id or raw_member
+                else:
+                    borrower_name = (parsed_id.get("full_name") or raw_member) if parsed_id.get("ok") else raw_member
                 dept = parsed_id.get("department", "BSIT") if parsed_id.get("ok") else str(body.get("dept") or "BSIT")
                 if not code or not borrower_name:
                     return self._send_json({"ok": False, "error": "Barcode and Student/Member ID are required"}, status=400)
@@ -1008,7 +1047,7 @@ def create_handler(
                     body = self._read_json_body()
                 except (ValueError, UnicodeDecodeError):
                     return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
-                code = str(body.get("code") or "").strip()
+                code = str(body.get("code") or body.get("barcode") or "").strip()
                 pay_fine = bool(body.get("payFine"))
                 raw_payer = str(body.get("payerId") or "").strip()
                 parsed_payer = parse_id_text(raw_payer) if raw_payer else {}
@@ -1032,7 +1071,7 @@ def create_handler(
                     body = self._read_json_body()
                 except (ValueError, UnicodeDecodeError):
                     return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
-                raw_query = str(body.get("query") or body.get("payerId") or "").strip()
+                raw_query = str(body.get("query") or body.get("payerId") or body.get("studentId") or "").strip()
                 if not raw_query:
                     return self._send_json({"ok": False, "error": "Scan or enter Student/Member ID to pay"}, status=400)
                 parsed_q = parse_id_text(raw_query)
@@ -1041,6 +1080,41 @@ def create_handler(
                 tendered_val = float(tendered) if tendered not in (None, "") else None
                 res = db.pay_member_fines(key, tendered=tendered_val)
                 return self._send_json(res, status=200 if res.get("ok") else 400)
+
+            if path in ("/api/reservations", "/api/reservations/cancel", "/api/reservations/approve"):
+                if not self._require_auth():
+                    return
+                if not db:
+                    return self._send_json({"ok": False, "error": "Database unavailable"}, status=503)
+                try:
+                    body = self._read_json_body()
+                except (ValueError, UnicodeDecodeError):
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+
+                if path == "/api/reservations":
+                    result = db.create_reservation(
+                        book_id=body.get("bookId"),
+                        book_title=str(body.get("bookTitle") or ""),
+                        isbn=str(body.get("isbn") or ""),
+                        student_id=str(body.get("studentId") or ""),
+                        requester_name=str(body.get("requesterName") or ""),
+                        dept=str(body.get("dept") or "BSIT"),
+                    )
+                    return self._send_json(result, status=200 if result.get("ok") else 400)
+
+                if path == "/api/reservations/cancel":
+                    result = db.cancel_reservation(body.get("reservationId"), str(body.get("studentId") or ""))
+                    return self._send_json(result, status=200 if result.get("ok") else 409)
+
+                loan_days = int(public_env.get("LOAN_PERIOD_DAYS") or 14)
+                fine_rate = float(public_env.get("OVERDUE_FINE_RATE") or 10)
+                result = db.approve_reservation(
+                    body.get("reservationId"),
+                    str(body.get("verifiedStudentId") or ""),
+                    loan_days=loan_days,
+                    fine_rate=fine_rate,
+                )
+                return self._send_json(result, status=200 if result.get("ok") else 409)
 
             if path == "/api/scan/push":
                 if not self._require_auth():

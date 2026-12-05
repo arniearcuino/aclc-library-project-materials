@@ -39,14 +39,19 @@
 ---
 
 ## 4. Key State & Flows in `index.html`
-- **Reserve Cart (`borrowedCart`):**
-  - Starts empty `[]` (no hardcoded placeholders).
-  - Topbar button is labeled **Reserve Cart**. Hovering shows `#cartPreviewList` with `×` remove buttons and **Lock & Reserve Books**.
-  - Clicking **Place Hold**, canceling hold, or clicking `×` calls `syncHoldAcrossLists()` / `removeFromBorrowedCart()` to keep Dashboard, Catalog, and Pickup counts in sync.
+- **Reservations and Reserve Cart:**
+  - The server-side SQLite `reservations` table, accessed through `python/db.py`, is authoritative for holds and waitlists. A reservation is not a loan and does not decrement available copies.
+  - Dashboard and Catalog holds use `POST /api/reservations`; the current student's queue is loaded from `GET /api/reservations?studentId=...`. `GET /api/books` supplies live `copies` and `available` values.
+  - `borrowedCart` remains local for unreserved cart items. On the next student-portal visit, legacy items marked **Locked & Reserved** or **Reserved** are imported idempotently for the signed-in student; unreserved items stay local.
+  - The Pickup panel shows each active reservation's per-book queue position and whether stock is currently available or waitlisted. A return changes the stock display to Available but does not remove or reorder the queue.
+- **Reservation Approval and Scanner Inventory:**
+  - Admin queue actions use `GET /api/reservations` and `POST /api/reservations/approve`. The server requires the matching student ID, first position for that book, available stock, and clear borrowing status before it creates a loan and decrements stock atomically.
+  - Scanner borrow (`POST /api/scan/borrow`) cannot bypass the first active reservation. Scanner return (`POST /api/scan/return`) marks the loan returned and restores one available copy; the student catalog refreshes from the same database.
 - **Not Returned Yet (`activeLoans`):**
-  - Populated when a book is scanned out via **Scan Book** (`#dashScanBtn`, `#catalogScanBtn`, or `/scan` → `POST /api/scan/borrow`).
+  - Loaded from `GET /api/members/loan-history?studentId=...` and updated when a book is scanned out via **Scan Book** (`#dashScanBtn`, `#catalogScanBtn`, or `/scan` → `POST /api/scan/borrow`).
   - Drives `Borrowed` KPI, `#sidebarLoanList` (with **Renew +7 days**), and `#activeLoansGrid` in **My Loans**.
 - **2026 Charges & History (`renderOwedChartAndHistory()`):**
-  - Dynamically computed from `activeLoans`, `simDaysOffset` (Settings simulation), and `aclc_admin_history_records` (`localStorage`). Zero hardcoded chart data.
+  - Dynamically computed from server-backed loan history and `fine_logs`, plus `activeLoans`, `simDaysOffset` (Settings simulation), and non-duplicate legacy `aclc_admin_history_records` (`localStorage`).
+  - Fine logs expose `paid` and `paid_at`; fine settlement is allowed only after overdue books are returned. Paying a fine never changes a loan's return status.
 - **Settings Simulation (`#settingsPanelView`):**
   - Accessible from Student Menu → **Settings**. Adjusts `simDaysOffset` (`+3 Days`, `+7 Days`, `Reset`) to test Due Soon and Overdue fines live.

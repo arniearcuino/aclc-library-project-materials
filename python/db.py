@@ -245,6 +245,359 @@ class LibraryDB:
                 out.append(d)
             return out
 
+    @staticmethod
+    def _normalize_student_id(value: str) -> str:
+        clean = str(value or "").strip()
+        clean = re.sub(r"^ACLC[-\s]*LIB[-\s]*", "", clean, flags=re.IGNORECASE)
+        return clean.upper()
+
+    @staticmethod
+    def _active_reservation_sql(alias: str = "r") -> str:
+        return (
+            f"LOWER(COALESCE({alias}.status, '')) NOT IN "
+            "('fulfilled', 'complete', 'completed', 'cancelled', 'canceled', 'expired', 'borrowed')"
+        )
+
+    def _reservation_rows_locked(self) -> List[Dict[str, Any]]:
+        rows = self._conn.execute(
+            f"""
+            SELECT r.id, r.book_id, r.member_id, r.book_title, r.requester_name, r.requested_date,
+                   r.status, r.created_at, m.student_id, m.dept, b.isbn, b.available, b.copies,
+                   b.cover_index, b.cover_url
+            FROM reservations r
+            LEFT JOIN members m ON m.id = r.member_id
+            LEFT JOIN books b ON b.id = r.book_id
+            WHERE {self._active_reservation_sql()}
+            ORDER BY r.book_id, r.created_at, r.id
+            """
+        ).fetchall()
+        positions: Dict[str, int] = {}
+        result: List[Dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            book_key = str(item.get("book_id") or item.get("book_title") or "")
+            positions[book_key] = positions.get(book_key, 0) + 1
+            item["queue_position"] = positions[book_key]
+            item["available"] = int(item.get("available") or 0)
+            item["copies"] = int(item.get("copies") or 0)
+            item["availability_status"] = "Available" if item["available"] > 0 else "Waitlist"
+            result.append(item)
+        return result
+
+    def list_reservations(self, student_id: str = "") -> List[Dict[str, Any]]:
+        expected_id = self._normalize_student_id(student_id)
+        with self._lock:
+            rows = self._reservation_rows_locked()
+
+        reservations: List[Dict[str, Any]] = []
+        for item in rows:
+            if expected_id and self._normalize_student_id(item.get("student_id", "")) != expected_id:
+                continue
+            clearance_key = item.get("student_id") or item.get("requester_name") or ""
+            clearance = self.check_member_clearance(str(clearance_key))
+            item["cleared"] = bool(clearance["cleared"])
+            item["total_due"] = float(clearance["total_due"])
+            item["is_first_in_queue"] = item["queue_position"] == 1
+            item["can_approve"] = (
+                item["is_first_in_queue"] and item["available"] > 0 and item["cleared"]
+            )
+            reservations.append(item)
+        return reservations
+
+    def create_reservation(
+        self,
+        book_id: Any = None,
+        book_title: str = "",
+        isbn: str = "",
+        student_id: str = "",
+        requester_name: str = "",
+        dept: str = "BSIT",
+    ) -> Dict[str, Any]:
+        clean_student_id = str(student_id or "").strip()
+        normalized_student_id = self._normalize_student_id(clean_student_id)
+        clean_title = str(book_title or "").strip()
+        clean_isbn = str(isbn or "").strip()
+        clean_name = str(requester_name or "").strip() or clean_student_id
+        if not normalized_student_id:
+            return {"ok": False, "error": "Student ID is required"}
+
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                book = None
+                if book_id not in (None, ""):
+                    book = self._conn.execute("SELECT * FROM books WHERE id = ?", (str(book_id),)).fetchone()
+                if not book and clean_isbn and clean_isbn != "—":
+                    for candidate in self._conn.execute("SELECT * FROM books").fetchall():
+                        if self._norm_code(candidate["isbn"]) == self._norm_code(clean_isbn):
+                            book = candidate
+                            break
+                if not book and clean_title:
+                    book = self._conn.execute(
+                        "SELECT * FROM books WHERE LOWER(TRIM(title)) = LOWER(TRIM(?)) ORDER BY id DESC LIMIT 1",
+                        (clean_title,),
+                    ).fetchone()
+                if not book:
+                    self._conn.rollback()
+                    return {"ok": False, "error": "Book was not found in the library catalog"}
+
+                member = None
+                for candidate in self._conn.execute("SELECT * FROM members").fetchall():
+                    if self._normalize_student_id(candidate["student_id"]) == normalized_student_id:
+                        member = candidate
+                        break
+                if member:
+                    member_id = int(member["id"])
+                    if not clean_name or clean_name == clean_student_id:
+                        clean_name = str(member["name"] or clean_name)
+                else:
+                    cursor = self._conn.execute(
+                        "INSERT INTO members (student_id, name, dept, status) VALUES (?, ?, ?, 'Active')",
+                        (normalized_student_id, clean_name, str(dept or "BSIT").strip() or "BSIT"),
+                    )
+                    member_id = int(cursor.lastrowid)
+
+                duplicate = self._conn.execute(
+                    f"""
+                    SELECT id FROM reservations r
+                    WHERE r.book_id = ? AND r.member_id = ? AND {self._active_reservation_sql()}
+                    ORDER BY r.created_at, r.id LIMIT 1
+                    """,
+                    (book["id"], member_id),
+                ).fetchone()
+                if duplicate:
+                    reservation_id = int(duplicate["id"])
+                    self._conn.commit()
+                    created = False
+                else:
+                    cursor = self._conn.execute(
+                        """
+                        INSERT INTO reservations
+                          (book_id, member_id, book_title, requester_name, requested_date, status)
+                        VALUES (?, ?, ?, ?, ?, 'Pending')
+                        """,
+                        (
+                            book["id"],
+                            member_id,
+                            book["title"],
+                            clean_name,
+                            datetime.now().strftime("%Y-%m-%d"),
+                        ),
+                    )
+                    reservation_id = int(cursor.lastrowid)
+                    self._conn.commit()
+                    created = True
+            except Exception:
+                self._conn.rollback()
+                raise
+
+        reservation = next(
+            (item for item in self.list_reservations() if int(item["id"]) == reservation_id),
+            None,
+        )
+        return {"ok": True, "created": created, "reservation": reservation}
+
+    def cancel_reservation(self, reservation_id: Any, student_id: str) -> Dict[str, Any]:
+        normalized_student_id = self._normalize_student_id(student_id)
+        if not normalized_student_id:
+            return {"ok": False, "error": "Student ID is required"}
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._conn.execute(
+                    """
+                    SELECT r.id, r.status, m.student_id
+                    FROM reservations r LEFT JOIN members m ON m.id = r.member_id
+                    WHERE r.id = ?
+                    """,
+                    (reservation_id,),
+                ).fetchone()
+                if not row:
+                    self._conn.rollback()
+                    return {"ok": False, "error": "Reservation not found"}
+                if self._normalize_student_id(row["student_id"]) != normalized_student_id:
+                    self._conn.rollback()
+                    return {"ok": False, "error": "Student ID does not match this reservation"}
+                if str(row["status"] or "").lower() in {
+                    "fulfilled", "complete", "completed", "cancelled", "canceled", "expired", "borrowed"
+                }:
+                    self._conn.rollback()
+                    return {"ok": False, "error": "Reservation is no longer active"}
+                self._conn.execute("UPDATE reservations SET status = 'Cancelled' WHERE id = ?", (row["id"],))
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
+        return {"ok": True, "reservation_id": int(reservation_id)}
+
+    def approve_reservation(
+        self,
+        reservation_id: Any,
+        verified_student_id: str,
+        loan_days: int = 14,
+        fine_rate: float = 10.0,
+    ) -> Dict[str, Any]:
+        verified_id = self._normalize_student_id(verified_student_id)
+        if not verified_id:
+            return {"ok": False, "error": "Scan or enter the student's ID before approval"}
+
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = self._conn.execute(
+                    """
+                    SELECT r.*, m.student_id, m.name, m.dept, b.available, b.copies, b.cover_index, b.isbn
+                    FROM reservations r
+                    LEFT JOIN members m ON m.id = r.member_id
+                    LEFT JOIN books b ON b.id = r.book_id
+                    WHERE r.id = ?
+                    """,
+                    (reservation_id,),
+                ).fetchone()
+                if not row:
+                    self._conn.rollback()
+                    return {"ok": False, "error": "Reservation not found"}
+                if str(row["status"] or "").lower() in {
+                    "fulfilled", "complete", "completed", "cancelled", "canceled", "expired", "borrowed"
+                }:
+                    self._conn.rollback()
+                    return {"ok": False, "error": "Reservation is no longer active"}
+                if self._normalize_student_id(row["student_id"]) != verified_id:
+                    self._conn.rollback()
+                    return {"ok": False, "error": "Scanned student ID does not match the reservation"}
+
+                first = self._conn.execute(
+                    f"""
+                    SELECT id FROM reservations r
+                    WHERE r.book_id = ? AND {self._active_reservation_sql()}
+                    ORDER BY r.created_at, r.id LIMIT 1
+                    """,
+                    (row["book_id"],),
+                ).fetchone()
+                if not first or int(first["id"]) != int(row["id"]):
+                    self._conn.rollback()
+                    return {"ok": False, "error": "Only the first reservation in this book's queue may be approved"}
+
+                book = self._conn.execute(
+                    "SELECT id, title, isbn, available, cover_index FROM books WHERE id = ?",
+                    (row["book_id"],),
+                ).fetchone()
+                if not book or int(book["available"] or 0) <= 0:
+                    self._conn.rollback()
+                    return {"ok": False, "error": "No copies are currently available; reservation remains queued"}
+
+                clearance = self._check_member_clearance_locked(
+                    str(row["student_id"] or row["requester_name"] or ""),
+                    fine_rate=fine_rate,
+                )
+                if not clearance["cleared"]:
+                    self._conn.rollback()
+                    return {
+                        "ok": False,
+                        "blocked": True,
+                        "error": "Student has an outstanding fine or overdue loan",
+                        "clearance": clearance,
+                    }
+
+                changed = self._conn.execute(
+                    "UPDATE books SET available = available - 1, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND available > 0",
+                    (book["id"],),
+                )
+                if changed.rowcount != 1:
+                    self._conn.rollback()
+                    return {"ok": False, "error": "No copies are currently available; reservation remains queued"}
+
+                today = datetime.now()
+                borrowed_date = self._fmt_date(today)
+                due_date = self._fmt_date(today + timedelta(days=max(1, int(loan_days))))
+                borrower_name = str(row["name"] or row["requester_name"] or "")
+                cursor = self._conn.execute(
+                    """
+                    INSERT INTO loans
+                      (book_id, member_id, book_title, borrower_name, borrowed_date, due_date, status, cover_index)
+                    VALUES (?, ?, ?, ?, ?, ?, 'Borrowed', ?)
+                    """,
+                    (
+                        book["id"],
+                        row["member_id"],
+                        book["title"],
+                        borrower_name,
+                        borrowed_date,
+                        due_date,
+                        int(book["cover_index"] or 1),
+                    ),
+                )
+                self._conn.execute(
+                    "UPDATE reservations SET status = 'Fulfilled' WHERE id = ?",
+                    (row["id"],),
+                )
+                self._conn.commit()
+                loan = dict(self._conn.execute("SELECT * FROM loans WHERE id = ?", (cursor.lastrowid,)).fetchone())
+                updated_book = dict(self._conn.execute("SELECT * FROM books WHERE id = ?", (book["id"],)).fetchone())
+                return {"ok": True, "loan": loan, "book": updated_book}
+            except Exception:
+                self._conn.rollback()
+                raise
+
+    def get_member_loan_history(self, student_id: str) -> Dict[str, Any]:
+        normalized_id = self._normalize_student_id(student_id)
+        if not normalized_id:
+            return {"loans": [], "fine_logs": []}
+        with self._lock:
+            member_rows = self._conn.execute("SELECT id, student_id, name FROM members").fetchall()
+            name_counts: Dict[str, int] = {}
+            for row in member_rows:
+                name = str(row["name"] or "").casefold()
+                if name:
+                    name_counts[name] = name_counts.get(name, 0) + 1
+            matching_members = [
+                dict(row) for row in member_rows
+                if self._normalize_student_id(row["student_id"]) == normalized_id
+            ]
+            member_ids = [int(row["id"]) for row in matching_members]
+            member_names = {
+                str(row["name"] or "").casefold()
+                for row in matching_members
+                if name_counts.get(str(row["name"] or "").casefold()) == 1
+            }
+            legacy_names = sorted(member_names | {normalized_id.casefold()})
+            member_clause = ""
+            member_params: List[Any] = []
+            if member_ids:
+                placeholders = ",".join("?" for _ in member_ids)
+                member_clause = f"l.member_id IN ({placeholders}) OR "
+                member_params.extend(member_ids)
+            name_placeholders = ",".join("?" for _ in legacy_names)
+            loan_rows = self._conn.execute(
+                f"""
+                SELECT l.id, l.book_id, l.member_id, l.book_title, l.borrower_name, l.borrowed_date,
+                       l.due_date, l.status, l.cover_index, l.returned_at, l.created_at,
+                       b.isbn, b.cover_url
+                FROM loans l LEFT JOIN books b ON b.id = l.book_id
+                WHERE {member_clause}(l.member_id IS NULL AND LOWER(l.borrower_name) IN ({name_placeholders}))
+                ORDER BY l.created_at DESC, l.id DESC
+                """,
+                tuple(member_params + legacy_names),
+            ).fetchall()
+            fine_rows = self._conn.execute(
+                """
+                SELECT id, member_key, borrower_name, book_title, book_isbn, due_date, overdue_days,
+                       amount, paid, paid_at, created_at
+                FROM fine_logs ORDER BY created_at DESC, id DESC
+                """
+            ).fetchall()
+
+        loans = [dict(row) for row in loan_rows]
+        fine_logs = [
+            dict(row) for row in fine_rows
+            if self._normalize_student_id(row["member_key"]) == normalized_id
+            or (
+                str(row["member_key"] or "").casefold() in member_names
+                and str(row["borrower_name"] or "").casefold() in member_names
+            )
+        ]
+        return {"loans": loans, "fine_logs": fine_logs}
+
     def link_copy_barcode(self, book_id: str, barcode: str) -> Dict[str, Any]:
         clean_code = str(barcode or "").strip()
         if not clean_code:
@@ -599,58 +952,94 @@ class LibraryDB:
             }
 
     def check_member_clearance(self, query: str, fine_rate: float = 10.0) -> Dict[str, Any]:
-        clean = str(query or "").strip()
         with self._lock:
-            member_row = self._conn.execute(
-                "SELECT id, student_id, name, dept, status FROM members WHERE LOWER(student_id) = LOWER(?) OR LOWER(name) = LOWER(?) LIMIT 1",
-                (clean, clean),
-            ).fetchone()
-            member = dict(member_row) if member_row else {"student_id": "", "name": clean, "dept": "BSIT", "status": "Active"}
-            borrower_name = member["name"] or clean
-            student_id = member.get("student_id") or ""
+            return self._check_member_clearance_locked(query, fine_rate)
 
-            active_loans = self._conn.execute(
-                "SELECT id, book_title, borrowed_date, due_date, status FROM loans WHERE returned_at IS NULL AND LOWER(borrower_name) = LOWER(?)",
-                (borrower_name,),
+    def _check_member_clearance_locked(self, query: str, fine_rate: float = 10.0) -> Dict[str, Any]:
+        clean = str(query or "").strip()
+        member_row = self._conn.execute(
+            "SELECT id, student_id, name, dept, status FROM members WHERE LOWER(student_id) = LOWER(?) OR LOWER(name) = LOWER(?) LIMIT 1",
+            (clean, clean),
+        ).fetchone()
+        if not member_row:
+            members = self._conn.execute(
+                "SELECT id, student_id, name, dept, status FROM members"
             ).fetchall()
-            overdue_loans = []
-            for l in active_loans:
-                od = self._calc_overdue_days(l["due_date"])
-                if od > 0 or l["status"] == "Overdue":
-                    days = max(1, od) if l["status"] == "Overdue" and od == 0 else od
-                    overdue_loans.append({**dict(l), "overdue_days": days, "fine_amount": round(days * fine_rate, 2)})
+            member_row = next(
+                (
+                    row for row in members
+                    if self._normalize_student_id(row["student_id"]) == self._normalize_student_id(clean)
+                ),
+                None,
+            )
+        member = dict(member_row) if member_row else {"student_id": "", "name": clean, "dept": "BSIT", "status": "Active"}
+        borrower_name = member["name"] or clean
+        student_id = member.get("student_id") or ""
 
-            unpaid_rows = self._conn.execute(
-                """
-                SELECT id, borrower_name, book_title, book_isbn, due_date, overdue_days, amount, paid, created_at
-                FROM fine_logs
-                WHERE paid = 0 AND (LOWER(borrower_name) = LOWER(?) OR (? != '' AND LOWER(member_key) = LOWER(?)))
-                ORDER BY id DESC
-                """,
-                (borrower_name, student_id, student_id),
-            ).fetchall()
-            unpaid_fines = [dict(r) for r in unpaid_rows]
-            fine_total = round(sum(f["amount"] for f in unpaid_fines) + sum(l["fine_amount"] for l in overdue_loans), 2)
-            cleared = len(overdue_loans) == 0 and len(unpaid_fines) == 0
-            summary_row = self._conn.execute(
-                "SELECT COALESCE(SUM(CASE WHEN paid = 1 THEN amount ELSE 0 END), 0) AS total_collected FROM fine_logs"
-            ).fetchone()
-            return {
-                "cleared": cleared,
-                "member": member,
-                "overdue_loans": overdue_loans,
-                "unpaid_fines": unpaid_fines,
-                "total_due": fine_total,
-                "total_collected": round(float(summary_row["total_collected"] or 0), 2),
-            }
+        active_loans = self._conn.execute(
+            "SELECT id, book_title, borrowed_date, due_date, status FROM loans WHERE returned_at IS NULL AND LOWER(borrower_name) = LOWER(?)",
+            (borrower_name,),
+        ).fetchall()
+        overdue_loans = []
+        for loan in active_loans:
+            overdue_days = self._calc_overdue_days(loan["due_date"])
+            if overdue_days > 0 or loan["status"] == "Overdue":
+                days = max(1, overdue_days) if loan["status"] == "Overdue" and overdue_days == 0 else overdue_days
+                overdue_loans.append(
+                    {**dict(loan), "overdue_days": days, "fine_amount": round(days * fine_rate, 2)}
+                )
+
+        unpaid_rows = self._conn.execute(
+            """
+            SELECT id, borrower_name, book_title, book_isbn, due_date, overdue_days, amount, paid, created_at
+            FROM fine_logs
+            WHERE paid = 0 AND (LOWER(borrower_name) = LOWER(?) OR (? != '' AND LOWER(member_key) = LOWER(?)))
+            ORDER BY id DESC
+            """,
+            (borrower_name, student_id, student_id),
+        ).fetchall()
+        unpaid_fines = [dict(row) for row in unpaid_rows]
+        fine_total = round(
+            sum(float(fine["amount"] or 0) for fine in unpaid_fines)
+            + sum(float(loan["fine_amount"] or 0) for loan in overdue_loans),
+            2,
+        )
+        cleared = len(overdue_loans) == 0 and len(unpaid_fines) == 0
+        summary_row = self._conn.execute(
+            "SELECT COALESCE(SUM(CASE WHEN paid = 1 THEN amount ELSE 0 END), 0) AS total_collected FROM fine_logs"
+        ).fetchone()
+        return {
+            "cleared": cleared,
+            "member": member,
+            "overdue_loans": overdue_loans,
+            "unpaid_fines": unpaid_fines,
+            "total_due": fine_total,
+            "total_collected": round(float(summary_row["total_collected"] or 0), 2),
+        }
 
     def pay_member_fines(self, query: str, tendered: Optional[float] = None) -> Dict[str, Any]:
         clean = str(query or "").strip()
         with self._lock:
+            clearance = self._check_member_clearance_locked(clean)
+            if clearance["overdue_loans"]:
+                return {
+                    "ok": False,
+                    "error": "Return overdue books before settling fines",
+                    "total_due": clearance["total_due"],
+                }
             m_row = self._conn.execute(
                 "SELECT student_id, name FROM members WHERE LOWER(student_id) = LOWER(?) OR LOWER(name) = LOWER(?) LIMIT 1",
                 (clean, clean),
             ).fetchone()
+            if not m_row:
+                members = self._conn.execute("SELECT student_id, name FROM members").fetchall()
+                m_row = next(
+                    (
+                        row for row in members
+                        if self._normalize_student_id(row["student_id"]) == self._normalize_student_id(clean)
+                    ),
+                    None,
+                )
             alt_name = m_row["name"] if m_row else clean
             alt_sid = m_row["student_id"] if m_row and m_row["student_id"] else clean
             rows = self._conn.execute(
@@ -867,59 +1256,125 @@ class LibraryDB:
         pay_fines: bool = False,
     ) -> Dict[str, Any]:
         if pay_fines:
-            self.pay_member_fines(student_id or borrower_name)
-        clearance = self.check_member_clearance(student_id or borrower_name, fine_rate=fine_rate)
-        if not clearance["cleared"]:
-            return {"ok": False, "blocked": True, "clearance": clearance}
+            payment = self.pay_member_fines(student_id or borrower_name)
+            if not payment.get("ok"):
+                return {"ok": False, "blocked": True, "payment": payment}
 
         lookup = self.lookup_barcode(code, fine_rate=fine_rate)
         if lookup.get("status") == "new":
             return {"ok": False, "error": "Barcode not registered yet"}
         book = lookup["book"]
-        if int(book["available"] or 0) <= 0:
-            return {"ok": False, "error": "No available copies"}
 
         now = datetime.now()
         borrowed_str = self._fmt_date(now)
         due_str = self._fmt_date(now + timedelta(days=loan_days))
         with self._lock:
-            m_row = self._conn.execute(
-                "SELECT id, name, student_id, dept FROM members WHERE LOWER(name) = LOWER(?) OR (? != '' AND LOWER(student_id) = LOWER(?)) LIMIT 1",
-                (borrower_name, student_id, student_id),
-            ).fetchone()
-            if not m_row:
-                cur_m = self._conn.execute(
-                    "INSERT INTO members (student_id, name, dept, status) VALUES (?, ?, ?, 'Active')",
-                    (student_id, borrower_name, dept or "BSIT"),
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                member_rows = self._conn.execute("SELECT * FROM members").fetchall()
+                member = next(
+                    (
+                        candidate for candidate in member_rows
+                        if student_id
+                        and self._normalize_student_id(candidate["student_id"]) == self._normalize_student_id(student_id)
+                    ),
+                    None,
                 )
-                member_id = cur_m.lastrowid
-            else:
-                member_id = m_row["id"]
-                if not borrower_name or borrower_name == student_id:
-                    borrower_name = m_row["name"] or borrower_name
-                if not student_id:
-                    student_id = m_row["student_id"] or ""
-                if not dept:
-                    dept = m_row["dept"] or "BSIT"
-                self._conn.execute(
-                    "UPDATE members SET status = 'Active', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-                    (member_id,),
-                )
+                if not member and not student_id:
+                    member = next(
+                        (
+                            candidate for candidate in member_rows
+                            if str(candidate["name"] or "").casefold() == str(borrower_name or "").casefold()
+                        ),
+                        None,
+                    )
+                if not member:
+                    cursor = self._conn.execute(
+                        "INSERT INTO members (student_id, name, dept, status) VALUES (?, ?, ?, 'Active')",
+                        (self._normalize_student_id(student_id), borrower_name, dept or "BSIT"),
+                    )
+                    member_id = int(cursor.lastrowid)
+                else:
+                    member_id = int(member["id"])
+                    borrower_name = str(member["name"] or borrower_name)
+                    if not student_id:
+                        student_id = str(member["student_id"] or "")
+                    if not dept:
+                        dept = str(member["dept"] or "BSIT")
+                    self._conn.execute(
+                        "UPDATE members SET status = 'Active', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                        (member_id,),
+                    )
 
-            cur_l = self._conn.execute(
-                """
-                INSERT INTO loans (book_id, member_id, book_title, borrower_name, borrowed_date, due_date, status, cover_index, copy_barcode)
-                VALUES (?, ?, ?, ?, ?, ?, 'Borrowed', ?, ?)
-                """,
-                (book["id"], member_id, book["title"], borrower_name, borrowed_str, due_str, book.get("cover_index", 1), str(code or "").strip()),
-            )
-            self._conn.execute(
-                "UPDATE books SET available = MAX(0, available - 1), updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-                (book["id"],),
-            )
-            self._conn.commit()
-            loan = dict(self._conn.execute("SELECT * FROM loans WHERE id = ?", (cur_l.lastrowid,)).fetchone())
-            return {"ok": True, "book": book, "loan": loan, "borrower": borrower_name, "student_id": student_id, "dept": dept}
+                clearance = self._check_member_clearance_locked(student_id or borrower_name, fine_rate)
+                if not clearance["cleared"]:
+                    self._conn.rollback()
+                    return {"ok": False, "blocked": True, "clearance": clearance}
+
+                first_reservation = self._conn.execute(
+                    f"""
+                    SELECT r.id, r.member_id, m.student_id
+                    FROM reservations r LEFT JOIN members m ON m.id = r.member_id
+                    WHERE r.book_id = ? AND {self._active_reservation_sql()}
+                    ORDER BY r.created_at, r.id LIMIT 1
+                    """,
+                    (book["id"],),
+                ).fetchone()
+                if first_reservation:
+                    if (
+                        self._normalize_student_id(first_reservation["student_id"])
+                        != self._normalize_student_id(student_id)
+                    ):
+                        self._conn.rollback()
+                        return {
+                            "ok": False,
+                            "blocked": True,
+                            "error": "This book is reserved for the first student in its queue",
+                            "queue_reservation_id": int(first_reservation["id"]),
+                        }
+                    self._conn.execute(
+                        "UPDATE reservations SET status = 'Fulfilled' WHERE id = ?",
+                        (first_reservation["id"],),
+                    )
+
+                changed = self._conn.execute(
+                    "UPDATE books SET available = available - 1, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND available > 0",
+                    (book["id"],),
+                )
+                if changed.rowcount != 1:
+                    self._conn.rollback()
+                    return {"ok": False, "error": "No available copies"}
+
+                cursor = self._conn.execute(
+                    """
+                    INSERT INTO loans (book_id, member_id, book_title, borrower_name, borrowed_date, due_date, status, cover_index, copy_barcode)
+                    VALUES (?, ?, ?, ?, ?, ?, 'Borrowed', ?, ?)
+                    """,
+                    (
+                        book["id"],
+                        member_id,
+                        book["title"],
+                        borrower_name,
+                        borrowed_str,
+                        due_str,
+                        book.get("cover_index", 1),
+                        str(code or "").strip(),
+                    ),
+                )
+                self._conn.commit()
+                loan = dict(self._conn.execute("SELECT * FROM loans WHERE id = ?", (cursor.lastrowid,)).fetchone())
+                updated_book = dict(self._conn.execute("SELECT * FROM books WHERE id = ?", (book["id"],)).fetchone())
+                return {
+                    "ok": True,
+                    "book": updated_book,
+                    "loan": loan,
+                    "borrower": borrower_name,
+                    "student_id": student_id,
+                    "dept": dept,
+                }
+            except Exception:
+                self._conn.rollback()
+                raise
 
     def return_by_barcode(
         self,
@@ -961,49 +1416,67 @@ class LibraryDB:
             change_amount = 0.0
 
         with self._lock:
-            self._conn.execute(
-                "UPDATE loans SET status = 'Returned', returned_at = CURRENT_TIMESTAMP WHERE id = ?",
-                (loan["id"],),
-            )
-            self._conn.execute(
-                "UPDATE books SET available = MIN(copies, available + 1), updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-                (book["id"],),
-            )
-            if is_overdue:
-                member_key = loan["borrower_name"]
-                if loan.get("member_id"):
-                    mrow = self._conn.execute("SELECT student_id FROM members WHERE id = ?", (loan["member_id"],)).fetchone()
-                    if mrow and mrow["student_id"]:
-                        member_key = mrow["student_id"]
-                self._conn.execute(
-                    """
-                    INSERT INTO fine_logs (member_key, borrower_name, book_title, book_isbn, due_date, overdue_days, amount, paid, paid_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP ELSE NULL END)
-                    """,
-                    (
-                        member_key,
-                        loan["borrower_name"],
-                        book["title"],
-                        book["isbn"],
-                        loan["due_date"],
-                        max(1, overdue_days),
-                        effective_fine,
-                        1 if pay_fine else 0,
-                        1 if pay_fine else 0,
-                    ),
+            self._conn.execute("BEGIN IMMEDIATE")
+            try:
+                active_loan = self._conn.execute(
+                    "SELECT id FROM loans WHERE id = ? AND returned_at IS NULL",
+                    (loan["id"],),
+                ).fetchone()
+                if not active_loan:
+                    self._conn.rollback()
+                    return {"ok": False, "error": "This loan has already been returned"}
+                changed = self._conn.execute(
+                    "UPDATE loans SET status = 'Returned', returned_at = CURRENT_TIMESTAMP WHERE id = ? AND returned_at IS NULL",
+                    (loan["id"],),
                 )
-            self._conn.commit()
-            return {
-                "ok": True,
-                "book": book,
-                "loan": loan,
-                "was_overdue": is_overdue,
-                "fine_amount": effective_fine,
-                "fine_paid": pay_fine,
-                "tendered": round(money, 2),
-                "paid_amount": effective_fine if pay_fine else 0.0,
-                "change": change_amount,
-            }
+                if changed.rowcount != 1:
+                    self._conn.rollback()
+                    return {"ok": False, "error": "This loan has already been returned"}
+                self._conn.execute(
+                    "UPDATE books SET available = MIN(copies, available + 1), updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                    (book["id"],),
+                )
+                if is_overdue:
+                    member_key = loan["borrower_name"]
+                    if loan.get("member_id"):
+                        mrow = self._conn.execute(
+                            "SELECT student_id FROM members WHERE id = ?", (loan["member_id"],)
+                        ).fetchone()
+                        if mrow and mrow["student_id"]:
+                            member_key = mrow["student_id"]
+                    self._conn.execute(
+                        """
+                        INSERT INTO fine_logs (member_key, borrower_name, book_title, book_isbn, due_date, overdue_days, amount, paid, paid_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP ELSE NULL END)
+                        """,
+                        (
+                            member_key,
+                            loan["borrower_name"],
+                            book["title"],
+                            book["isbn"],
+                            loan["due_date"],
+                            max(1, overdue_days),
+                            effective_fine,
+                            1 if pay_fine else 0,
+                            1 if pay_fine else 0,
+                        ),
+                    )
+                self._conn.commit()
+                updated_book = dict(self._conn.execute("SELECT * FROM books WHERE id = ?", (book["id"],)).fetchone())
+                return {
+                    "ok": True,
+                    "book": updated_book,
+                    "loan": loan,
+                    "was_overdue": is_overdue,
+                    "fine_amount": effective_fine,
+                    "fine_paid": pay_fine,
+                    "tendered": round(money, 2),
+                    "paid_amount": effective_fine if pay_fine else 0.0,
+                    "change": change_amount,
+                }
+            except Exception:
+                self._conn.rollback()
+                raise
 
     def close(self) -> None:
         with self._lock:

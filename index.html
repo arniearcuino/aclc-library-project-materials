@@ -2437,6 +2437,36 @@
         return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
       }
 
+      function normalizeStudentId(value) {
+        return String(value || '').trim().replace(/^ACLC[-\s]*LIB[-\s]*/i, '').toUpperCase();
+      }
+
+      function escapeHtml(value) {
+        return String(value == null ? '' : value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      async function libraryApi(path, options) {
+        const requestOptions = options || {};
+        const headers = { ...getStudentAuthHeaders(), ...(requestOptions.headers || {}) };
+        if (requestOptions.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+        const response = await fetch(`${API_BASE}${path}`, { ...requestOptions, headers });
+        let data;
+        try {
+          data = await response.json();
+        } catch (error) {
+          throw new Error(`Library service returned an invalid response (${response.status}).`);
+        }
+        if (!response.ok || data.ok === false) {
+          throw new Error(data.error || `Library request failed (${response.status}).`);
+        }
+        return data;
+      }
+
       async function revealAdminSettingsIfAuthorized() {
         if (!API_BASE) return;
         try {
@@ -2541,7 +2571,7 @@
                   <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z" />
                   <path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z" />
                 </svg>
-                <span>${book.held ? 'Hold Placed ✓' : 'Place Hold'}</span>
+                <span>${book.held ? 'Cancel Hold' : (Number(book.available) === 0 ? 'Join Waitlist' : 'Place Hold')}</span>
               </button>
               <button type="button" class="btn-details" data-details-id="${book.id}">Details &rarr;</button>
             </div>
@@ -2553,21 +2583,14 @@
       renderBooks();
 
       // Book card interactions (Place Hold & Details)
-      booksRow.addEventListener('click', (e) => {
+      booksRow.addEventListener('click', async (e) => {
         const holdBtn = e.target.closest('[data-hold-id]');
         if (holdBtn) {
           const id = Number(holdBtn.getAttribute('data-hold-id'));
           const book = booksData.find((b) => b.id === id);
           if (!book) return;
           if (isGuestMode) { showToast('Guest mode is browse-only. Sign in with a Student ID to reserve books.'); return; }
-          book.held = !book.held;
-          syncHoldAcrossLists(book.title, book.held);
-          if (book.held) recordBorrowInSupabase(book); else removeFromBorrowedCart(book.title);
-          pickupTotal += book.held ? 1 : -1;
-          pickupCountEl.textContent = String(pickupTotal);
-          pickupAccordionCountEl.textContent = String(pickupTotal);
-          renderBooks();
-          showToast(book.held ? `Hold placed for "${book.title}". Ready at Main Desk.` : `Hold cancelled for "${book.title}".`);
+          await toggleStudentReservation(book, holdBtn);
           return;
         }
 
@@ -2713,7 +2736,7 @@
             </div>
             <div class="book-actions">
               <button type="button" class="btn-hold ${b.held ? 'placed' : ''}" data-full-hold="${b.id}">
-                <span>${b.available === 0 ? (waitlistIds.has(b.id) ? 'Waitlisted ✓' : 'Waitlist') : (b.held ? 'Hold Placed ✓' : 'Place Hold')}</span>
+                <span>${b.held ? 'Cancel Hold' : (Number(b.available) === 0 ? 'Join Waitlist' : 'Place Hold')}</span>
               </button>
               <button type="button" class="btn-details" data-full-details="${b.id}">Details &rarr;</button>
             </div>
@@ -2721,32 +2744,14 @@
         `).join('');
       }
 
-      fullCatalogGrid.addEventListener('click', (e) => {
+      fullCatalogGrid.addEventListener('click', async (e) => {
         const hBtn = e.target.closest('[data-full-hold]');
         if (hBtn) {
           const id = Number(hBtn.getAttribute('data-full-hold'));
           const b = fullCatalogBooks.find((x) => x.id === id);
           if (!b) return;
           if (isGuestMode) { showToast('Guest mode is browse-only. Sign in with a Student ID to reserve books.'); return; }
-          if (b.available === 0) {
-            showToast(`Added "${b.title}" to your waitlist.`);
-            return;
-          }
-          if (b.available === 0) {
-            if (waitlistIds.has(b.id)) { waitlistIds.delete(b.id); showToast(`Removed "${b.title}" from waitlist.`); }
-            else { waitlistIds.add(b.id); showToast(`Joined waitlist for "${b.title}".`); }
-            saveWaitlist();
-            renderFullCatalog();
-            return;
-          }
-          b.held = !b.held;
-          syncHoldAcrossLists(b.title, b.held);
-          if (b.held) recordBorrowInSupabase(b); else removeFromBorrowedCart(b.title);
-          pickupTotal += b.held ? 1 : -1;
-          pickupCountEl.textContent = String(pickupTotal);
-          pickupAccordionCountEl.textContent = String(pickupTotal);
-          renderFullCatalog();
-          showToast(b.held ? `Hold placed for "${b.title}". Ready at Main Desk.` : `Hold cancelled for "${b.title}".`);
+          await toggleStudentReservation(b, hBtn);
           return;
         }
         const dBtn = e.target.closest('[data-full-details]');
@@ -2782,25 +2787,205 @@
       // =====================================================================
       // SUPABASE CONFIG, BORROWED CART & CLEARANCE OWE LOGIC
       // =====================================================================
-      function getSupabaseCfg() {
-        const env = window.__ENV__ || {};
-        const url = String(env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
-        const key = String(env.SUPABASE_ANON_KEY || '').trim();
-        return url && key ? { url, key } : null;
-      }
-
       let fineRatePerDay = 10;
       let borrowedCart = JSON.parse(localStorage.getItem('aclc_reserve_cart') || '[]');
       function saveReserveCart() { localStorage.setItem('aclc_reserve_cart', JSON.stringify(borrowedCart)); }
       let activeLoans = JSON.parse(localStorage.getItem('aclc_active_loans') || '[]');
-      let waitlistIds = new Set(JSON.parse(localStorage.getItem('aclc_waitlist_ids') || '[]'));
+      let studentReservations = [];
+      let serverLoanHistory = [];
+      let serverFineLogs = [];
       let simDaysOffset = 0;
 
       function saveActiveLoans() {
         localStorage.setItem('aclc_active_loans', JSON.stringify(activeLoans));
       }
-      function saveWaitlist() {
-        localStorage.setItem('aclc_waitlist_ids', JSON.stringify(Array.from(waitlistIds)));
+
+      function reservationForBook(book) {
+        return studentReservations.find((reservation) => {
+          if (book.dbId && reservation.book_id) return String(book.dbId) === String(reservation.book_id);
+          return String(reservation.book_title || '').trim().toLowerCase()
+            === String(book.title || '').trim().toLowerCase();
+        });
+      }
+
+      function updateReservationDisplays() {
+        const activeReservations = studentReservations.filter((reservation) => reservation.status !== 'Fulfilled');
+        const count = activeReservations.length + borrowedCart.length;
+        pickupTotal = count;
+        if (pickupCountEl) pickupCountEl.textContent = String(count);
+        if (pickupAccordionCountEl) pickupAccordionCountEl.textContent = String(count);
+        booksData.forEach((book) => { book.held = !!reservationForBook(book); });
+        fullCatalogBooks.forEach((book) => { book.held = !!reservationForBook(book); });
+        renderBooks();
+        renderFullCatalog();
+      }
+
+      function reservationRequestBody(book) {
+        return {
+          bookId: book.dbId || undefined,
+          bookTitle: book.title,
+          isbn: book.isbn || '',
+          studentId: activeStudent.studentId,
+          requesterName: activeStudent.fullName,
+          dept: activeStudent.dept
+        };
+      }
+
+      async function postStudentReservation(book) {
+        return libraryApi('/api/reservations', {
+          method: 'POST',
+          body: JSON.stringify(reservationRequestBody(book))
+        });
+      }
+
+      async function importLegacyReservations() {
+        const migrationKey = `aclc_reservations_migrated_${normalizeStudentId(activeStudent.studentId)}`;
+        if (localStorage.getItem(migrationKey) === '1') return;
+        const locked = borrowedCart.filter((item) => {
+          const status = String(item.status || '').trim().toLowerCase();
+          return status === 'locked & reserved' || status === 'reserved';
+        });
+        for (const item of locked) {
+          await postStudentReservation({
+            dbId: item.dbId || item.book_id,
+            title: item.bookTitle,
+            isbn: item.isbn || ''
+          });
+        }
+        borrowedCart = borrowedCart.filter((item) => !locked.includes(item));
+        saveReserveCart();
+        localStorage.setItem(migrationKey, '1');
+      }
+
+      async function toggleStudentReservation(book, button) {
+        button.disabled = true;
+        let changed = false;
+        let successMessage = '';
+        try {
+          const existing = reservationForBook(book);
+          if (existing) {
+            await libraryApi('/api/reservations/cancel', {
+              method: 'POST',
+              body: JSON.stringify({
+                reservationId: existing.id,
+                studentId: activeStudent.studentId
+              })
+            });
+            changed = true;
+            successMessage = `Reservation cancelled for "${book.title}".`;
+          } else {
+            const result = await postStudentReservation(book);
+            changed = true;
+            successMessage = result.created
+              ? (Number(book.available) === 0
+                ? `Joined the waitlist for "${book.title}".`
+                : `Reservation placed for "${book.title}". Await admin approval.`)
+              : `You already have an active reservation for "${book.title}".`;
+          }
+          try {
+            await refreshLibraryState();
+          } catch (error) {
+            console.error('Reservation changed, but the catalog refresh failed.', error);
+            showToast(`Reservation saved, but live status could not refresh: ${error.message || 'service unavailable'}`);
+            return;
+          }
+          showToast(successMessage);
+        } catch (error) {
+          showToast(changed
+            ? `Reservation updated, but could not refresh: ${error.message || 'service unavailable'}`
+            : (error.message || 'Could not update the reservation.'));
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function reserveLocalCart(items) {
+        const submitted = [];
+        for (const item of items) {
+          await postStudentReservation({
+            dbId: item.dbId || item.book_id,
+            title: item.bookTitle,
+            isbn: item.isbn || ''
+          });
+          submitted.push(item);
+        }
+        borrowedCart = borrowedCart.filter((item) => !submitted.includes(item));
+        saveReserveCart();
+        try {
+          await refreshLibraryState();
+        } catch (error) {
+          console.error('Reservations were saved, but the catalog refresh failed.', error);
+          showToast(`Reservations saved, but live status could not refresh: ${error.message || 'service unavailable'}`);
+          return;
+        }
+        showToast(`Reserved ${submitted.length} book(s) in the shared queue.`);
+      }
+
+      async function refreshLibraryState() {
+        const bookResult = await libraryApi('/api/books');
+        const dbBooks = Array.isArray(bookResult.books) ? bookResult.books : [];
+        if (dbBooks.length) {
+          fullCatalogBooks = dbBooks.map((book) => ({
+            id: Number(book.id),
+            dbId: Number(book.id),
+            title: book.title || 'Untitled',
+            author: book.author || 'ACLC Collection',
+            category: book.category || 'BSIT / CS',
+            isbn: book.isbn || '—',
+            callNumber: book.category || 'General',
+            shelf: 'ACLC Ormoc Commons',
+            available: Number(book.available ?? book.copies ?? 0),
+            coverIndex: Number(book.cover_index || 1),
+            coverUrl: book.cover_url || '',
+            held: false
+          }));
+          booksData.forEach((book) => {
+            const match = dbBooks.find((item) =>
+              String(item.title || '').trim().toLowerCase() === String(book.title || '').trim().toLowerCase()
+            );
+            if (match) {
+              book.dbId = Number(match.id);
+              book.isbn = match.isbn || '';
+              book.available = Number(match.available ?? match.copies ?? 0);
+              book.coverIndex = Number(match.cover_index || book.coverIndex || 1);
+              book.coverUrl = match.cover_url || '';
+            }
+          });
+        }
+
+        if (!isGuestMode && activeStudent.studentId) {
+          await importLegacyReservations();
+          const sid = encodeURIComponent(activeStudent.studentId);
+          const [reservationResult, historyResult] = await Promise.all([
+            libraryApi(`/api/reservations?studentId=${sid}`),
+            libraryApi(`/api/members/loan-history?studentId=${sid}`)
+          ]);
+          studentReservations = (reservationResult.reservations || []).filter(
+            (reservation) => !['fulfilled', 'cancelled', 'canceled', 'expired', 'completed'].includes(
+              String(reservation.status || '').toLowerCase()
+            )
+          );
+          serverLoanHistory = historyResult.loans || [];
+          serverFineLogs = historyResult.fine_logs || [];
+          fineRatePerDay = Number(historyResult.fine_rate_per_day) || fineRatePerDay;
+          activeLoans = serverLoanHistory
+            .filter((loan) => !loan.returned_at)
+            .map((loan) => ({
+              id: String(loan.id),
+              bookTitle: loan.book_title,
+              borrowedDate: loan.borrowed_date,
+              dueDate: loan.due_date,
+              status: loan.status || 'Borrowed',
+              coverIndex: Number(loan.cover_index || 1),
+              coverUrl: loan.cover_url || '',
+              damageFee: 0,
+              renewed: false
+            }));
+          saveActiveLoans();
+        }
+
+        updateReservationDisplays();
+        renderCartAndClearance();
       }
 
       function openScannerModal() {
@@ -2839,30 +3024,35 @@
               chosen = borrowedCart[Number(selEl.value)];
             }
             if (!chosen) { showToast('No book selected or scanned.'); return; }
-            const due = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
-            activeLoans.unshift({
-              id: 'active-' + Date.now(),
-              bookTitle: chosen.bookTitle,
-              borrowedDate: new Date().toISOString().slice(0, 10),
-              dueDate: due,
-              status: 'Borrowed',
-              coverIndex: chosen.coverIndex || 1,
-              coverUrl: chosen.coverUrl || '',
-              damageFee: 0,
-              renewed: false
-            });
-            saveActiveLoans();
-            removeFromBorrowedCart(chosen.bookTitle);
-            if (API_BASE && bcVal) {
-              fetch(`${API_BASE}/api/scan/borrow`, {
+            const matchedBook = fullCatalogBooks.find((book) =>
+              String(book.title || '').trim().toLowerCase() === String(chosen.bookTitle || '').trim().toLowerCase()
+              || (bcVal && String(book.isbn || '').trim().toLowerCase() === bcVal.toLowerCase())
+            );
+            const code = bcVal || chosen.isbn || (matchedBook && matchedBook.isbn) || '';
+            if (!code) { showToast('No registered barcode is available for this book.'); return; }
+            let result;
+            try {
+              result = await libraryApi('/api/scan/borrow', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ studentId: activeStudent.studentId, barcode: bcVal })
-              }).catch(() => {});
+                body: JSON.stringify({
+                  code,
+                  memberInput: activeStudent.studentId,
+                  studentId: activeStudent.studentId,
+                  dept: activeStudent.dept
+                })
+              });
+            } catch (error) {
+              showToast(error.message || 'Could not borrow this book.');
+              return;
             }
             closeModal();
-            renderCartAndClearance();
-            showToast(`Checked out "${chosen.bookTitle}" to Not Returned Yet.`);
+            removeFromBorrowedCart(chosen.bookTitle);
+            try {
+              await refreshLibraryState();
+            } catch (error) {
+              console.error('Borrow succeeded, but the student dashboard refresh failed.', error);
+            }
+            showToast(result.loan ? `Checked out "${chosen.bookTitle}" to Not Returned Yet.` : 'Borrow recorded.');
           });
         }, 30);
       }
@@ -2929,23 +3119,35 @@
         for (let i = borrowedCart.length - 1; i >= 0; i--) {
           if (String(borrowedCart[i].bookTitle || '').trim().toLowerCase() === norm) borrowedCart.splice(i, 1);
         }
-        pickupTotal = borrowedCart.length;
-        if (pickupCountEl) pickupCountEl.textContent = String(pickupTotal);
-        if (pickupAccordionCountEl) pickupAccordionCountEl.textContent = String(pickupTotal);
-        syncHoldAcrossLists(bookTitle, false);
+        const stillReserved = studentReservations.some(
+          (reservation) => String(reservation.book_title || '').trim().toLowerCase() === norm
+        );
+        syncHoldAcrossLists(bookTitle, stillReserved);
+        updateReservationDisplays();
         renderCartAndClearance();
       }
 
-      document.getElementById('previewLockReserveBtn')?.addEventListener('click', (e) => {
+      document.getElementById('previewLockReserveBtn')?.addEventListener('click', async (e) => {
         e.stopPropagation();
         if (!borrowedCart.length) { showToast('Your Reserve Cart is empty.'); return; }
-        borrowedCart = borrowedCart.map(i => ({ ...i, status: 'Locked & Reserved', selected: true }));
-        renderCartAndClearance();
-        showToast(`Locked & reserved ${borrowedCart.length} book(s) for pickup!`);
+        const unlocked = borrowedCart.filter((item) => {
+          const status = String(item.status || '').trim().toLowerCase();
+          return status !== 'locked & reserved' && status !== 'reserved';
+        });
+        if (!unlocked.length) { showToast('All books in this cart are already reserved.'); return; }
+        try {
+          await reserveLocalCart(unlocked);
+        } catch (error) {
+          showToast(error.message || 'Could not reserve the selected books.');
+        }
       });
 
       function renderCartAndClearance() {
         if (typeof saveReserveCart === 'function') saveReserveCart();
+        const activeReservations = studentReservations.filter(
+          (reservation) => String(reservation.status || '').toLowerCase() !== 'fulfilled'
+        );
+        pickupTotal = activeReservations.length + borrowedCart.length;
         const cartBadge = document.getElementById('cartBadge');
         const cartBody = document.getElementById('cartBody');
         const cartTotalOwed = document.getElementById('cartTotalOwed');
@@ -2956,7 +3158,7 @@
         const finesKpiVal = document.getElementById('finesKpiVal');
         const receiptFinesVal = document.getElementById('receiptFinesVal');
 
-        if (cartBadge) cartBadge.textContent = String(borrowedCart.length);
+        if (cartBadge) cartBadge.textContent = String(pickupTotal);
         if (borrowedKpiVal) borrowedKpiVal.textContent = String(activeLoans.length);
         const sidebarLoanList = document.getElementById('sidebarLoanList');
         if (sidebarLoanList) {
@@ -2992,8 +3194,9 @@
         }
         const pickupThumbImg = document.getElementById('pickupThumbImg');
         if (pickupThumbImg) {
-          if (borrowedCart.length > 0) {
-            pickupThumbImg.src = resolveBookCover(borrowedCart[0]);
+          const pickupBook = activeReservations[0] || borrowedCart[0];
+          if (pickupBook) {
+            pickupThumbImg.src = resolveBookCover(pickupBook);
             pickupThumbImg.hidden = false;
           } else {
             pickupThumbImg.src = '';
@@ -3002,8 +3205,12 @@
         }
         const pickupDetails = document.getElementById('pickupDetails');
         if (pickupDetails) {
-          pickupDetails.innerHTML = borrowedCart.length
-            ? borrowedCart.map(i => `<div><strong>${i.bookTitle}</strong> — Ready at Main Desk.</div>`).join('')
+          pickupDetails.innerHTML = activeReservations.length
+            ? activeReservations.map((reservation) => `
+              <div><strong>${escapeHtml(reservation.book_title)}</strong> — ${Number(reservation.available) > 0
+                ? `Available · queue #${reservation.queue_position}; awaiting admin approval.`
+                : `Waitlist · queue #${reservation.queue_position}; waiting for a return.`}</div>
+            `).join('')
             : 'No books ready for pick-up yet. Place a hold from the catalog.';
         }
         const dueSoonBtn = document.getElementById('dueSoonBtn');
@@ -3017,15 +3224,17 @@
         if (loansPanelActiveVal) loansPanelActiveVal.textContent = String(activeLoans.length);
         if (cartFineRate) cartFineRate.textContent = `₱${fineRatePerDay.toFixed(2)} / day overdue`;
 
-        let totalOwed = 0;
+        let totalOwed = activeLoans.reduce((sum, loan) => sum + computeLoanFine(loan), 0)
+          + serverFineLogs.filter((fine) => !Number(fine.paid)).reduce(
+            (sum, fine) => sum + Number(fine.amount || 0),
+            0
+          );
         if (cartBody) {
           if (borrowedCart.length === 0) {
-            cartBody.innerHTML = '<p style="font-size:13px;color:var(--text-muted);text-align:center;margin:28px 0;">Your borrowed cart is empty.</p>';
+            cartBody.innerHTML = '<p style="font-size:13px;color:var(--text-muted);text-align:center;margin:28px 0;">No local books are waiting to be reserved. Active reservations are shown in Ready for Pick-up.</p>';
           } else {
             const selectedCount = borrowedCart.filter(i => i.selected !== false).length;
             cartBody.innerHTML = borrowedCart.map((item, idx) => {
-              const fine = computeLoanFine(item);
-              totalOwed += fine;
               const imgSrc = resolveBookCover(item);
               const checked = item.selected !== false ? 'checked' : '';
               return `
@@ -3034,10 +3243,7 @@
                   <img class="cart-item-img" src="${imgSrc}" alt="${item.bookTitle}">
                   <div style="flex:1;min-width:0;">
                     <div style="font-size:13.5px;font-weight:700;color:var(--navy-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.bookTitle}</div>
-                    <div style="font-size:11.5px;color:var(--text-muted);font-variant-numeric:tabular-nums;">Due ${item.dueDate}</div>
-                    <div style="font-size:11.5px;font-weight:700;color:${fine > 0 ? 'var(--crimson)' : '#166534'};margin-top:2px;">
-                      ${fine > 0 ? `Fine: ₱${fine.toFixed(2)}` : 'On time · ₱0.00'}
-                    </div>
+                    <div style="font-size:11.5px;color:var(--text-muted);font-variant-numeric:tabular-nums;">Not yet reserved</div>
                   </div>
                   <button type="button" class="cart-item-remove" data-cart-remove="${idx}" aria-label="Remove ${item.bookTitle}" style="background:none;border:none;color:var(--text-muted);font-size:16px;cursor:pointer;padding:4px 6px;line-height:1;">&times;</button>
                 </div>
@@ -3064,12 +3270,17 @@
             });
             const reserveBtn = document.getElementById('reserveSelectedBtn');
             if (reserveBtn) {
-              reserveBtn.addEventListener('click', () => {
+              reserveBtn.addEventListener('click', async () => {
                 const chosen = borrowedCart.filter(i => i.selected !== false);
                 if (!chosen.length) return;
-                borrowedCart = chosen.map(i => ({ ...i, status: 'Reserved', selected: true }));
-                renderCartAndClearance();
-                showToast(`Reserved ${chosen.length} book(s) for pickup at the ACLC Library Desk.`);
+                reserveBtn.disabled = true;
+                try {
+                  await reserveLocalCart(chosen);
+                } catch (error) {
+                  showToast(error.message || 'Could not reserve the selected books.');
+                } finally {
+                  reserveBtn.disabled = false;
+                }
               });
             }
           }
@@ -3085,7 +3296,10 @@
         }
         const lockBtn = document.getElementById('previewLockReserveBtn');
         if (lockBtn) {
-          const hasUnlocked = borrowedCart.some(i => i.status !== 'Locked & Reserved');
+          const hasUnlocked = borrowedCart.some((item) => {
+            const status = String(item.status || '').trim().toLowerCase();
+            return status !== 'locked & reserved' && status !== 'reserved';
+          });
           const canLock = borrowedCart.length > 0 && hasUnlocked;
           lockBtn.disabled = !canLock;
           lockBtn.style.background = canLock ? 'var(--navy-primary)' : '#cbd5e1';
@@ -3125,18 +3339,51 @@
           }
         }
         if (previewList) {
-          if (borrowedCart.length === 0) {
+          const previewItems = [
+            ...activeReservations.map((reservation) => ({
+              title: reservation.book_title,
+              reservationId: reservation.id,
+              queuePosition: reservation.queue_position
+            })),
+            ...borrowedCart.map((item, index) => ({
+              title: item.bookTitle,
+              cartIndex: index
+            }))
+          ];
+          if (previewItems.length === 0) {
             previewList.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:6px 0;">Reserve cart is empty.</div>';
           } else {
-            previewList.innerHTML = borrowedCart.slice(0, 4).map((item, idx) => `
+            previewList.innerHTML = previewItems.slice(0, 4).map((item) => `
               <div class="cart-preview-item" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${item.bookTitle}</span>
-                <button type="button" class="preview-remove-btn" data-preview-idx="${idx}" aria-label="Remove ${item.bookTitle}" style="background:none;border:none;color:var(--crimson);font-weight:800;font-size:15px;cursor:pointer;line-height:1;padding:0 4px;">&times;</button>
+                <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(item.title)}${item.queuePosition ? ` · #${item.queuePosition}` : ''}</span>
+                <button type="button" class="preview-remove-btn" ${item.reservationId ? `data-preview-reservation="${Number(item.reservationId)}"` : `data-preview-idx="${item.cartIndex}"`} aria-label="Remove ${escapeHtml(item.title)}" style="background:none;border:none;color:var(--crimson);font-weight:800;font-size:15px;cursor:pointer;line-height:1;padding:0 4px;">&times;</button>
               </div>
             `).join('');
             previewList.querySelectorAll('.preview-remove-btn').forEach((btn) => {
-              btn.addEventListener('click', (e) => {
+              btn.addEventListener('click', async (e) => {
                 e.stopPropagation();
+                if (btn.dataset.previewReservation) {
+                  btn.disabled = true;
+                  let cancelled = false;
+                  try {
+                    await libraryApi('/api/reservations/cancel', {
+                      method: 'POST',
+                      body: JSON.stringify({
+                        reservationId: Number(btn.dataset.previewReservation),
+                        studentId: activeStudent.studentId
+                      })
+                    });
+                    cancelled = true;
+                    await refreshLibraryState();
+                    showToast('Reservation cancelled.');
+                  } catch (error) {
+                    showToast(cancelled
+                      ? `Reservation cancelled, but live status could not refresh: ${error.message || 'service unavailable'}`
+                      : (error.message || 'Could not cancel the reservation.'));
+                    btn.disabled = false;
+                  }
+                  return;
+                }
                 const item = borrowedCart[Number(btn.dataset.previewIdx)];
                 if (item) removeFromBorrowedCart(item.bookTitle);
               });
@@ -3145,168 +3392,8 @@
         }
       }
 
-      async function recordBorrowInSupabase(book) {
-        const today = new Date();
-        const due = new Date(today.getTime() + 14 * 86400000);
-        const borrowedDate = today.toISOString().slice(0, 10);
-        const dueDate = due.toISOString().slice(0, 10);
-
-        const newLoan = {
-          id: 'loan-' + Date.now(),
-          bookTitle: book.title,
-          borrowedDate,
-          dueDate,
-          status: 'Borrowed',
-          coverIndex: book.coverIndex || 1,
-          coverUrl: book.coverUrl || '',
-          damageFee: 0
-        };
-        borrowedCart.unshift(newLoan);
-        renderCartAndClearance();
-
-        const cfg = getSupabaseCfg();
-        let token = '';
-        try {
-          const s = JSON.parse(localStorage.getItem('aclc_student_session') || '{}');
-          token = s.accessToken || '';
-        } catch (e) {}
-
-        if (cfg && token) {
-          const headers = {
-            'Content-Type': 'application/json',
-            apikey: cfg.key,
-            Authorization: `Bearer ${token}`,
-            Prefer: 'return=minimal'
-          };
-          try {
-            await fetch(`${cfg.url}/rest/v1/loans`, {
-              method: 'POST',
-              headers,
-              body: JSON.stringify([{
-                external_id: newLoan.id,
-                receipt_no: 'RCP-' + String(Date.now()).slice(-6),
-                book_id: typeof book.dbId === 'number' ? book.dbId : null,
-                book_title: book.title,
-                borrower_name: activeStudent.fullName,
-                borrowed_date: borrowedDate,
-                due_date: dueDate,
-                status: 'Borrowed',
-                cover_index: book.coverIndex || 1,
-                cover_url: book.coverUrl || ''
-              }])
-            });
-            if (typeof book.dbId === 'number') {
-              const nextAvail = Math.max(0, Number(book.available || 1) - 1);
-              book.available = nextAvail;
-              await fetch(`${cfg.url}/rest/v1/books?id=eq.${book.dbId}`, {
-                method: 'PATCH',
-                headers,
-                body: JSON.stringify({ available: nextAvail })
-              });
-            }
-          } catch (err) {}
-        }
-      }
-
-      async function hydrateFromSupabase() {
-        const cfg = getSupabaseCfg();
-        let token = '';
-        try {
-          const s = JSON.parse(localStorage.getItem('aclc_student_session') || '{}');
-          token = s.accessToken || '';
-        } catch (e) {}
-        if (!cfg || !token) return;
-
-        const headers = { apikey: cfg.key, Authorization: `Bearer ${token}` };
-        try {
-          const [bRes, lRes, sRes] = await Promise.all([
-            fetch(`${cfg.url}/rest/v1/books?select=*&order=id.desc`, { headers }),
-            fetch(`${cfg.url}/rest/v1/loans?returned_at=is.null&select=*&order=id.desc`, { headers }),
-            fetch(`${cfg.url}/rest/v1/library_settings?select=*&limit=1`, { headers })
-          ]);
-          if (sRes.ok) {
-            const settings = await sRes.json();
-            if (Array.isArray(settings) && settings[0] && settings[0].overdue_fine_rate) {
-              fineRatePerDay = Number(settings[0].overdue_fine_rate) || 10;
-            }
-          }
-          if (bRes.ok) {
-            const rows = await bRes.json();
-            if (Array.isArray(rows) && rows.length > 0) {
-              fullCatalogBooks = rows.map((b) => ({
-                id: Number(b.id),
-                dbId: Number(b.id),
-                title: b.title || 'Untitled',
-                author: b.author || 'ACLC Collection',
-                category: b.category || 'BSIT / CS',
-                isbn: b.isbn || '—',
-                callNumber: b.category || 'General',
-                shelf: 'ACLC Ormoc Commons',
-                available: Number(b.available ?? b.copies ?? 1),
-                coverIndex: Number(b.cover_index || 1),
-                coverUrl: b.cover_url || '',
-                held: false
-              }));
-              renderFullCatalog();
-            }
-          }
-          if (lRes.ok) {
-            const lRows = await lRes.json();
-            if (Array.isArray(lRows) && lRows.length > 0) {
-              borrowedCart = lRows.map((l) => ({
-                id: l.external_id || String(l.id),
-                bookTitle: l.book_title,
-                borrowedDate: l.borrowed_date,
-                dueDate: l.due_date,
-                status: l.status || 'Borrowed',
-                coverIndex: Number(l.cover_index || 1),
-                coverUrl: l.cover_url || '',
-                damageFee: 0
-              }));
-            }
-          }
-          const [fRes, cRes] = await Promise.all([
-            fetch(`${cfg.url}/rest/v1/fines?select=*&order=created_at.desc`, { headers }),
-            fetch(`${cfg.url}/rest/v1/student_clearance_view?select=*&limit=1`, { headers })
-          ]);
-
-          if (fRes.ok) {
-            const fineRows = await fRes.json();
-            if (Array.isArray(fineRows) && fineRows.length > 0) {
-              ANNUAL_CHARGES.forEach((m) => { m.late = 0; m.damage = 0; m.note = 'No charges'; });
-              fineRows.forEach((f) => {
-                const dt = new Date(f.created_at);
-                const idx = isNaN(dt.getTime()) ? 0 : dt.getMonth();
-                const amt = Number(f.amount || 0);
-                if (f.type === 'damage' || f.type === 'lost') {
-                  ANNUAL_CHARGES[idx].damage += amt;
-                } else {
-                  ANNUAL_CHARGES[idx].late += amt;
-                }
-                ANNUAL_CHARGES[idx].note = f.note || (f.type === 'damage' ? 'Book damage' : 'Late return');
-              });
-              if (typeof rebuildOwedChart === 'function') rebuildOwedChart();
-            }
-          }
-
-          if (cRes.ok) {
-            const cRows = await cRes.json();
-            if (Array.isArray(cRows) && cRows[0]) {
-              const clr = cRows[0];
-              const unpaid = Number(clr.unpaid_balance || 0);
-              const banner = document.getElementById('clearanceBanner');
-              const statusTxt = document.getElementById('clearanceStatusText');
-              const owedEl = document.getElementById('cartTotalOwed');
-              if (owedEl) owedEl.textContent = `₱${unpaid.toFixed(2)}`;
-              if (banner && statusTxt) {
-                banner.className = 'clearance-banner ' + (clr.is_cleared ? 'clearance-ok' : 'clearance-blocked');
-                statusTxt.textContent = clr.is_cleared ? 'Cleared ✓' : `Clearance Hold — Pay ₱${unpaid.toFixed(2)}`;
-              }
-            }
-          }
-
-          renderCartAndClearance();
-        } catch (err) {}
+      async function hydrateLibraryFromServer() {
+        await refreshLibraryState();
       }
 
       const cartBtn = document.getElementById('cartBtn');
@@ -3328,28 +3415,18 @@
       }
 
       renderCartAndClearance();
-      hydrateFromSupabase();
-
-      // Hydrate from /api/books (populated from /scan) when API_BASE_URL is configured
-      if (API_BASE) {
-        fetch(`${API_BASE}/api/books`).then(r => r.ok ? r.json() : null).then((data) => {
-          if (!data || !Array.isArray(data.books) || data.books.length === 0) return;
-          fullCatalogBooks = data.books.map((b) => ({
-            id: Number(b.id),
-            title: b.title || 'Untitled',
-            author: b.author || 'ACLC Collection',
-            category: b.category || 'BSIT / CS',
-            isbn: b.isbn || '—',
-            callNumber: b.category || 'General',
-            shelf: 'ACLC Ormoc Commons',
-            available: Number(b.available ?? b.copies ?? 1),
-            coverIndex: Number(b.cover_index || 1),
-            coverUrl: b.cover_url || '',
-            held: false
-          }));
-          renderFullCatalog();
-        }).catch(() => {});
-      }
+      hydrateLibraryFromServer().catch((error) => {
+        console.error('Could not load live library data.', error);
+        showToast(error.message || 'Could not load live library data.');
+      });
+      window.addEventListener('focus', () => {
+        refreshLibraryState().catch((error) => console.error('Library refresh failed.', error));
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          refreshLibraryState().catch((error) => console.error('Library refresh failed.', error));
+        }
+      });
       renderFullCatalog();
 
       // 2026 Annual Charges Graph & History Filter
@@ -3377,8 +3454,13 @@
         owedMonths = document.getElementById('owedMonths');
         owedMonthLabel = document.getElementById('owedMonthLabel');
         owedMonthAmt = document.getElementById('owedMonthAmt');
+        const persistedTitles = new Set(
+          serverLoanHistory.concat(serverFineLogs)
+            .map((item) => String(item.book_title || '').trim().toLowerCase())
+        );
         const adminHist = JSON.parse(localStorage.getItem('aclc_admin_history_records') || '[]')
-          .filter(r => !activeStudent.studentId || r.studentId === activeStudent.studentId);
+          .filter((record) => (!activeStudent.studentId || record.studentId === activeStudent.studentId)
+            && !persistedTitles.has(String(record.title || '').trim().toLowerCase()));
 
         let totalLate = 0, totalDamage = 0, totalUnpaid = 0;
         const nowSim = new Date(Date.now() + simDaysOffset * 86400000);
@@ -3408,6 +3490,17 @@
             if (r.status !== 'Returned') totalUnpaid += fine;
             annualCharges[mIdx].note = r.title;
           }
+        });
+
+        serverFineLogs.forEach((fine) => {
+          const amount = Number(fine.amount || 0);
+          if (amount <= 0) return;
+          const date = new Date(fine.created_at || fine.paid_at || '');
+          const monthIdx = isNaN(date.getTime()) ? curMonthIdx : date.getMonth();
+          totalLate += amount;
+          if (!Number(fine.paid)) totalUnpaid += amount;
+          annualCharges[monthIdx].late += amount;
+          annualCharges[monthIdx].note = `${fine.book_title} (Fine)`;
         });
 
         const totalAll = totalLate + totalDamage;
@@ -3459,15 +3552,46 @@
 
         const historyLedger = document.getElementById('historyLedger');
         if (historyLedger) {
-          if (!adminHist.length) {
+          const historyRows = [
+            ...serverLoanHistory.map((loan) => ({
+              title: loan.book_title,
+              date: loan.returned_at || loan.due_date || loan.borrowed_date,
+              sortDate: loan.returned_at || loan.created_at || loan.borrowed_date,
+              status: loan.returned_at ? 'Returned' : (loan.status || 'Borrowed'),
+              studentId: activeStudent.studentId,
+              fine: 0,
+              detail: `Borrowed ${loan.borrowed_date || '—'} · Due ${loan.due_date || '—'}`
+            })),
+            ...serverFineLogs.map((fine) => ({
+              title: fine.book_title,
+              date: fine.paid_at || fine.created_at,
+              sortDate: fine.paid_at || fine.created_at,
+              status: Number(fine.paid) ? 'Fine Paid' : 'Fine Unpaid',
+              studentId: fine.member_key || activeStudent.studentId,
+              fine: Number(fine.amount || 0),
+              detail: Number(fine.paid)
+                ? `Paid ${fine.paid_at || '—'}`
+                : `Unpaid fine · ${fine.overdue_days || 0} overdue day(s)`
+            })),
+            ...adminHist.map((record) => ({
+              title: record.title,
+              date: record.dueDate || '—',
+              sortDate: record.dueDate || '',
+              status: record.status || 'Recorded',
+              studentId: record.studentId,
+              fine: Number(record.fine || 0),
+              detail: record.status || 'Recorded'
+            }))
+          ].sort((a, b) => new Date(b.sortDate || 0) - new Date(a.sortDate || 0));
+          if (!historyRows.length) {
             historyLedger.innerHTML = '<p style="font-size:13px;color:var(--text-muted);padding:12px 0;text-align:center;">No loan history recorded yet.</p>';
           } else {
-            historyLedger.innerHTML = adminHist.map((r) => {
-              const hasCharge = Number(r.fine || 0) > 0;
+            historyLedger.innerHTML = historyRows.map((row) => {
+              const hasCharge = Number(row.fine || 0) > 0;
               return `
                 <details class="history-row" data-status="${hasCharge ? 'charge' : 'clean'}">
-                  <summary><span class="history-row-title">${r.title}</span><span class="history-row-date">${r.dueDate || '—'}</span><span class="history-row-badge ${hasCharge ? 'has-charge' : ''}">${r.status}${hasCharge ? ` · ₱${r.fine}` : ''}</span></summary>
-                  <div class="history-row-detail"><span>Student ID: ${r.studentId}</span><span>${r.status}</span></div>
+                  <summary><span class="history-row-title">${escapeHtml(row.title)}</span><span class="history-row-date">${escapeHtml(row.date || '—')}</span><span class="history-row-badge ${hasCharge ? 'has-charge' : ''}">${escapeHtml(row.status)}${hasCharge ? ` · ₱${Number(row.fine).toFixed(2)}` : ''}</span></summary>
+                  <div class="history-row-detail"><span>Student ID: ${escapeHtml(row.studentId)}</span><span>${escapeHtml(row.detail)}</span></div>
                 </details>
               `;
             }).join('');
