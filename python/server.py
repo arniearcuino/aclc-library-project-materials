@@ -1274,8 +1274,14 @@ def create_server(
         "OPEN_LIBRARY_API_URL", "https://openlibrary.org/api/books"
     )
     cors_origin = os.environ.get("CORS_ORIGIN") or env_vals.get("CORS_ORIGIN", "*")
-    db_path_str = os.environ.get("DB_PATH") or env_vals.get("DB_PATH") or str(root_dir / "db" / "library.db")
-    db = LibraryDB(Path(db_path_str), schema_path=root_dir / "db" / "schema.sql")
+    supabase_url = os.environ.get("SUPABASE_URL") or env_vals.get("SUPABASE_URL", "")
+    supabase_service_role_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or env_vals.get(
+        "SUPABASE_SERVICE_ROLE_KEY", ""
+    )
+    db = LibraryDB(
+        supabase_url=supabase_url,
+        supabase_service_role_key=supabase_service_role_key,
+    )
 
     admin_email = os.environ.get("ADMIN_EMAIL") or env_vals.get("ADMIN_EMAIL", "")
     admin_password = os.environ.get("ADMIN_PASSWORD") or env_vals.get("ADMIN_PASSWORD", "")

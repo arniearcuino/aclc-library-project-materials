@@ -25,6 +25,12 @@
 
 - **Auth Policy:** `_require_auth()` in `python/server.py` returns `True` so `/scan` and `/admin` work immediately after student login without a separate admin login gate. Do **not** re-enable the `#scannerAuthGate` in `scanner.html`.
 
+## Supabase Database Setup
+- Run `db/supabase_schema.sql` in the Supabase SQL Editor before starting the Python server.
+- Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` in the server `.env`.
+- The service role key is server-only. `python/server.py` does not include it in `/env.js`; never copy it into `config/env.local.js` or browser assets.
+- The Python API uses Supabase PostgREST and the `public.execute_sql` RPC; it no longer creates or reads a local SQLite database.
+
 ---
 
 ## 3. Design System & Assets
@@ -40,7 +46,7 @@
 
 ## 4. Key State & Flows in `index.html`
 - **Reservations and Reserve Cart:**
-  - The server-side SQLite `reservations` table, accessed through `python/db.py`, is authoritative for holds and waitlists. A reservation is not a loan and does not decrement available copies.
+  - The Supabase `reservations` table, accessed through `python/db.py`, is authoritative for holds and waitlists. A reservation is not a loan and does not decrement available copies.
   - Dashboard and Catalog holds use `POST /api/reservations`; the current student's queue is loaded from `GET /api/reservations?studentId=...`. `GET /api/books` supplies live `copies` and `available` values.
   - `borrowedCart` remains local for unreserved cart items. On the next student-portal visit, legacy items marked **Locked & Reserved** or **Reserved** are imported idempotently for the signed-in student; unreserved items stay local.
   - The Pickup panel shows each active reservation's per-book queue position and whether stock is currently available or waitlisted. A return changes the stock display to Available but does not remove or reorder the queue.

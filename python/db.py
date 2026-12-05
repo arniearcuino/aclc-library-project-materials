@@ -1,21 +1,98 @@
-"""
-Lightweight SQLite Database Layer for ACLC College Ormoc City Library Server.
-Initializes schema from db/schema.sql plus admins, sessions, and scan_events tables.
-"""
+"""ACLC Library data access through Supabase PostgREST."""
 
 from __future__ import annotations
 
 import hashlib
 import hmac
-import os
+import json
 import re
 import secrets
-import sqlite3
 import threading
 import time
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta
-from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+
+class SupabaseCursor:
+    def __init__(self, payload: Dict[str, Any]) -> None:
+        self._rows = list(payload.get("rows") or [])
+        self._index = 0
+        self.rowcount = int(payload.get("rowcount") or 0)
+        lastrowid = payload.get("lastrowid")
+        self.lastrowid = int(lastrowid) if lastrowid is not None else None
+
+    def fetchone(self) -> Optional[Dict[str, Any]]:
+        if self._index >= len(self._rows):
+            return None
+        row = self._rows[self._index]
+        self._index += 1
+        return row
+
+    def fetchall(self) -> List[Dict[str, Any]]:
+        rows = self._rows[self._index :]
+        self._index = len(self._rows)
+        return rows
+
+
+class SupabaseSqlConnection:
+    """Small adapter that runs the existing parameterized data queries via a service-only RPC."""
+
+    _COLUMNS = {
+        "books": ("id", "title", "author", "isbn", "category", "copies", "available", "cover_index", "cover_url", "created_at", "updated_at"),
+        "loans": ("id", "book_id", "member_id", "book_title", "borrower_name", "borrowed_date", "due_date", "status", "cover_index", "returned_at", "created_at", "receipt_no", "copy_barcode", "renewed_count", "condition", "damage_fee", "damage_note", "updated_at"),
+    }
+
+    def __init__(self, url: str, service_role_key: str, timeout: float = 15.0) -> None:
+        self.url = url.rstrip("/")
+        self.service_role_key = service_role_key
+        self.timeout = timeout
+
+    def execute(self, sql: str, parameters: Any = ()) -> SupabaseCursor:
+        pragma = re.fullmatch(r"\s*PRAGMA\s+table_info\((\w+)\)\s*", sql, re.IGNORECASE)
+        if pragma:
+            columns = self._COLUMNS.get(pragma.group(1).lower(), ())
+            return SupabaseCursor({"rows": [{"name": name} for name in columns], "rowcount": len(columns)})
+        clean_sql = re.sub(r"^\s*BEGIN\s+IMMEDIATE\s*;?\s*$", "SELECT 1 WHERE FALSE", sql, flags=re.I)
+        clean_sql = re.sub(r"^\s*(COMMIT|ROLLBACK)\s*;?\s*$", "SELECT 1 WHERE FALSE", clean_sql, flags=re.I)
+        body = json.dumps({"p_sql": clean_sql, "p_parameters": list(parameters or ())}).encode("utf-8")
+        request = urllib.request.Request(
+            f"{self.url}/rest/v1/rpc/execute_sql",
+            data=body,
+            headers={
+                "apikey": self.service_role_key,
+                "Authorization": f"Bearer {self.service_role_key}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                result = json.loads(response.read().decode("utf-8"))
+        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError) as exc:
+            detail = ""
+            if isinstance(exc, urllib.error.HTTPError):
+                try:
+                    detail = exc.read().decode("utf-8", errors="replace")
+                except OSError:
+                    pass
+            raise RuntimeError(f"Supabase database request failed: {detail or exc}") from exc
+        if not isinstance(result, dict):
+            raise RuntimeError("Supabase database returned an invalid response")
+        return SupabaseCursor(result)
+
+    def executescript(self, _sql: str) -> None:
+        raise RuntimeError("Supabase schema must be installed from db/supabase_schema.sql")
+
+    def commit(self) -> None:
+        return None
+
+    def rollback(self) -> None:
+        return None
+
+    def close(self) -> None:
+        return None
 
 
 def hash_password(password: str, salt: Optional[str] = None) -> str:
@@ -36,78 +113,16 @@ def verify_password(password: str, stored_hash: str) -> bool:
 
 
 class LibraryDB:
-    def __init__(self, db_path: Path, schema_path: Optional[Path] = None) -> None:
-        self.db_path = Path(db_path)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+    def __init__(
+        self,
+        *,
+        supabase_url: str = "",
+        supabase_service_role_key: str = "",
+    ) -> None:
+        if not supabase_url or not supabase_service_role_key:
+            raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required")
         self._lock = threading.Lock()
-        self._conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
-        self._conn.row_factory = sqlite3.Row
-        self._init_schema(schema_path)
-
-    def _init_schema(self, schema_path: Optional[Path]) -> None:
-        with self._lock:
-            if schema_path and schema_path.exists():
-                self._conn.executescript(schema_path.read_text(encoding="utf-8"))
-            self._conn.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS admins (
-                  id INTEGER PRIMARY KEY AUTOINCREMENT,
-                  email TEXT NOT NULL UNIQUE,
-                  password_hash TEXT NOT NULL,
-                  role TEXT NOT NULL DEFAULT 'admin',
-                  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                );
-
-                CREATE TABLE IF NOT EXISTS sessions (
-                  token TEXT PRIMARY KEY,
-                  admin_id INTEGER NOT NULL REFERENCES admins(id) ON DELETE CASCADE,
-                  expires_at REAL NOT NULL,
-                  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                );
-
-                CREATE TABLE IF NOT EXISTS scan_events (
-                  seq INTEGER PRIMARY KEY AUTOINCREMENT,
-                  code TEXT NOT NULL,
-                  target TEXT NOT NULL DEFAULT 'auto',
-                  source TEXT NOT NULL DEFAULT 'phone',
-                  cover_url TEXT NOT NULL DEFAULT '',
-                  ts REAL NOT NULL
-                );
-
-                CREATE TABLE IF NOT EXISTS fine_logs (
-                  id INTEGER PRIMARY KEY AUTOINCREMENT,
-                  member_key TEXT NOT NULL,
-                  borrower_name TEXT NOT NULL,
-                  book_title TEXT NOT NULL,
-                  book_isbn TEXT NOT NULL DEFAULT '',
-                  due_date TEXT NOT NULL DEFAULT '',
-                  overdue_days INTEGER NOT NULL DEFAULT 0,
-                  amount REAL NOT NULL DEFAULT 0,
-                  paid INTEGER NOT NULL DEFAULT 0,
-                  paid_at TIMESTAMP NULL,
-                  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                );
-                """
-            )
-            cols = {r["name"] for r in self._conn.execute("PRAGMA table_info(books)").fetchall()}
-            if "cover_url" not in cols:
-                self._conn.execute("ALTER TABLE books ADD COLUMN cover_url TEXT NOT NULL DEFAULT ''")
-            loan_cols = {r["name"] for r in self._conn.execute("PRAGMA table_info(loans)").fetchall()}
-            if "receipt_no" not in loan_cols:
-                self._conn.execute("ALTER TABLE loans ADD COLUMN receipt_no TEXT NOT NULL DEFAULT ''")
-            if "copy_barcode" not in loan_cols:
-                self._conn.execute("ALTER TABLE loans ADD COLUMN copy_barcode TEXT NOT NULL DEFAULT ''")
-            self._conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS book_copies (
-                  id INTEGER PRIMARY KEY AUTOINCREMENT,
-                  book_id INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
-                  barcode TEXT NOT NULL UNIQUE,
-                  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )
-                """
-            )
-            self._conn.commit()
+        self._conn = SupabaseSqlConnection(supabase_url, supabase_service_role_key)
 
     def ensure_admin(self, email: str, password: str) -> None:
         clean_email = str(email or "").strip().lower()
