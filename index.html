@@ -2230,6 +2230,11 @@
         </div>
       </div>
 
+      <div style="margin-top:18px;">
+        <div style="font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--navy-primary);margin-bottom:10px;">Not Returned Yet (Currently Borrowed)</div>
+        <div id="activeLoansGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;"></div>
+      </div>
+
       <div class="loans-history-grid">
         <div class="owed-chart-box">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;">
@@ -2879,6 +2884,29 @@
         if (previewStatus) {
           previewStatus.textContent = totalOwed > 0 ? `Pay ${formattedTotal}` : 'Cleared ✓';
           previewStatus.style.color = totalOwed > 0 ? 'var(--crimson)' : '#166534';
+        }
+        const activeLoansGrid = document.getElementById('activeLoansGrid');
+        if (activeLoansGrid) {
+          if (borrowedCart.length === 0) {
+            activeLoansGrid.innerHTML = '<p style="font-size:13px;color:var(--text-muted);margin:6px 0;">No unreturned books right now.</p>';
+          } else {
+            activeLoansGrid.innerHTML = borrowedCart.map((item) => {
+              const imgSrc = resolveBookCover(item);
+              const fine = computeLoanFine(item);
+              return `
+                <div style="display:flex;gap:12px;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;">
+                  <img src="${imgSrc}" alt="${item.bookTitle}" style="width:52px;height:72px;object-fit:cover;border-radius:6px;flex-shrink:0;border:1px solid #cbd5e1;">
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-size:13px;font-weight:700;color:var(--navy-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${item.bookTitle}">${item.bookTitle}</div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Due: ${item.dueDate}</div>
+                    <div style="display:inline-block;margin-top:5px;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:${fine > 0 ? '#fee2e2' : '#fef3c7'};color:${fine > 0 ? '#b91c1c' : '#92400e'};">
+                      ${item.status || 'Borrowed'}${fine > 0 ? ` · ₱${fine.toFixed(2)}` : ''}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
         }
         if (previewList) {
           previewList.innerHTML = borrowedCart.slice(0, 4).map((item) => `
