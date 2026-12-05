@@ -2231,14 +2231,14 @@
           <div id="owedBarChart" class="owed-bar-chart" role="group" aria-label="Monthly charges in 2026"></div>
           <div id="owedMonths" class="owed-months" aria-hidden="true"></div>
           <div class="owed-inspector">
-            <span id="owedMonthLabel"><strong>Oct 2026</strong> · Water-stained cover</span>
-            <span id="owedMonthAmt"><strong>₱300.00</strong> (Settled)</span>
+            <span id="owedMonthLabel"><strong>Dec 2026</strong> · No charges</span>
+            <span id="owedMonthAmt">₱0.00</span>
           </div>
         </div>
 
         <div>
           <div id="historyLedger" class="history-ledger">
-            <p style="font-size:13px;color:var(--text-muted);padding:12px 0;">No loan history recorded yet.</p>
+            <p style="font-size:13px;color:var(--text-muted);padding:12px 0;text-align:center;">No loan history recorded yet.</p>
           </div>
         </div>
       </div>
@@ -2937,6 +2937,7 @@
           const dueSoonCount = activeLoans.filter(l => (new Date(l.dueDate) - nowSim) / 86400000 <= 3).length;
           dueSoonBtn.textContent = dueSoonCount > 0 ? `${dueSoonCount} Due Soon ›` : 'All on time';
         }
+        if (typeof renderOwedChartAndHistory === 'function') renderOwedChartAndHistory();
         const loansPanelActiveVal = document.getElementById('loansPanelActiveVal');
         if (loansPanelActiveVal) loansPanelActiveVal.textContent = String(activeLoans.length);
         if (cartFineRate) cartFineRate.textContent = `₱${fineRatePerDay.toFixed(2)} / day overdue`;
@@ -3267,64 +3268,122 @@
       renderFullCatalog();
 
       // 2026 Annual Charges Graph & History Filter
-      const ANNUAL_CHARGES = [
-        { m: 'Jan', late: 0, damage: 0, note: 'No charges' },
-        { m: 'Feb', late: 0, damage: 0, note: 'No charges' },
-        { m: 'Mar', late: 40, damage: 0, note: '2 days overdue' },
-        { m: 'Apr', late: 0, damage: 0, note: 'No charges' },
-        { m: 'May', late: 0, damage: 0, note: 'No charges' },
-        { m: 'Jun', late: 0, damage: 0, note: 'No charges' },
-        { m: 'Jul', late: 0, damage: 0, note: 'No charges' },
-        { m: 'Aug', late: 80, damage: 0, note: '4 days overdue' },
-        { m: 'Sep', late: 0, damage: 0, note: 'No charges' },
-        { m: 'Oct', late: 0, damage: 300, note: 'Water-stained cover' },
-        { m: 'Nov', late: 0, damage: 0, note: 'No charges' },
-        { m: 'Dec', late: 0, damage: 0, note: 'No charges' }
-      ];
+      const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      let annualCharges = MONTHS.map(m => ({ m, late: 0, damage: 0, note: 'No charges' }));
       const owedBarChart = document.getElementById('owedBarChart');
       const owedMonths = document.getElementById('owedMonths');
       const owedMonthLabel = document.getElementById('owedMonthLabel');
       const owedMonthAmt = document.getElementById('owedMonthAmt');
 
       function selectOwedMonth(idx) {
-        const d = ANNUAL_CHARGES[idx];
+        const d = annualCharges[idx] || { m: MONTHS[idx], late: 0, damage: 0, note: 'No charges' };
         const total = d.late + d.damage;
         owedBarChart.querySelectorAll('.owed-bar-col').forEach((c, i) => c.classList.toggle('is-active', i === idx));
-        owedMonths.querySelectorAll('span').forEach((s, i) => s.classList.toggle('is-active', i === idx));
-        owedMonthLabel.innerHTML = `<strong>${d.m} 2026</strong> · ${d.note}`;
-        owedMonthAmt.innerHTML = total > 0 ? `<strong>₱${total.toFixed(2)}</strong> (Settled)` : '₱0.00';
+        owedMonths.querySelectorAll('span').forEach((sp, i) => sp.classList.toggle('is-active', i === idx));
+        if (owedMonthLabel) owedMonthLabel.innerHTML = `<strong>${d.m} 2026</strong> · ${d.note}`;
+        if (owedMonthAmt) owedMonthAmt.innerHTML = total > 0 ? `<strong>₱${total.toFixed(2)}</strong>` : '₱0.00';
       }
 
-      ANNUAL_CHARGES.forEach((d, idx) => {
-        const total = d.late + d.damage;
-        const col = document.createElement('button');
-        col.type = 'button';
-        col.className = 'owed-bar-col' + (idx === 9 ? ' is-active' : '');
-        const stack = document.createElement('span');
-        stack.className = 'owed-bar-stack';
-        stack.style.height = (total > 0 ? Math.max(8, Math.round((total / 300) * 116)) : 2) + 'px';
-        if (d.late > 0) {
-          const l = document.createElement('span');
-          l.className = 'owed-seg-late';
-          l.style.height = Math.round((d.late / total) * 100) + '%';
-          stack.appendChild(l);
-        }
-        if (d.damage > 0) {
-          const dm = document.createElement('span');
-          dm.className = 'owed-seg-damage';
-          dm.style.height = Math.round((d.damage / total) * 100) + '%';
-          stack.appendChild(dm);
-        }
-        col.appendChild(stack);
-        col.addEventListener('click', () => selectOwedMonth(idx));
-        col.addEventListener('mouseenter', () => selectOwedMonth(idx));
-        owedBarChart.appendChild(col);
+      function renderOwedChartAndHistory() {
+        annualCharges = MONTHS.map(m => ({ m, late: 0, damage: 0, note: 'No charges' }));
+        const adminHist = JSON.parse(localStorage.getItem('aclc_admin_history_records') || '[]')
+          .filter(r => !activeStudent.studentId || r.studentId === activeStudent.studentId);
 
-        const lbl = document.createElement('span');
-        lbl.textContent = d.m;
-        if (idx === 9) lbl.className = 'is-active';
-        owedMonths.appendChild(lbl);
-      });
+        let totalLate = 0, totalDamage = 0, totalUnpaid = 0;
+        const nowSim = new Date(Date.now() + simDaysOffset * 86400000);
+        const curMonthIdx = nowSim.getMonth();
+
+        activeLoans.forEach((l) => {
+          const fine = computeLoanFine(l);
+          const dmg = Number(l.damageFee || 0);
+          const late = Math.max(0, fine - dmg);
+          if (fine > 0) {
+            totalLate += late;
+            totalDamage += dmg;
+            totalUnpaid += fine;
+            annualCharges[curMonthIdx].late += late;
+            annualCharges[curMonthIdx].damage += dmg;
+            annualCharges[curMonthIdx].note = `${l.bookTitle} (Overdue)`;
+          }
+        });
+
+        adminHist.forEach((r) => {
+          const fine = Number(r.fine || 0);
+          if (fine > 0) {
+            const mIdx = r.dueDate ? new Date(r.dueDate).getMonth() : curMonthIdx;
+            const isDmg = r.status === 'Damaged';
+            if (isDmg) { totalDamage += fine; annualCharges[mIdx].damage += fine; }
+            else { totalLate += fine; annualCharges[mIdx].late += fine; }
+            if (r.status !== 'Returned') totalUnpaid += fine;
+            annualCharges[mIdx].note = r.title;
+          }
+        });
+
+        const totalAll = totalLate + totalDamage;
+        const owedTotalNum = document.getElementById('owedTotalNum');
+        const owedBreakdownText = document.getElementById('owedBreakdownText');
+        const loansPanelOwedVal = document.getElementById('loansPanelOwedVal');
+        const loansPanelUnpaidVal = document.getElementById('loansPanelUnpaidVal');
+        if (owedTotalNum) owedTotalNum.textContent = `₱${totalAll.toFixed(2)}`;
+        if (owedBreakdownText) owedBreakdownText.textContent = `₱${totalLate} late · ₱${totalDamage} damages · ₱${totalUnpaid} unpaid`;
+        if (loansPanelOwedVal) loansPanelOwedVal.textContent = `₱${totalAll.toFixed(2)}`;
+        if (loansPanelUnpaidVal) loansPanelUnpaidVal.textContent = `₱${totalUnpaid.toFixed(2)}`;
+
+        const maxVal = Math.max(100, ...annualCharges.map(d => d.late + d.damage));
+        if (owedBarChart && owedMonths) {
+          owedBarChart.innerHTML = '';
+          owedMonths.innerHTML = '';
+          annualCharges.forEach((d, idx) => {
+            const total = d.late + d.damage;
+            const col = document.createElement('button');
+            col.type = 'button';
+            col.className = 'owed-bar-col' + (idx === curMonthIdx ? ' is-active' : '');
+            const stack = document.createElement('span');
+            stack.className = 'owed-bar-stack';
+            stack.style.height = (total > 0 ? Math.max(8, Math.round((total / maxVal) * 116)) : 2) + 'px';
+            if (d.late > 0) {
+              const l = document.createElement('span');
+              l.className = 'owed-seg-late';
+              l.style.height = Math.round((d.late / total) * 100) + '%';
+              stack.appendChild(l);
+            }
+            if (d.damage > 0) {
+              const dm = document.createElement('span');
+              dm.className = 'owed-seg-damage';
+              dm.style.height = Math.round((d.damage / total) * 100) + '%';
+              stack.appendChild(dm);
+            }
+            col.appendChild(stack);
+            col.addEventListener('click', () => selectOwedMonth(idx));
+            col.addEventListener('mouseenter', () => selectOwedMonth(idx));
+            owedBarChart.appendChild(col);
+
+            const lbl = document.createElement('span');
+            lbl.textContent = d.m;
+            if (idx === curMonthIdx) lbl.className = 'is-active';
+            owedMonths.appendChild(lbl);
+          });
+          selectOwedMonth(curMonthIdx);
+        }
+
+        const historyLedger = document.getElementById('historyLedger');
+        if (historyLedger) {
+          if (!adminHist.length) {
+            historyLedger.innerHTML = '<p style="font-size:13px;color:var(--text-muted);padding:12px 0;text-align:center;">No loan history recorded yet.</p>';
+          } else {
+            historyLedger.innerHTML = adminHist.map((r) => {
+              const hasCharge = Number(r.fine || 0) > 0;
+              return `
+                <details class="history-row" data-status="${hasCharge ? 'charge' : 'clean'}">
+                  <summary><span class="history-row-title">${r.title}</span><span class="history-row-date">${r.dueDate || '—'}</span><span class="history-row-badge ${hasCharge ? 'has-charge' : ''}">${r.status}${hasCharge ? ` · ₱${r.fine}` : ''}</span></summary>
+                  <div class="history-row-detail"><span>Student ID: ${r.studentId}</span><span>${r.status}</span></div>
+                </details>
+              `;
+            }).join('');
+          }
+        }
+      }
+      renderOwedChartAndHistory();
 
       document.querySelectorAll('.history-pill').forEach((pill) => {
         pill.addEventListener('click', () => {
