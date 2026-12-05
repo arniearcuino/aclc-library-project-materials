@@ -384,7 +384,7 @@ SELECT m.id AS member_id,
        COALESCE((SELECT SUM(f.amount) FROM public.fines f
                  WHERE f.member_id = m.id AND NOT f.is_paid AND NOT f.waived), 0)::NUMERIC(10,2)
          + COALESCE((SELECT SUM(fl.amount) FROM public.fine_logs fl
-                     WHERE lower(fl.member_key) IN (lower(m.student_id), lower(m.name)) AND NOT fl.paid), 0)::NUMERIC(10,2)
+                     WHERE lower(fl.member_key) IN (lower(m.student_id), lower(m.name)) AND fl.paid = 0), 0)::NUMERIC(10,2)
          AS unpaid_balance,
        (SELECT COUNT(*) FROM public.loans l
         WHERE l.member_id = m.id AND l.returned_at IS NULL
@@ -392,7 +392,7 @@ SELECT m.id AS member_id,
        (COALESCE((SELECT SUM(f.amount) FROM public.fines f
                   WHERE f.member_id = m.id AND NOT f.is_paid AND NOT f.waived), 0)
         + COALESCE((SELECT SUM(fl.amount) FROM public.fine_logs fl
-                    WHERE lower(fl.member_key) IN (lower(m.student_id), lower(m.name)) AND NOT fl.paid), 0) = 0
+                    WHERE lower(fl.member_key) IN (lower(m.student_id), lower(m.name)) AND fl.paid = 0), 0) = 0
         AND NOT EXISTS (SELECT 1 FROM public.loans l WHERE l.member_id = m.id
           AND l.returned_at IS NULL AND public.library_due_date(l.due_date) < CURRENT_DATE)) AS is_cleared
 FROM public.members m;
