@@ -1776,6 +1776,93 @@
       font-weight: 700;
       color: var(--navy-primary);
     }
+    /* Printable Digital Library Card */
+    .aclc-lib-card {
+      position: relative;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 18px 20px;
+      color: #0b244c;
+      box-shadow: 0 6px 18px rgba(11, 36, 76, 0.08);
+      overflow: hidden;
+    }
+    .aclc-lib-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #0b244c;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+    .aclc-lib-card-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #0b244c;
+    }
+    .aclc-lib-card-sub {
+      font-size: 10px;
+      font-weight: 700;
+      color: #b91c1c;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .aclc-lib-card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 14px;
+      margin-bottom: 14px;
+    }
+    .aclc-lib-field-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #64748b;
+    }
+    .aclc-lib-field-val {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0b244c;
+    }
+    .aclc-lib-barcode-wrap {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .aclc-lib-barcode-code {
+      font-family: monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #0b244c;
+      margin-top: 4px;
+    }
+    @media print {
+      body * { visibility: hidden !important; }
+      #printableLibraryCard, #printableLibraryCard * { visibility: visible !important; }
+      #printableLibraryCard {
+        position: fixed !important;
+        left: 50% !important;
+        top: 50% !important;
+        transform: translate(-50%, -50%) !important;
+        width: 3.375in !important;
+        height: 2.125in !important;
+        background-image: url('/card-bg.jpg') !important;
+        background-size: cover !important;
+        background-position: center !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 14px 16px !important;
+      }
+      .no-print-card { display: none !important; }
+    }
   </style>
   <script src="config/env.js" onerror="void 0"></script>
 </head>
@@ -3077,11 +3164,49 @@
           } else if (action === 'Settings') {
             openAdminSettings();
           } else if (action === 'Library Card') {
+            const now = new Date();
+            const yr = now.getFullYear();
+            const aug14 = new Date(yr, 7, 14);
+            const jan14 = new Date(yr, 0, 14);
+            const validThru = now >= aug14 ? `Jan 13, ${yr + 1}` : (now < jan14 ? `Jan 13, ${yr}` : `Aug 13, ${yr}`);
+            const sid = String(activeStudent.studentId || '2024-00142');
+            const barcodeText = `ACLC-LIB-${sid}`;
+            let bx = 2, bBars = '';
+            for (let i = 0; i < barcodeText.length; i++) {
+              const ch = barcodeText.charCodeAt(i);
+              for (let b = 0; b < 5; b++) {
+                const w = ((ch >> b) & 1) ? 3 : 1.5;
+                if (b % 2 === 0) bBars += `<rect x="${bx}" y="0" width="${w}" height="38" fill="#0b244c"/>`;
+                bx += w + 1.5;
+              }
+            }
             openModal('Digital Library Card', `
-              <div class="modal-meta-grid">
-                <div><span class="modal-meta-label">Cardholder</span><span class="modal-meta-val">${activeStudent.fullName}</span></div>
-                <div><span class="modal-meta-label">Card / ID No.</span><span class="modal-meta-val">${activeStudent.studentId}</span></div>
-                <div style="grid-column:span 2;"><span class="modal-meta-label">Campus</span><span class="modal-meta-val">ACLC College of Ormoc · 3 Kananga-Ormoc Rd</span></div><div style="grid-column:span 2;margin-top:6px;"><a href="/card" style="display:inline-block;background:var(--navy-primary);color:#fff;padding:8px 14px;border-radius:6px;font-weight:700;text-decoration:none;">Open Printable Library Card &rarr;</a></div>
+              <div class="aclc-lib-card" id="printableLibraryCard">
+                <div class="aclc-lib-card-header">
+                  <span class="aclc-lib-card-title">ACLC College of Ormoc</span>
+                  <span class="aclc-lib-card-sub">Library Card</span>
+                </div>
+                <div class="aclc-lib-card-grid">
+                  <div style="grid-column:span 2;">
+                    <div class="aclc-lib-field-label">Name</div>
+                    <div class="aclc-lib-field-val">${activeStudent.fullName}</div>
+                  </div>
+                  <div>
+                    <div class="aclc-lib-field-label">Student ID</div>
+                    <div class="aclc-lib-field-val">${sid}</div>
+                  </div>
+                  <div>
+                    <div class="aclc-lib-field-label">Valid Thru</div>
+                    <div class="aclc-lib-field-val">${validThru}</div>
+                  </div>
+                </div>
+                <div class="aclc-lib-barcode-wrap">
+                  <svg viewBox="0 0 ${Math.ceil(bx + 4)} 38" width="100%" height="38" xmlns="http://www.w3.org/2000/svg">${bBars}</svg>
+                  <div class="aclc-lib-barcode-code">${barcodeText}</div>
+                </div>
+              </div>
+              <div class="no-print-card" style="margin-top:12px;display:flex;justify-content:flex-end;">
+                <button type="button" onclick="window.print()" style="background:var(--navy-primary);color:#fff;border:none;padding:9px 16px;border-radius:6px;font-weight:700;cursor:pointer;">Print Library Card (Ctrl+P)</button>
               </div>
             `);
           }
