@@ -2925,6 +2925,16 @@
             });
           }
         }
+        const pickupThumbImg = document.getElementById('pickupThumbImg');
+        if (pickupThumbImg) {
+          if (borrowedCart.length > 0) {
+            pickupThumbImg.src = resolveBookCover(borrowedCart[0]);
+            pickupThumbImg.hidden = false;
+          } else {
+            pickupThumbImg.src = '';
+            pickupThumbImg.hidden = true;
+          }
+        }
         const pickupDetails = document.getElementById('pickupDetails');
         if (pickupDetails) {
           pickupDetails.innerHTML = borrowedCart.length
