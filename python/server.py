@@ -462,6 +462,14 @@ def create_handler(
             ):
                 return self._send_json({"ok": False, "error": "Frontend page not found."}, status=404)
 
+            if path in ("/", "/dashboard", "/ama_aclc_learning_commons_dashboard", "/ama_aclc_learning_commons_dashboard.html"):
+                self.path = "/index.html"
+                return super().do_GET()
+
+            if path in ("/login", "/aclc_college_student_portal", "/aclc_college_student_portal.html"):
+                self.path = "/aclc_college_student_portal.html"
+                return super().do_GET()
+
             if path == "/env.js":
                 payload = f"window.__ENV__ = Object.assign({{}}, window.__ENV__ || {{}}, {json.dumps(public_env)});\n"
                 body = payload.encode("utf-8")

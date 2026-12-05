@@ -3046,10 +3046,10 @@
 
       document.getElementById('helpCalloutBtn').addEventListener('click', showHelpModal);
 
-      // Sign Out -> aclc_college_student_portal.html
+      // Sign Out -> /login
       document.getElementById('signOutBtn').addEventListener('click', () => {
         try { localStorage.removeItem('aclc_student_session'); } catch (e) {}
-        window.location.href = 'aclc_college_student_portal.html';
+        window.location.href = '/login';
       });
 
       document.querySelectorAll('.footer-link').forEach((link) => {
