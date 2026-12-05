@@ -3083,6 +3083,16 @@
           clearanceBanner.className = 'clearance-banner ' + (totalOwed > 0 ? 'clearance-blocked' : 'clearance-ok');
           clearanceStatusText.textContent = totalOwed > 0 ? `Pay ${formattedTotal} at Desk` : 'Cleared ✓';
         }
+        const lockBtn = document.getElementById('previewLockReserveBtn');
+        if (lockBtn) {
+          const hasUnlocked = borrowedCart.some(i => i.status !== 'Locked & Reserved');
+          const canLock = borrowedCart.length > 0 && hasUnlocked;
+          lockBtn.disabled = !canLock;
+          lockBtn.style.background = canLock ? 'var(--navy-primary)' : '#cbd5e1';
+          lockBtn.style.color = canLock ? '#ffffff' : '#64748b';
+          lockBtn.style.cursor = canLock ? 'pointer' : 'not-allowed';
+          lockBtn.textContent = borrowedCart.length === 0 ? 'Lock & Reserve Books' : (hasUnlocked ? 'Lock & Reserve Books' : 'Books Locked & Reserved ✓');
+        }
         const previewList = document.getElementById('cartPreviewList');
         const previewTotal = document.getElementById('cartPreviewTotal');
         const previewStatus = document.getElementById('cartPreviewStatus');
