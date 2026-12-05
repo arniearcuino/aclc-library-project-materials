@@ -2259,6 +2259,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="filter-pill" id="simPlus3Btn">Simulate +3 Days (Due Soon)</button>
             <button type="button" class="filter-pill" id="simPlus7Btn" style="background:var(--crimson);color:#fff;border-color:var(--crimson);">Simulate +7 Days (Overdue)</button>
+            <button type="button" class="filter-pill" id="simDamageBtn" style="background:#991b1b;color:#fff;border-color:#991b1b;">Simulate Damage (+₱300)</button>
             <button type="button" class="filter-pill" id="simResetBtn">Reset Clock</button>
           </div>
           <div id="simStatusText" style="margin-top:10px;font-size:12.5px;font-weight:700;color:var(--navy-primary);">Simulated offset: 0 days (Today)</div>
@@ -2864,12 +2865,18 @@
           });
         }, 30);
       }
-      const isGuestMode = !!(activeStudent && (activeStudent.isGuest || String(activeStudent.studentId || '').toUpperCase() === 'GUEST'));
+      const isGuestMode = !!(activeStudent && (activeStudent.guest || activeStudent.isGuest || String(activeStudent.studentId || '').toUpperCase() === 'GUEST'));
       if (isGuestMode) {
         document.getElementById('cartBtn')?.setAttribute('hidden', '');
         document.getElementById('dashScanBtn')?.setAttribute('hidden', '');
         document.getElementById('catalogScanBtn')?.setAttribute('hidden', '');
+        document.querySelector('[data-nav="Home"]')?.setAttribute('hidden', '');
+        document.querySelector('[data-nav="My Loans"]')?.setAttribute('hidden', '');
+        document.querySelector('[data-profile="Student Profile"]')?.setAttribute('hidden', '');
+        document.querySelector('[data-profile="Borrowing History"]')?.setAttribute('hidden', '');
         document.querySelector('[data-profile="Library Card"]')?.setAttribute('hidden', '');
+        document.getElementById('adminSettingsMenuItem')?.setAttribute('hidden', '');
+        if (typeof switchPanel === 'function') switchPanel('Catalog');
       }
       document.getElementById('dashScanBtn')?.addEventListener('click', openScannerModal);
       document.getElementById('catalogScanBtn')?.addEventListener('click', openScannerModal);
@@ -2882,7 +2889,19 @@
       }
       document.getElementById('simPlus3Btn')?.addEventListener('click', () => { simDaysOffset += 3; updateSimUi(); });
       document.getElementById('simPlus7Btn')?.addEventListener('click', () => { simDaysOffset += 7; updateSimUi(); });
-      document.getElementById('simResetBtn')?.addEventListener('click', () => { simDaysOffset = 0; updateSimUi(); });
+      document.getElementById('simDamageBtn')?.addEventListener('click', () => {
+        if (activeLoans.length > 0) {
+          activeLoans[0].damageFee = Number(activeLoans[0].damageFee || 0) + 300;
+          saveActiveLoans();
+        } else {
+          const hist = JSON.parse(localStorage.getItem('aclc_admin_history_records') || '[]');
+          hist.unshift({ title: 'Simulated Damaged Book', studentId: activeStudent.studentId, dueDate: new Date().toISOString().slice(0,10), status: 'Damaged', fine: 300 });
+          localStorage.setItem('aclc_admin_history_records', JSON.stringify(hist));
+        }
+        renderCartAndClearance();
+        showToast('Simulated ₱300.00 damage charge added. Must be paid before next borrow.');
+      });
+      document.getElementById('simResetBtn')?.addEventListener('click', () => { simDaysOffset = 0; activeLoans.forEach(l => l.damageFee = 0); saveActiveLoans(); updateSimUi(); });
 
       function computeLoanFine(loan) {
         const due = new Date(loan.dueDate);

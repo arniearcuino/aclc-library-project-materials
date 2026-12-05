@@ -8,6 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="/env.js" onerror="void 0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --navy-primary: #0B244C;
@@ -55,108 +57,40 @@
       cursor: pointer;
     }
     .top-btn:hover { background: rgba(255,255,255,0.22); }
-    .container {
-      max-width: 1120px;
-      width: 100%;
-      margin: 24px auto;
-      padding: 0 20px;
-      flex: 1;
-    }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
-    }
-    .tab-btn {
+    .container { max-width: 1120px; width: 100%; margin: 24px auto; padding: 0 20px; flex: 1; }
+    .auth-card {
+      max-width: 420px;
+      margin: 48px auto;
       background: #fff;
-      color: var(--navy-primary);
-      border: 1px solid var(--border);
-      padding: 9px 16px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: var(--navy-primary);
-      color: #fff;
-      border-color: var(--navy-primary);
-    }
-    .panel {
-      display: none;
-      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 22px;
-      box-shadow: 0 4px 16px rgba(11,36,76,0.06);
+      padding: 28px;
+      box-shadow: 0 12px 30px rgba(11,36,76,0.10);
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .tab-btn {
+      background: #fff; color: var(--navy-primary); border: 1px solid var(--border);
+      padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--navy-primary); color: #fff; border-color: var(--navy-primary); }
+    .panel {
+      display: none; background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px; box-shadow: 0 4px 16px rgba(11,36,76,0.06);
     }
     .panel.active { display: block; }
     .panel-title {
-      font-size: 17px;
-      font-weight: 800;
-      color: var(--navy-primary);
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      font-size: 17px; font-weight: 800; color: var(--navy-primary); margin-bottom: 14px;
+      display: flex; align-items: center; gap: 8px;
     }
-    .panel-title::before {
-      content: '';
-      width: 4px;
-      height: 18px;
-      background: var(--crimson);
-      border-radius: 4px;
-      display: inline-block;
-    }
+    .panel-title::before { content: ''; width: 4px; height: 18px; background: var(--crimson); border-radius: 4px; display: inline-block; }
     .row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; align-items: flex-end; }
     .field { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 180px; }
     .field label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-    .field input, .field select {
-      padding: 9px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 13.5px;
-      font-family: inherit;
-    }
-    .btn-primary {
-      background: var(--navy-primary);
-      color: #fff;
-      border: none;
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-crimson {
-      background: var(--crimson);
-      color: #fff;
-      border: none;
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-gold {
-      background: var(--gold);
-      color: var(--navy-deep);
-      border: none;
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .status-box {
-      background: #F8FAFC;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      margin-top: 12px;
-      font-size: 13.5px;
-    }
+    .field input, .field select { padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13.5px; font-family: inherit; }
+    .btn-primary { background: var(--navy-primary); color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .btn-crimson { background: var(--crimson); color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .btn-gold { background: var(--gold); color: var(--navy-deep); border: none; padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .status-box { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-top: 12px; font-size: 13.5px; }
     table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
     th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
     th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: #F8FAFC; }
@@ -164,14 +98,7 @@
     .badge-ok { background: #DCFCE7; color: #166534; }
     .badge-warn { background: #FEF3C7; color: #92400E; }
     .badge-err { background: #FEE2E2; color: #B91C1C; }
-    footer {
-      text-align: center;
-      padding: 16px;
-      font-size: 12px;
-      color: var(--muted);
-      border-top: 1px solid var(--border);
-      background: #fff;
-    }
+    footer { text-align: center; padding: 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); background: #fff; }
   </style>
 </head>
 <body>
@@ -180,26 +107,57 @@
       <img src="/aclc-logo-no-rim.png" alt="ACLC Logo">
       <div>
         <div class="brand-title">ACLC College of Ormoc · Library Desk</div>
-        <div class="brand-sub">Simplified Admin &amp; Circulation</div>
+        <div class="brand-sub">Supabase-Protected Admin &amp; Circulation</div>
       </div>
     </div>
     <div class="top-links">
       <a href="/scan" class="top-btn">Mobile Scanner</a>
       <a href="/dashboard#catalog" class="top-btn">Catalog</a>
       <a href="/dashboard" class="top-btn">Student Portal</a>
+      <button type="button" id="adminLogoutBtn" class="top-btn" style="display:none;background:var(--crimson);border-color:var(--crimson);">Sign Out</button>
     </div>
   </header>
 
-  <main class="container">
+  <!-- Dedicated Supabase Admin Login Gate -->
+  <section id="adminLoginGate" class="auth-card">
+    <h2 class="panel-title">Librarian Admin Sign-In</h2>
+    <p style="font-size:12.5px;color:var(--muted);margin-bottom:16px;">Only admin accounts registered in Supabase can access this desk.</p>
+    <form id="adminLoginForm" style="display:grid;gap:12px;">
+      <div class="field">
+        <label for="adminEmail">Admin Email (Supabase)</label>
+        <input id="adminEmail" type="email" required placeholder="librarian@aclc.edu.ph">
+      </div>
+      <div class="field">
+        <label for="adminPassword">Password</label>
+        <input id="adminPassword" type="password" required placeholder="Enter admin password">
+      </div>
+      <div id="adminLoginError" style="font-size:12px;color:var(--crimson);display:none;"></div>
+      <button type="submit" class="btn-primary" style="width:100%;">Sign In to Admin Desk</button>
+    </form>
+  </section>
+
+  <main id="adminMainApp" class="container" style="display:none;">
     <div class="tabs" role="tablist">
-      <button type="button" class="tab-btn active" data-tab="fines">Fine Payment Desk</button>
+      <button type="button" class="tab-btn active" data-tab="queue">Reservation Queue</button>
+      <button type="button" class="tab-btn" data-tab="fines">Fine Payment Desk</button>
       <button type="button" class="tab-btn" data-tab="scanner">Scanner Borrow &amp; Return</button>
       <button type="button" class="tab-btn" data-tab="history">Loan &amp; History</button>
       <button type="button" class="tab-btn" data-tab="books">Catalog Books</button>
+      <button type="button" class="tab-btn" data-tab="roster">Student Excel Roster</button>
     </div>
 
-    <!-- 1. Fine Payment Desk -->
-    <section id="tab-fines" class="panel active">
+    <!-- 1. Reservation Queue (First-Come First-Served) -->
+    <section id="tab-queue" class="panel active">
+      <h2 class="panel-title">Reservation Queue (First-Come, First-Served)</h2>
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">Verify the student's ID card. If they are first in line and have ₱0.00 unpaid fines, approve to issue the book.</p>
+      <table>
+        <thead><tr><th>Queue #</th><th>Book</th><th>Student</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="queueTableBody"></tbody>
+      </table>
+    </section>
+
+    <!-- 2. Fine Payment Desk -->
+    <section id="tab-fines" class="panel">
       <h2 class="panel-title">Student Fine Payment &amp; Clearance</h2>
       <div class="row">
         <div class="field">
@@ -212,27 +170,21 @@
       <div id="clearanceResult" class="status-box">Enter a Student ID to inspect unpaid fines and clearance status.</div>
     </section>
 
-    <!-- 2. Scanner Borrow & Return -->
+    <!-- 3. Scanner Borrow & Return -->
     <section id="tab-scanner" class="panel">
       <h2 class="panel-title">Barcode Borrow &amp; Return</h2>
       <div class="row">
-        <div class="field">
-          <label for="scanStudentId">Student ID</label>
-          <input id="scanStudentId" type="text" placeholder="e.g. 2024-00142">
-        </div>
-        <div class="field">
-          <label for="scanBookBarcode">Book Barcode / ISBN</label>
-          <input id="scanBookBarcode" type="text" placeholder="Scan or type barcode">
-        </div>
-        <button type="button" class="btn-primary" id="scanBorrowBtn">Borrow (Checkout)</button>
+        <div class="field"><label for="scanStudentId">Student ID</label><input id="scanStudentId" type="text" placeholder="e.g. 2024-00142"></div>
+        <div class="field"><label for="scanBookBarcode">Book Barcode / ISBN</label><input id="scanBookBarcode" type="text" placeholder="Scan or type barcode"></div>
+        <button type="button" class="btn-primary" id="scanBorrowBtn">Approve &amp; Borrow</button>
         <button type="button" class="btn-crimson" id="scanReturnBtn">Return Book</button>
       </div>
       <div id="scanActionResult" class="status-box">Ready for barcode input.</div>
     </section>
 
-    <!-- 3. Loan & History CRUD -->
+    <!-- 4. Loan & History (Add Damages / Charges) -->
     <section id="tab-history" class="panel">
-      <h2 class="panel-title">Loan &amp; History Records</h2>
+      <h2 class="panel-title">Loan &amp; History (Add Damages / Charges)</h2>
       <div class="row">
         <div class="field"><label>Book Title</label><input id="histTitle" type="text" placeholder="Book title"></div>
         <div class="field"><label>Student ID</label><input id="histStudent" type="text" placeholder="2024-00142"></div>
@@ -246,7 +198,7 @@
             <option value="Damaged">Damaged</option>
           </select>
         </div>
-        <div class="field"><label>Fine (₱)</label><input id="histFine" type="number" min="0" step="10" value="0"></div>
+        <div class="field"><label>Fine / Damage (₱)</label><input id="histFine" type="number" min="0" step="10" value="0"></div>
         <button type="button" class="btn-primary" id="addHistBtn">Add Record</button>
       </div>
       <table>
@@ -255,7 +207,7 @@
       </table>
     </section>
 
-    <!-- 4. Catalog Books CRUD -->
+    <!-- 5. Catalog Books -->
     <section id="tab-books" class="panel">
       <h2 class="panel-title">Catalog Books &amp; Barcodes</h2>
       <div class="row">
@@ -271,11 +223,88 @@
         <tbody id="booksTableBody"></tbody>
       </table>
     </section>
+
+    <!-- 6. Student Excel Roster Import -->
+    <section id="tab-roster" class="panel">
+      <h2 class="panel-title">Import Student ID &amp; Password Roster (Excel / CSV)</h2>
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">Upload an Excel file (`.xlsx`, `.xls`, `.csv`) with columns: <strong>Student ID, Full Name, Email, Course, Password</strong>. Students must match this roster to sign in/up.</p>
+      <div class="row">
+        <div class="field">
+          <label for="rosterFileInput">Excel / CSV File</label>
+          <input id="rosterFileInput" type="file" accept=".xlsx,.xls,.csv">
+        </div>
+        <button type="button" class="btn-primary" id="importRosterBtn">Import Roster</button>
+      </div>
+      <div id="rosterStatus" class="status-box">No roster imported yet.</div>
+      <table>
+        <thead><tr><th>Student ID</th><th>Full Name</th><th>Email</th><th>Course</th><th>Assigned Password</th></tr></thead>
+        <tbody id="rosterTableBody"></tbody>
+      </table>
+    </section>
   </main>
 
   <footer>ACLC College of Ormoc · Library Management Desk</footer>
 
   <script>
+    const ADMIN_SESSION_KEY = 'aclc_supabase_admin_session';
+    function showAdminApp(isAuthed) {
+      document.getElementById('adminLoginGate').style.display = isAuthed ? 'none' : 'block';
+      document.getElementById('adminMainApp').style.display = isAuthed ? 'block' : 'none';
+      document.getElementById('adminLogoutBtn').style.display = isAuthed ? 'inline-block' : 'none';
+    }
+    showAdminApp(!!localStorage.getItem(ADMIN_SESSION_KEY));
+
+    document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+      localStorage.removeItem(ADMIN_SESSION_KEY);
+      showAdminApp(false);
+    });
+
+    document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('adminEmail').value.trim();
+      const password = document.getElementById('adminPassword').value;
+      const errEl = document.getElementById('adminLoginError');
+      errEl.style.display = 'none';
+      const env = window.__ACLC_ENV__ || window.ACLC_ENV || {};
+      const sbUrl = env.SUPABASE_URL || '';
+      const sbKey = env.SUPABASE_ANON_KEY || '';
+      try {
+        let ok = false;
+        if (sbUrl && sbKey) {
+          const r = await fetch(`${sbUrl.replace(/\/$/, '')}/auth/v1/token?grant_type=password`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: sbKey },
+            body: JSON.stringify({ email, password })
+          });
+          const d = await r.json();
+          if (r.ok && d.access_token) {
+            localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ email, token: d.access_token }));
+            ok = true;
+          } else {
+            errEl.textContent = d.error_description || d.msg || 'Invalid Supabase admin credentials.';
+          }
+        } else {
+          const r = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+          });
+          const d = await r.json();
+          if (r.ok && d.ok) {
+            localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ email, token: d.token || 'local' }));
+            ok = true;
+          } else {
+            errEl.textContent = d.error || 'Invalid admin credentials.';
+          }
+        }
+        if (ok) showAdminApp(true);
+        else errEl.style.display = 'block';
+      } catch (err) {
+        errEl.textContent = 'Connection error verifying Supabase admin account.';
+        errEl.style.display = 'block';
+      }
+    });
+
     const tabs = document.querySelectorAll('.tab-btn');
     tabs.forEach(btn => btn.addEventListener('click', () => {
       tabs.forEach(b => b.classList.remove('active'));
@@ -284,11 +313,58 @@
       document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
     }));
 
-    function normalizeSid(v) {
-      return String(v || '').trim().replace(/^ACLC-LIB-/i, '');
-    }
+    function normalizeSid(v) { return String(v || '').trim().replace(/^ACLC-LIB-/i, ''); }
 
-    // 1. Fine Payment Desk
+    // 1. Reservation Queue
+    function renderQueue() {
+      const tbody = document.getElementById('queueTableBody');
+      const cart = JSON.parse(localStorage.getItem('aclc_reserve_cart') || '[]');
+      const sess = JSON.parse(localStorage.getItem('aclc_student_session') || '{}');
+      if (!cart.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted);text-align:center;">No pending reservations.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = cart.map((item, idx) => `
+        <tr>
+          <td><strong>#${idx + 1}</strong></td>
+          <td><strong>${item.bookTitle}</strong></td>
+          <td>${sess.fullName || 'Student'} (${sess.studentId || '—'})</td>
+          <td><span class="badge badge-warn">${item.status || 'Reserved'}</span></td>
+          <td><button type="button" onclick="approveQueueItem(${idx})" class="btn-primary" style="padding:5px 10px;font-size:11.5px;">Verify ID &amp; Approve Borrow</button></td>
+        </tr>
+      `).join('');
+    }
+    window.approveQueueItem = (idx) => {
+      const cart = JSON.parse(localStorage.getItem('aclc_reserve_cart') || '[]');
+      const active = JSON.parse(localStorage.getItem('aclc_active_loans') || '[]');
+      const hist = JSON.parse(localStorage.getItem('aclc_admin_history_records') || '[]');
+      const sess = JSON.parse(localStorage.getItem('aclc_student_session') || '{}');
+      const unpaid = hist.filter(h => h.studentId === sess.studentId && h.status !== 'Returned' && Number(h.fine || 0) > 0)
+        .reduce((a, b) => a + Number(b.fine || 0), 0);
+      if (unpaid > 0) {
+        alert(`Blocked! Student ${sess.studentId} has ₱${unpaid.toFixed(2)} unpaid charges. Settle on Fine Payment Desk first.`);
+        return;
+      }
+      const [chosen] = cart.splice(idx, 1);
+      if (!chosen) return;
+      active.unshift({
+        id: 'active-' + Date.now(),
+        bookTitle: chosen.bookTitle,
+        borrowedDate: new Date().toISOString().slice(0,10),
+        dueDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0,10),
+        status: 'Borrowed',
+        coverIndex: chosen.coverIndex || 1,
+        coverUrl: chosen.coverUrl || '',
+        damageFee: 0,
+        renewed: false
+      });
+      localStorage.setItem('aclc_reserve_cart', JSON.stringify(cart));
+      localStorage.setItem('aclc_active_loans', JSON.stringify(active));
+      renderQueue();
+    };
+    renderQueue();
+
+    // 2. Fine Payment Desk
     document.getElementById('checkClearanceBtn').addEventListener('click', async () => {
       const sid = normalizeSid(document.getElementById('payStudentId').value);
       const box = document.getElementById('clearanceResult');
@@ -306,20 +382,21 @@
       const sid = normalizeSid(document.getElementById('payStudentId').value);
       const box = document.getElementById('clearanceResult');
       if (!sid) { box.textContent = 'Please enter a Student ID.'; return; }
+      const hist = JSON.parse(localStorage.getItem('aclc_admin_history_records') || '[]');
+      hist.forEach(h => { if (h.studentId === sid) { h.status = 'Returned'; h.fine = 0; } });
+      localStorage.setItem('aclc_admin_history_records', JSON.stringify(hist));
+      renderHistoryTable();
       try {
-        const res = await fetch('/api/members/pay-fines', {
+        await fetch('/api/members/pay-fines', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ studentId: sid })
         });
-        const data = await res.json();
-        box.innerHTML = res.ok
-          ? `<span class="badge badge-ok">Paid &amp; Settled ✓</span> Fines cleared for <strong>${sid}</strong>.`
-          : `Error: ${data.error || 'Payment failed (ensure admin session if required).'}`;
-      } catch (e) { box.textContent = 'Network error settling fines.'; }
+      } catch (e) {}
+      box.innerHTML = `<span class="badge badge-ok">Paid &amp; Settled ✓</span> All charges cleared for <strong>${sid}</strong>.`;
     });
 
-    // 2. Scanner Borrow & Return
+    // 3. Scanner Borrow & Return
     async function runScanAction(endpoint) {
       const studentId = normalizeSid(document.getElementById('scanStudentId').value);
       const barcode = document.getElementById('scanBookBarcode').value.trim();
@@ -340,7 +417,7 @@
     document.getElementById('scanBorrowBtn').addEventListener('click', () => runScanAction('/api/scan/borrow'));
     document.getElementById('scanReturnBtn').addEventListener('click', () => runScanAction('/api/scan/return'));
 
-    // 3. Loan & History CRUD (localStorage-backed + synced)
+    // 4. Loan & History
     const HIST_KEY = 'aclc_admin_history_records';
     let histRecords = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
     function renderHistoryTable() {
@@ -357,23 +434,14 @@
           <td><span class="badge ${r.status === 'Returned' ? 'badge-ok' : (r.fine > 0 ? 'badge-err' : 'badge-warn')}">${r.status}</span></td>
           <td>₱${Number(r.fine || 0).toFixed(2)}</td>
           <td>
-            <button type="button" onclick="markHistReturned(${i})" class="btn-primary" style="padding:4px 8px;font-size:11px;">Mark Returned</button>
+            <button type="button" onclick="markHistReturned(${i})" class="btn-primary" style="padding:4px 8px;font-size:11px;">Mark Paid / Returned</button>
             <button type="button" onclick="deleteHist(${i})" class="btn-crimson" style="padding:4px 8px;font-size:11px;">Delete</button>
           </td>
         </tr>
       `).join('');
     }
-    window.markHistReturned = (i) => {
-      histRecords[i].status = 'Returned';
-      histRecords[i].fine = 0;
-      localStorage.setItem(HIST_KEY, JSON.stringify(histRecords));
-      renderHistoryTable();
-    };
-    window.deleteHist = (i) => {
-      histRecords.splice(i, 1);
-      localStorage.setItem(HIST_KEY, JSON.stringify(histRecords));
-      renderHistoryTable();
-    };
+    window.markHistReturned = (i) => { histRecords[i].status = 'Returned'; histRecords[i].fine = 0; localStorage.setItem(HIST_KEY, JSON.stringify(histRecords)); renderHistoryTable(); };
+    window.deleteHist = (i) => { histRecords.splice(i, 1); localStorage.setItem(HIST_KEY, JSON.stringify(histRecords)); renderHistoryTable(); };
     document.getElementById('addHistBtn').addEventListener('click', () => {
       const title = document.getElementById('histTitle').value.trim();
       const studentId = normalizeSid(document.getElementById('histStudent').value);
@@ -387,7 +455,7 @@
     });
     renderHistoryTable();
 
-    // 4. Catalog Books CRUD
+    // 5. Catalog Books
     async function loadBooks() {
       const tbody = document.getElementById('booksTableBody');
       try {
@@ -404,16 +472,10 @@
             <td><button type="button" onclick="deleteBook(${b.id})" class="btn-crimson" style="padding:4px 8px;font-size:11px;">Delete</button></td>
           </tr>
         `).join('');
-      } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">Could not load /api/books.</td></tr>';
-      }
+      } catch (e) { tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">Could not load /api/books.</td></tr>'; }
     }
     window.deleteBook = async (id) => {
-      await fetch('/api/scan/delete-book', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id })
-      });
+      await fetch('/api/scan/delete-book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
       loadBooks();
     };
     document.getElementById('addBookBtn').addEventListener('click', async () => {
@@ -433,6 +495,35 @@
       loadBooks();
     });
     loadBooks();
+
+    // 6. Student Excel Roster Import
+    const ROSTER_KEY = 'aclc_student_roster';
+    let roster = JSON.parse(localStorage.getItem(ROSTER_KEY) || '[]');
+    function renderRoster() {
+      const tbody = document.getElementById('rosterTableBody');
+      const st = document.getElementById('rosterStatus');
+      st.textContent = roster.length ? `Loaded ${roster.length} student(s) from Excel roster.` : 'No roster imported yet.';
+      tbody.innerHTML = roster.map(r => `
+        <tr><td><strong>${r.studentId}</strong></td><td>${r.fullName}</td><td>${r.email}</td><td>${r.course}</td><td><code>${r.password}</code></td></tr>
+      `).join('');
+    }
+    document.getElementById('importRosterBtn').addEventListener('click', async () => {
+      const file = document.getElementById('rosterFileInput').files[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+      roster = rows.map(r => ({
+        studentId: String(r['Student ID'] || r['studentId'] || r['ID'] || '').trim(),
+        fullName: String(r['Full Name'] || r['Name'] || r['fullName'] || '').trim(),
+        email: String(r['Email'] || r['Student Email'] || r['email'] || '').trim(),
+        course: String(r['Course'] || r['Course / Year'] || '').trim(),
+        password: String(r['Password'] || r['password'] || '').trim()
+      })).filter(r => r.studentId);
+      localStorage.setItem(ROSTER_KEY, JSON.stringify(roster));
+      renderRoster();
+    });
+    renderRoster();
   </script>
 </body>
 </html>

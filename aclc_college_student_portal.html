@@ -833,7 +833,7 @@
     .signup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   </style>
   <script src="config/env.js" onerror="void 0"></script>
-  <script src="config/env.local.js" onerror="void 0"></script>
+  <script src="/env.js" onerror="void 0"></script>
 </head>
 <body>
   <div class="page-shell">
@@ -1379,6 +1379,44 @@
           option.classList.add('active');
           langDropdown.classList.remove('open');
           langBtn.setAttribute('aria-expanded', 'false');
+          const isFil = String(selected || '').toLowerCase().includes('fil') || String(selected || '').toLowerCase().includes('tag');
+          const t = isFil ? {
+            headline: 'Ang aklatan ng iyong kampus,<br><span class="highlight-gold">handa</span> anumang oras.',
+            sub: 'Maghanap ng mga aklat, magpareserba ng mesa, at subaybayan ang iyong mga hiniram na libro sa ACLC College of Ormoc.',
+            stat1: 'Mga aklat sa katalogo',
+            stat2: 'Oras ng desk (Lun – Sab)',
+            stat3: 'Bagong dating sa CS at IT',
+            portalTitle: 'Portal ng Estudyante',
+            tabIn: 'Mag-sign in',
+            tabUp: 'Mag-sign up',
+            passPh: 'Ilagay ang iyong password',
+            signInBtn: 'Mag-sign In',
+            guestBtn: 'Mag-browse bilang Bisita'
+          } : {
+            headline: 'Your campus library,<br><span class="highlight-gold">ready</span> when you are.',
+            sub: 'Search textbooks, reserve quiet study tables, and keep track of your active book loans at ACLC College of Ormoc.',
+            stat1: 'Volumes in catalog',
+            stat2: 'Mon – Sat desk hours',
+            stat3: 'CS & IT arrivals',
+            portalTitle: 'Student Portal',
+            tabIn: 'Sign in',
+            tabUp: 'Sign up',
+            passPh: 'Enter your password',
+            signInBtn: 'Sign In',
+            guestBtn: 'Browse as Guest'
+          };
+          const hl = document.querySelector('.hero-headline'); if (hl) hl.innerHTML = t.headline;
+          const sh = document.querySelector('.hero-subheadline'); if (sh) sh.textContent = t.sub;
+          const sls = document.querySelectorAll('.stat-label');
+          if (sls[0]) sls[0].textContent = t.stat1;
+          if (sls[1]) sls[1].textContent = t.stat2;
+          if (sls[2]) sls[2].textContent = t.stat3;
+          const pt = document.querySelector('.card-title, .portal-title, .auth-title, h2'); if (pt) pt.textContent = t.portalTitle;
+          const tIn = document.querySelector('[data-tab="signin"], #tabSignIn'); if (tIn) tIn.textContent = t.tabIn;
+          const tUp = document.querySelector('[data-tab="signup"], #tabSignUp'); if (tUp) tUp.textContent = t.tabUp;
+          const siBtn = document.querySelector('#signInBtn, button[type="submit"]'); if (siBtn) siBtn.textContent = t.signInBtn;
+          const gBtn = document.getElementById('guestBrowseBtn') || document.querySelector('.btn-guest'); if (gBtn) gBtn.textContent = t.guestBtn;
+          const pIn = document.querySelector('input[type="password"]'); if (pIn) pIn.placeholder = t.passPh;
         });
       });
 
