@@ -381,21 +381,28 @@ SELECT m.id AS member_id,
        m.student_id,
        m.name,
        m.auth_user_id,
-       COALESCE((SELECT SUM(f.amount) FROM public.fines f
-                 WHERE f.member_id = m.id AND NOT f.is_paid AND NOT f.waived), 0)::NUMERIC(10,2)
-         + COALESCE((SELECT SUM(fl.amount) FROM public.fine_logs fl
-                     WHERE lower(fl.member_key) IN (lower(m.student_id), lower(m.name)) AND fl.paid = 0), 0)::NUMERIC(10,2)
-         AS unpaid_balance,
-       (SELECT COUNT(*) FROM public.loans l
-        WHERE l.member_id = m.id AND l.returned_at IS NULL
-          AND public.library_due_date(l.due_date) < CURRENT_DATE)::INTEGER AS overdue_count,
-       (COALESCE((SELECT SUM(f.amount) FROM public.fines f
-                  WHERE f.member_id = m.id AND NOT f.is_paid AND NOT f.waived), 0)
-        + COALESCE((SELECT SUM(fl.amount) FROM public.fine_logs fl
-                    WHERE lower(fl.member_key) IN (lower(m.student_id), lower(m.name)) AND fl.paid = 0), 0) = 0
-        AND NOT EXISTS (SELECT 1 FROM public.loans l WHERE l.member_id = m.id
-          AND l.returned_at IS NULL AND public.library_due_date(l.due_date) < CURRENT_DATE)) AS is_cleared
-FROM public.members m;
+       (COALESCE(f.unpaid_total, 0) + COALESCE(fl.unpaid_total, 0))::NUMERIC(10,2) AS unpaid_balance,
+       COALESCE(l.overdue_count, 0)::INTEGER AS overdue_count,
+       (COALESCE(f.unpaid_total, 0) + COALESCE(fl.unpaid_total, 0) = 0
+        AND COALESCE(l.overdue_count, 0) = 0) AS is_cleared
+FROM public.members m
+LEFT JOIN LATERAL (
+  SELECT SUM(f.amount) AS unpaid_total
+  FROM public.fines f
+  WHERE f.member_id = m.id AND f.is_paid = FALSE AND f.waived = FALSE
+) f ON TRUE
+LEFT JOIN LATERAL (
+  SELECT SUM(fl.amount) AS unpaid_total
+  FROM public.fine_logs fl
+  WHERE (lower(fl.member_key) = lower(m.student_id) OR lower(fl.member_key) = lower(m.name))
+    AND fl.paid = 0
+) fl ON TRUE
+LEFT JOIN LATERAL (
+  SELECT COUNT(*) AS overdue_count
+  FROM public.loans l
+  WHERE l.member_id = m.id AND l.returned_at IS NULL
+    AND public.library_due_date(l.due_date) < CURRENT_DATE
+) l ON TRUE;
 REVOKE ALL ON public.student_clearance_view FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.member_clearance(p_member_id BIGINT DEFAULT NULL)
