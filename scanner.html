@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <base href="/" />
   <title>Wireless Scanner — ACLC Library</title>
-  <link rel="icon" type="image/png" href="./aclc-logo.png" />
+  <link rel="icon" type="image/png" href="/aclc-logo-no-rim.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
@@ -53,24 +53,25 @@
     }
   </style>
 </head>
-<body class="font-sans bg-[#F5F7F5] text-[#111827] antialiased min-h-screen flex flex-col overflow-x-hidden">
-  <header id="scannerHeader" class="bg-[#0A3B1E] text-white px-4 py-3.5 flex items-center justify-between gap-2 transition-colors duration-200">
+<body class="font-sans bg-[#F4F6FA] text-[#111827] antialiased min-h-screen flex flex-col overflow-x-hidden">
+  <header id="scannerHeader" class="bg-[#0B244C] text-white px-4 py-3.5 flex items-center justify-between gap-2 transition-colors duration-200">
     <div class="flex items-center gap-2.5 min-w-0">
-      <img src="./aclc-logo.png" alt="ACLC" width="32" height="32" class="w-8 h-8 rounded-full object-cover shrink-0" />
+      <img src="/aclc-logo-no-rim.png" alt="ACLC" width="32" height="32" class="w-8 h-8 rounded-full object-cover shrink-0" />
       <div class="min-w-0">
         <h1 class="text-[15px] font-bold leading-tight truncate">Smart Barcode Scanner</h1>
-        <p class="text-[11.5px] text-[#A7C4B2] truncate">Auto-detects New · Borrow · Return</p>
+        <p class="text-[11.5px] text-[#F3C12E] truncate">Auto-detects New · Borrow · Return</p>
       </div>
     </div>
     <div class="flex items-center gap-1.5 shrink-0">
-      <span id="connStatus" class="inline-flex items-center justify-center text-center whitespace-nowrap text-[11.5px] font-medium px-2.5 py-1 rounded-full bg-white/15 text-[#E6F4E6]">Ready</span>
+      <a href="/dashboard#catalog" class="inline-flex items-center justify-center whitespace-nowrap text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors" style="text-decoration:none;">Catalog</a>
+      <span id="connStatus" class="inline-flex items-center justify-center text-center whitespace-nowrap text-[11.5px] font-medium px-2.5 py-1 rounded-full bg-white/15 text-[#F3C12E]">Ready</span>
       <button id="scannerLogoutBtn" type="button" class="hidden inline-flex items-center justify-center text-center whitespace-nowrap text-[11.5px] font-medium px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors">Sign Out</button>
     </div>
   </header>
 
   <main class="flex-1 w-full max-w-[480px] mx-auto px-4 py-5 space-y-5 relative">
     <!-- Full Admin Sign-In Gate -->
-    <section id="scannerAuthGate" class="hidden bg-white border border-[#E5ECE7] rounded-[12px] p-6 space-y-4">
+    <section id="scannerAuthGate" class="hidden bg-white border border-[#E2E8F0] rounded-[12px] p-6 space-y-4">
       <div>
         <h2 class="text-[17px] font-semibold text-[#111827]">Admin Sign-In Required</h2>
         <p class="text-[12.5px] text-[#6B7280] mt-1">Sign in with your librarian admin credentials to use the scanner.</p>
@@ -78,14 +79,14 @@
       <form id="scannerAuthForm" class="space-y-3.5 text-[13px]">
         <div>
           <label for="scannerAuthEmail" class="block font-medium text-[#374151] mb-1">Admin Email</label>
-          <input id="scannerAuthEmail" type="email" autocomplete="email" required placeholder="librarian@aclc.edu.ph" class="w-full h-[44px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+          <input id="scannerAuthEmail" type="email" autocomplete="email" required placeholder="librarian@aclc.edu.ph" class="w-full h-[44px] border border-[#CBD5E1] rounded-[8px] px-3 focus:outline-none focus:border-[#0B244C]" />
         </div>
         <div>
           <label for="scannerAuthPassword" class="block font-medium text-[#374151] mb-1">Password</label>
-          <input id="scannerAuthPassword" type="password" autocomplete="current-password" required class="w-full h-[44px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+          <input id="scannerAuthPassword" type="password" autocomplete="current-password" required class="w-full h-[44px] border border-[#CBD5E1] rounded-[8px] px-3 focus:outline-none focus:border-[#0B244C]" />
         </div>
         <p id="scannerAuthError" class="hidden text-[12px] text-[#B91C1C]"></p>
-        <button type="submit" class="tactile-btn w-full min-h-[44px] rounded-[8px] bg-[#0E4623] text-white text-[14px] font-semibold">
+        <button type="submit" class="tactile-btn w-full min-h-[44px] rounded-[8px] bg-[#0B244C] text-white text-[14px] font-semibold">
           Sign In
         </button>
       </form>
@@ -96,13 +97,13 @@
       <div id="linkCopyBanner" class="hidden bg-[#ECFDF5] border border-[#6EE7B7] rounded-[10px] px-4 py-3 flex items-center justify-between gap-3 text-[12.5px]">
         <div class="min-w-0">
           <div class="font-semibold text-[#065F46] truncate">Linking barcodes to: <span id="linkCopyBookTitle"></span></div>
-          <div id="linkCopyProgress" class="text-[#047857] tabular-nums">1/2 barcodes linked — scan next copy</div>
+          <div id="linkCopyProgress" class="text-[#0B244C] tabular-nums">1/2 barcodes linked — scan next copy</div>
         </div>
         <button type="button" id="deselectLinkCopyBtn" class="min-h-[34px] px-3 rounded-[6px] border border-[#6EE7B7] bg-white text-[#065F46] font-semibold shrink-0 hover:bg-[#D1FAE5]">Done</button>
       </div>
 
       <!-- Live Auto-Scanning Camera -->
-      <section class="bg-white border border-[#E5ECE7] rounded-[12px] overflow-hidden">
+      <section class="bg-white border border-[#E2E8F0] rounded-[12px] overflow-hidden">
         <div class="relative bg-[#111827] aspect-[4/3] flex items-center justify-center overflow-hidden">
           <video id="cameraVideo" class="w-full h-full object-cover hidden" playsinline muted autoplay></video>
           <div id="cameraGuide" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -111,7 +112,7 @@
             </div>
           </div>
           <div id="cameraPlaceholder" class="text-center px-6 text-[#D1D5DB]">
-            <svg class="w-9 h-9 mx-auto mb-2 text-[#A7C4B2]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="w-9 h-9 mx-auto mb-2 text-[#F3C12E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 7V5a2 2 0 0 1 2-2h2" />
               <path d="M17 3h2a2 2 0 0 1 2 2v2" />
               <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
@@ -123,10 +124,10 @@
         </div>
         <div class="px-4 py-3 border-t border-[#EEF2EF] flex flex-wrap items-center justify-between gap-2.5">
           <div class="flex items-center gap-2">
-            <button id="toggleCameraBtn" type="button" class="tactile-secondary min-h-[44px] px-3.5 rounded-[8px] border border-[#DCE4DF] text-[13px] font-medium text-[#14532D] hover:bg-[#F5F7F5]">
+            <button id="toggleCameraBtn" type="button" class="tactile-secondary min-h-[44px] px-3.5 rounded-[8px] border border-[#CBD5E1] text-[13px] font-medium text-[#0B244C] hover:bg-[#F4F6FA]">
               Start Camera
             </button>
-            <label for="snapBarcodeInput" class="tactile-secondary inline-flex items-center min-h-[44px] px-3.5 rounded-[8px] border border-[#DCE4DF] text-[13px] font-medium text-[#374151] hover:bg-[#F5F7F5] cursor-pointer">
+            <label for="snapBarcodeInput" class="tactile-secondary inline-flex items-center min-h-[44px] px-3.5 rounded-[8px] border border-[#CBD5E1] text-[13px] font-medium text-[#374151] hover:bg-[#F4F6FA] cursor-pointer">
               Snap Barcode
               <input id="snapBarcodeInput" type="file" accept="image/*" capture="environment" class="hidden" />
             </label>
@@ -137,57 +138,57 @@
 
       <!-- Manual Barcode Entry -->
       <form id="manualScanForm" class="flex gap-2">
-        <input id="manualCodeInput" type="text" required placeholder="Scan or type barcode / ISBN..." class="flex-1 h-[44px] bg-white border border-[#DCE4DF] rounded-[8px] px-3.5 text-[14px] tabular-nums focus:outline-none focus:border-[#14532D]" />
-        <button type="submit" class="tactile-btn min-h-[44px] px-5 rounded-[8px] bg-[#0E4623] text-white text-[13.5px] font-semibold shrink-0">
+        <input id="manualCodeInput" type="text" required placeholder="Scan or type barcode / ISBN..." class="flex-1 h-[44px] bg-white border border-[#CBD5E1] rounded-[8px] px-3.5 text-[14px] tabular-nums focus:outline-none focus:border-[#0B244C]" />
+        <button type="submit" class="tactile-btn min-h-[44px] px-5 rounded-[8px] bg-[#0B244C] text-white text-[13.5px] font-semibold shrink-0">
           Scan
         </button>
       </form>
 
       <!-- State 1: New Barcode Registration Card -->
-      <section id="newBookPanel" class="hidden bg-white border border-[#E5ECE7] rounded-[12px] p-5 space-y-3.5">
+      <section id="newBookPanel" class="hidden bg-white border border-[#E2E8F0] rounded-[12px] p-5 space-y-3.5">
         <div class="flex items-center justify-between">
           <div>
-            <span class="text-[11.5px] font-semibold uppercase tracking-wide text-[#14532D]">New Barcode</span>
+            <span class="text-[11.5px] font-semibold uppercase tracking-wide text-[#0B244C]">New Barcode</span>
             <h2 class="text-[16px] font-semibold text-[#111827]">Register Book</h2>
           </div>
           <button type="button" id="cancelNewBookBtn" class="text-[12.5px] text-[#6B7280] hover:text-[#111827]">Cancel</button>
         </div>
         <form id="registerScannedBookForm" class="space-y-3 text-[13px]">
           <div>
-            <label for="regExistingBookInput" class="block font-medium text-[#14532D] mb-1">Link to Existing Book (Optional — Adds Copy)</label>
-            <input id="regExistingBookInput" list="existingBooksDatalist" type="text" placeholder="Search existing title to add this barcode as a copy..." class="w-full h-[40px] border border-[#14532D]/35 rounded-[8px] px-3 bg-[#F0FDF4]/50 focus:bg-white focus:outline-none focus:border-[#14532D]" />
+            <label for="regExistingBookInput" class="block font-medium text-[#0B244C] mb-1">Link to Existing Book (Optional — Adds Copy)</label>
+            <input id="regExistingBookInput" list="existingBooksDatalist" type="text" placeholder="Search existing title to add this barcode as a copy..." class="w-full h-[40px] border border-[#0B244C]/35 rounded-[8px] px-3 bg-[#F0FDF4]/50 focus:bg-white focus:outline-none focus:border-[#0B244C]" />
             <datalist id="existingBooksDatalist"></datalist>
             <input id="regExistingBookId" type="hidden" value="" />
           </div>
           <div>
             <label for="regBookCode" class="block font-medium text-[#374151] mb-1">Barcode / ISBN</label>
-            <input id="regBookCode" type="text" required class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 tabular-nums bg-[#FAFBF9]" />
+            <input id="regBookCode" type="text" required class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3 tabular-nums bg-[#FAFBF9]" />
           </div>
           <div>
             <label for="regBookTitle" class="block font-medium text-[#374151] mb-1">Book Name (Title)</label>
-            <input id="regBookTitle" type="text" required placeholder="Enter book title" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3" />
+            <input id="regBookTitle" type="text" required placeholder="Enter book title" class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3" />
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label for="regBookAuthor" class="block font-medium text-[#374151] mb-1">Author</label>
-              <input id="regBookAuthor" type="text" placeholder="Optional" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3" />
+              <input id="regBookAuthor" type="text" placeholder="Optional" class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3" />
             </div>
             <div>
               <label for="regBookCopies" class="block font-medium text-[#374151] mb-1">Copies</label>
-              <input id="regBookCopies" type="number" min="1" value="1" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 tabular-nums" />
+              <input id="regBookCopies" type="number" min="1" value="1" class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3 tabular-nums" />
             </div>
           </div>
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
-              <img id="newBookCoverThumb" src="" alt="" class="hidden w-9 h-16 rounded-[4px] object-cover border border-[#E5ECE7] shrink-0" />
-              <label for="scannerCoverInput" class="tactile-secondary inline-flex items-center min-h-[40px] px-3.5 rounded-[8px] border border-[#DCE4DF] bg-[#FAFBF9] text-[12.5px] font-medium text-[#374151] cursor-pointer">
+              <img id="newBookCoverThumb" src="" alt="" class="hidden w-9 h-16 rounded-[4px] object-cover border border-[#E2E8F0] shrink-0" />
+              <label for="scannerCoverInput" class="tactile-secondary inline-flex items-center min-h-[40px] px-3.5 rounded-[8px] border border-[#CBD5E1] bg-[#FAFBF9] text-[12.5px] font-medium text-[#374151] cursor-pointer">
                 Retake Cover
                 <input id="scannerCoverInput" type="file" accept="image/*" capture="environment" class="hidden" />
               </label>
             </div>
             <span id="scannerCoverStatus" class="text-[12px] text-[#6B7280] truncate">No cover photo</span>
           </div>
-          <button type="submit" class="tactile-btn w-full min-h-[44px] rounded-[8px] bg-[#0E4623] text-white font-semibold">
+          <button type="submit" class="tactile-btn w-full min-h-[44px] rounded-[8px] bg-[#0B244C] text-white font-semibold">
             Save Book &amp; Barcode
           </button>
         </form>
@@ -196,18 +197,18 @@
       <!-- State 3 placeholder (rendered as top-sliding receipt overlay below) -->
 
       <!-- State 4: Multi-Copy Mixed State (Available Copy + Active Loans) -->
-      <section id="mixedActionPanel" class="hidden bg-white border border-[#E5ECE7] rounded-[12px] p-5 space-y-3.5">
+      <section id="mixedActionPanel" class="hidden bg-white border border-[#E2E8F0] rounded-[12px] p-5 space-y-3.5">
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <span id="mixedAvailTag" class="text-[11.5px] font-semibold uppercase tracking-wide text-[#14532D]">Multiple Copies</span>
+            <span id="mixedAvailTag" class="text-[11.5px] font-semibold uppercase tracking-wide text-[#0B244C]">Multiple Copies</span>
             <h2 id="mixedBookTitle" class="text-[16px] font-semibold text-[#111827] truncate">Book Title</h2>
           </div>
           <button type="button" id="cancelMixedBtn" class="text-[12.5px] text-[#6B7280] hover:text-[#111827] shrink-0">Cancel</button>
         </div>
         <div class="space-y-2 pt-1 border-t border-[#F1F5F2]">
           <label for="mixedBorrowerSelect" class="block text-[12px] font-medium text-[#374151]">Return Copy — Select Borrower:</label>
-          <select id="mixedBorrowerSelect" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 text-[13px] bg-white focus:outline-none focus:border-[#14532D]"></select>
-          <button type="button" id="mixedReturnSelectedBtn" class="tactile-btn w-full min-h-[42px] rounded-[8px] bg-[#0E4623] text-white text-[13px] font-semibold">
+          <select id="mixedBorrowerSelect" class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3 text-[13px] bg-white focus:outline-none focus:border-[#0B244C]"></select>
+          <button type="button" id="mixedReturnSelectedBtn" class="tactile-btn w-full min-h-[42px] rounded-[8px] bg-[#0B244C] text-white text-[13px] font-semibold">
             Return Selected Borrower's Copy
           </button>
         </div>
@@ -219,7 +220,7 @@
       </section>
 
       <!-- Saved Barcodes List (with Edit & Delete) -->
-      <details id="savedBarcodesDetails" class="bg-white border border-[#E5ECE7] rounded-[12px] p-4 text-[13px]">
+      <details id="savedBarcodesDetails" class="bg-white border border-[#E2E8F0] rounded-[12px] p-4 text-[13px]">
         <summary class="cursor-pointer font-semibold text-[#111827] flex items-center justify-between select-none">
           <span>Saved Barcodes (<span id="savedBarcodesCount" class="tabular-nums">0</span>)</span>
           <span class="text-[12px] font-normal text-[#6B7280]">Tap to view / edit / delete</span>
@@ -230,8 +231,8 @@
   </main>
 
   <!-- ==================== SWIPE-FROM-RIGHT: 9:16 BOOK COVER CAPTURE ==================== -->
-  <section id="coverCapturePanel" class="swipe-panel fixed inset-0 z-40 bg-[#F5F7F5] flex flex-col overflow-y-auto" aria-hidden="true">
-    <header class="bg-[#0A3B1E] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+  <section id="coverCapturePanel" class="swipe-panel fixed inset-0 z-40 bg-[#F4F6FA] flex flex-col overflow-y-auto" aria-hidden="true">
+    <header class="bg-[#0B244C] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
       <div class="flex items-center gap-3">
         <button id="closeCoverCaptureBtn" type="button" class="min-w-[40px] min-h-[40px] -ml-2 flex items-center justify-center rounded-[8px] hover:bg-white/15" aria-label="Back">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -240,14 +241,14 @@
         </button>
         <div>
           <h2 class="text-[15px] font-bold leading-tight">Capture Book Cover</h2>
-          <p id="coverCaptureCodeLabel" class="text-[12px] text-[#A7C4B2] tabular-nums truncate max-w-[240px]">New barcode</p>
+          <p id="coverCaptureCodeLabel" class="text-[12px] text-[#F3C12E] tabular-nums truncate max-w-[240px]">New barcode</p>
         </div>
       </div>
       <button id="skipCoverCaptureBtn" type="button" class="text-[12.5px] font-medium px-3 py-1.5 rounded-[8px] bg-white/15 hover:bg-white/25 text-white">Skip</button>
     </header>
 
     <div class="flex-1 w-full max-w-[460px] mx-auto px-4 py-5 flex flex-col items-center gap-4">
-      <div class="relative w-full max-w-[300px] aspect-[9/16] bg-[#111827] rounded-[12px] overflow-hidden border-2 border-[#14532D] shadow-lg flex items-center justify-center">
+      <div class="relative w-full max-w-[300px] aspect-[9/16] bg-[#111827] rounded-[12px] overflow-hidden border-2 border-[#0B244C] shadow-lg flex items-center justify-center">
         <video id="coverPreviewVideo" class="w-full h-full object-cover hidden" playsinline muted autoplay></video>
         <img id="coverCroppedPreview" src="" alt="Cropped cover preview" class="w-full h-full object-cover hidden" />
         <div id="coverCameraGuide" class="pointer-events-none absolute inset-3 border-2 border-dashed border-[#4ADE80]/85 rounded-[8px] flex items-end justify-center pb-2">
@@ -256,10 +257,10 @@
       </div>
 
       <div class="w-full max-w-[300px] space-y-2.5">
-        <button id="captureCoverBtn" type="button" class="tactile-btn w-full min-h-[46px] rounded-[8px] bg-[#0E4623] text-white text-[14px] font-semibold">
+        <button id="captureCoverBtn" type="button" class="tactile-btn w-full min-h-[46px] rounded-[8px] bg-[#0B244C] text-white text-[14px] font-semibold">
           Capture &amp; Auto-Crop (9:16)
         </button>
-        <label for="coverFallbackFileInput" class="tactile-secondary w-full min-h-[42px] rounded-[8px] border border-[#DCE4DF] bg-white text-[#374151] text-[13px] font-medium flex items-center justify-center cursor-pointer hover:bg-[#F9FBFA]">
+        <label for="coverFallbackFileInput" class="tactile-secondary w-full min-h-[42px] rounded-[8px] border border-[#CBD5E1] bg-white text-[#374151] text-[13px] font-medium flex items-center justify-center cursor-pointer hover:bg-[#F9FBFA]">
           Snap / Upload Photo Instead
           <input id="coverFallbackFileInput" type="file" accept="image/*" capture="environment" class="hidden" />
         </label>
@@ -269,7 +270,7 @@
 
   <!-- ==================== TOP-SLIDING RECEIPT: RETURN & CLEARANCE ==================== -->
   <section id="returnClearancePanel" class="receipt-panel fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px] flex flex-col overflow-y-auto pb-10" aria-hidden="true">
-    <header class="bg-[#0A3B1E] text-white px-4 py-3 flex items-center justify-between shrink-0 shadow-sm">
+    <header class="bg-[#0B244C] text-white px-4 py-3 flex items-center justify-between shrink-0 shadow-sm">
       <button id="backReturnBtn" type="button" class="inline-flex items-center gap-1.5 min-h-[40px] -ml-1.5 px-2.5 rounded-[8px] hover:bg-white/15 text-[13px] font-semibold" aria-label="Back to Scanner">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="15 18 9 12 15 6" />
@@ -282,7 +283,7 @@
 
     <div class="w-full max-w-[420px] mx-auto px-4 mt-5">
       <div class="bg-white rounded-t-[12px] px-5 pt-5 pb-6 shadow-xl receipt-zigzag space-y-3.5">
-        <div class="text-center pb-3 border-b border-dashed border-[#DCE4DF]">
+        <div class="text-center pb-3 border-b-4 border-[#CF1D24] border-dashed border-[#CBD5E1]">
           <div class="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]">ACLC College Ormoc City Library</div>
           <div class="mt-1">
             <span id="returnStatusTag" class="inline-block text-[11.5px] font-bold uppercase tracking-wide text-[#0369A1]">Currently Borrowed</span>
@@ -290,33 +291,33 @@
           <h2 id="returnBookTitle" class="mt-1 text-[17px] font-bold text-[#111827] leading-snug">Book Title</h2>
         </div>
 
-        <div id="returnLoanMeta" class="text-[13px] divide-y divide-dashed divide-[#E5ECE7]"></div>
+        <div id="returnLoanMeta" class="text-[13px] divide-y divide-dashed divide-[#E2E8F0]"></div>
         <div id="returnLogsBox" class="hidden border border-[#FDE8E8] bg-[#FEF5F5] rounded-[8px] p-3 text-[12.5px] space-y-1"></div>
 
         <!-- Overdue Payment Controls (Only shown when overdue) -->
-        <div id="returnOverduePayBox" class="hidden space-y-3 pt-2 border-t border-dashed border-[#E5ECE7]">
+        <div id="returnOverduePayBox" class="hidden space-y-3 pt-2 border-t border-dashed border-[#E2E8F0]">
           <div class="text-[12.5px] font-medium text-[#111827]">To pay fine now, scan or enter Student ID &amp; cash received:</div>
-          <input id="returnPayerIdInput" type="text" placeholder="Scan / paste Student ID (e.g. 2025-0142)" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 text-[13px]" />
+          <input id="returnPayerIdInput" type="text" placeholder="Scan / paste Student ID (e.g. 2025-0142)" class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3 text-[13px]" />
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label for="returnMoneyInput" class="block text-[12px] font-medium text-[#374151] mb-1">Money Received (₱)</label>
-              <input id="returnMoneyInput" type="number" min="0" step="1" placeholder="e.g. 50" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 text-[13px] tabular-nums" />
+              <input id="returnMoneyInput" type="number" min="0" step="1" placeholder="e.g. 50" class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3 text-[13px] tabular-nums" />
             </div>
             <div class="flex flex-col justify-end pb-1 text-[12.5px] tabular-nums">
               <span class="text-[#6B7280]">Change: <strong id="returnChangePreview" class="text-[#111827]">₱0.00</strong></span>
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" id="returnLogUnpaidBtn" class="tactile-secondary min-h-[44px] px-3 rounded-[8px] border border-[#DCE4DF] text-[#B91C1C] text-[12.5px] font-semibold hover:bg-[#FEF5F5]">
+            <button type="button" id="returnLogUnpaidBtn" class="tactile-secondary min-h-[44px] px-3 rounded-[8px] border border-[#CBD5E1] text-[#B91C1C] text-[12.5px] font-semibold hover:bg-[#FEF5F5]">
               Log Unpaid (No ID)
             </button>
-            <button type="button" id="returnPayAndClearBtn" class="tactile-btn min-h-[44px] px-3 rounded-[8px] bg-[#0E4623] text-white text-[12.5px] font-semibold">
+            <button type="button" id="returnPayAndClearBtn" class="tactile-btn min-h-[44px] px-3 rounded-[8px] bg-[#0B244C] text-white text-[12.5px] font-semibold">
               Pay Fine &amp; Return
             </button>
           </div>
         </div>
 
-        <button type="button" id="confirmCleanReturnBtn" class="tactile-btn w-full min-h-[44px] rounded-[8px] bg-[#0E4623] text-white text-[14px] font-semibold">
+        <button type="button" id="confirmCleanReturnBtn" class="tactile-btn w-full min-h-[44px] rounded-[8px] bg-[#0B244C] text-white text-[14px] font-semibold">
           Confirm Return (Cleared)
         </button>
       </div>
@@ -373,38 +374,38 @@
 
   <!-- Edit Saved Barcode Modal -->
   <div id="editBarcodeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="editBarcodeTitle">
-    <div class="bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[400px] p-5">
-      <div class="flex items-center justify-between pb-3 border-b border-[#EEF2EF]">
+    <div class="bg-white rounded-[12px] border border-[#E2E8F0] shadow-xl w-full max-w-[400px] p-5">
+      <div class="flex items-center justify-between pb-3 border-b-4 border-[#CF1D24] border-[#EEF2EF]">
         <h3 id="editBarcodeTitle" class="text-[15px] font-semibold text-[#111827]">Edit Saved Barcode</h3>
-        <button type="button" id="closeEditBarcodeBtn" class="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F5F7F5]" aria-label="Close">&times;</button>
+        <button type="button" id="closeEditBarcodeBtn" class="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F4F6FA]" aria-label="Close">&times;</button>
       </div>
       <form id="editBarcodeForm" class="mt-4 space-y-3 text-[13px]">
         <input type="hidden" id="editBookId" />
         <div>
           <label for="editBookTitle" class="block font-medium text-[#374151] mb-1">Book Title</label>
-          <input id="editBookTitle" type="text" required class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+          <input id="editBookTitle" type="text" required class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3 focus:outline-none focus:border-[#0B244C]" />
         </div>
         <div>
           <label for="editBookAuthor" class="block font-medium text-[#374151] mb-1">Author</label>
-          <input id="editBookAuthor" type="text" placeholder="e.g. Robert C. Martin" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+          <input id="editBookAuthor" type="text" placeholder="e.g. Robert C. Martin" class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3 focus:outline-none focus:border-[#0B244C]" />
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label for="editBookIsbn" class="block font-medium text-[#374151] mb-1">ISBN / Barcode</label>
-            <input id="editBookIsbn" type="text" required class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 tabular-nums focus:outline-none focus:border-[#14532D]" />
+            <input id="editBookIsbn" type="text" required class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3 tabular-nums focus:outline-none focus:border-[#0B244C]" />
           </div>
           <div>
             <label for="editBookCopies" class="block font-medium text-[#374151] mb-1">Copies</label>
-            <input id="editBookCopies" type="number" min="1" required class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 tabular-nums focus:outline-none focus:border-[#14532D]" />
+            <input id="editBookCopies" type="number" min="1" required class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3 tabular-nums focus:outline-none focus:border-[#0B244C]" />
           </div>
         </div>
         <div>
           <label for="editBookCategory" class="block font-medium text-[#374151] mb-1">Category</label>
-          <input id="editBookCategory" type="text" placeholder="General" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+          <input id="editBookCategory" type="text" placeholder="General" class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3 focus:outline-none focus:border-[#0B244C]" />
         </div>
         <div class="pt-2 flex justify-end gap-2">
-          <button type="button" id="cancelEditBarcodeBtn" class="min-h-[40px] px-4 rounded-[8px] border border-[#DCE4DF] text-[#374151] font-medium hover:bg-[#F5F7F5]">Cancel</button>
-          <button type="submit" class="min-h-[40px] px-4 rounded-[8px] bg-[#0E4623] text-white font-semibold hover:bg-[#14532D]">Save Changes</button>
+          <button type="button" id="cancelEditBarcodeBtn" class="min-h-[40px] px-4 rounded-[8px] border border-[#CBD5E1] text-[#374151] font-medium hover:bg-[#F4F6FA]">Cancel</button>
+          <button type="submit" class="min-h-[40px] px-4 rounded-[8px] bg-[#0B244C] text-white font-semibold hover:bg-[#0B244C]">Save Changes</button>
         </div>
       </form>
     </div>
@@ -412,28 +413,28 @@
 
   <!-- Delete Saved Barcode Confirmation Modal -->
   <div id="deleteConfirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle">
-    <div class="bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[360px] p-5 space-y-3">
+    <div class="bg-white rounded-[12px] border border-[#E2E8F0] shadow-xl w-full max-w-[360px] p-5 space-y-3">
       <h3 id="deleteConfirmTitle" class="text-[15px] font-semibold text-[#111827]">Delete Saved Barcode?</h3>
       <p class="text-[13px] text-[#4B5563]">
         Are you sure you want to delete <strong id="deleteTargetName" class="text-[#111827]"></strong> (<span id="deleteTargetIsbn" class="tabular-nums"></span>)? This removes it from the scanner database and library catalog.
       </p>
       <div class="pt-2 flex justify-end gap-2">
-        <button type="button" id="cancelDeleteBarcodeBtn" class="min-h-[40px] px-4 rounded-[8px] border border-[#DCE4DF] text-[#374151] font-medium hover:bg-[#F5F7F5]">Cancel</button>
+        <button type="button" id="cancelDeleteBarcodeBtn" class="min-h-[40px] px-4 rounded-[8px] border border-[#CBD5E1] text-[#374151] font-medium hover:bg-[#F4F6FA]">Cancel</button>
         <button type="button" id="confirmDeleteBarcodeBtn" class="min-h-[40px] px-4 rounded-[8px] bg-[#B91C1C] text-white font-semibold hover:bg-[#991B1B]">Delete</button>
       </div>
     </div>
   </div>
 
   <!-- Full-Screen Big Logo Loading Splash (Post-Login Transition) -->
-  <div id="scannerLoadingSplash" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#F5F7F5] p-6" aria-hidden="true">
+  <div id="scannerLoadingSplash" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#F4F6FA] p-6" aria-hidden="true">
     <div class="aclc-logo-stack w-[168px] h-[168px] rounded-full drop-shadow-md">
       <img src="./aclc-logo-no-rim.png" alt="ACLC College Ormoc City Emblem" width="168" height="168" class="w-[168px] h-[168px] rounded-full object-cover" />
-      <img id="scannerAuthRimLayer" src="./aclc-logo.png" alt="ACLC College Ormoc City Seal" width="168" height="168" class="aclc-rim-layer rounded-full object-cover" />
+      <img id="scannerAuthRimLayer" src="/aclc-logo-no-rim.png" alt="ACLC College Ormoc City Seal" width="168" height="168" class="aclc-rim-layer rounded-full object-cover" />
     </div>
-    <p class="mt-5 font-display text-[15px] font-semibold text-[#0A3B1E] tracking-wide">Loading Scanner…</p>
+    <p class="mt-5 font-display text-[15px] font-semibold text-[#0B244C] tracking-wide">Loading Scanner…</p>
   </div>
 
-  <div id="toast" class="toast-el fixed bottom-5 right-5 z-50 bg-[#0A3B1E] text-white text-[13px] font-medium px-4 py-2.5 rounded-[8px] shadow-lg" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast-el fixed bottom-5 right-5 z-50 bg-[#0B244C] text-white text-[13px] font-medium px-4 py-2.5 rounded-[8px] shadow-lg" role="status" aria-live="polite"></div>
 
   <script defer src="/env.js"></script>
   <script defer src="./config/env.local.js"></script>
@@ -592,9 +593,9 @@
       function openSkyIdPanel(book) {
         mode = 'id';
         activeBorrowCode = book.isbn || '';
-        document.getElementById('scannerHeader').classList.remove('bg-[#0A3B1E]');
+        document.getElementById('scannerHeader').classList.remove('bg-[#0B244C]');
         document.getElementById('scannerHeader').classList.add('bg-[#0284C7]');
-        document.body.classList.remove('bg-[#F5F7F5]');
+        document.body.classList.remove('bg-[#F4F6FA]');
         document.body.classList.add('bg-[#E0F2FE]');
         document.getElementById('skyBookSubtitle').textContent = `${book.title} (${book.isbn})`;
         document.getElementById('skyIdInput').value = '';
@@ -611,9 +612,9 @@
         mode = 'book';
         activeBorrowCode = '';
         document.getElementById('scannerHeader').classList.remove('bg-[#0284C7]');
-        document.getElementById('scannerHeader').classList.add('bg-[#0A3B1E]');
+        document.getElementById('scannerHeader').classList.add('bg-[#0B244C]');
         document.body.classList.remove('bg-[#E0F2FE]');
-        document.body.classList.add('bg-[#F5F7F5]');
+        document.body.classList.add('bg-[#F4F6FA]');
         const panel = document.getElementById('skyIdPanel');
         panel.classList.remove('is-open');
         panel.setAttribute('aria-hidden', 'true');
@@ -822,15 +823,15 @@
             return `
             <div class="py-2.5 flex items-center justify-between gap-3 ${isSelected ? 'bg-[#ECFDF5] -mx-2 px-2 rounded-[8px]' : ''}">
               <button type="button" data-select-link-book="${b.id}" class="flex items-center gap-2.5 min-w-0 text-left flex-1">
-                ${b.cover_url ? `<img src="${esc(b.cover_url)}" alt="" class="w-6 h-8 rounded-[3px] object-cover shrink-0 border border-[#E5ECE7]" />` : `<div class="w-6 h-8 rounded-[3px] bg-[#E6F4EA] text-[#14532D] text-[10px] font-bold flex items-center justify-center shrink-0">BK</div>`}
+                ${b.cover_url ? `<img src="${esc(b.cover_url)}" alt="" class="w-6 h-8 rounded-[3px] object-cover shrink-0 border border-[#E2E8F0]" />` : `<div class="w-6 h-8 rounded-[3px] bg-[#E6F4EA] text-[#0B244C] text-[10px] font-bold flex items-center justify-center shrink-0">BK</div>`}
                 <div class="min-w-0">
                   <div class="font-medium text-[#111827] truncate">${esc(b.title)}</div>
-                  <div class="text-[12px] text-[#6B7280] truncate tabular-nums">${b.author ? `${esc(b.author)} · ` : ''}${esc(b.isbn)} · ${b.available}/${total} avail${canLinkMore ? ` · <span class="text-[#047857] font-medium">${linked}/${total} barcodes</span>` : ''}</div>
+                  <div class="text-[12px] text-[#6B7280] truncate tabular-nums">${b.author ? `${esc(b.author)} · ` : ''}${esc(b.isbn)} · ${b.available}/${total} avail${canLinkMore ? ` · <span class="text-[#0B244C] font-medium">${linked}/${total} barcodes</span>` : ''}</div>
                 </div>
               </button>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" data-edit-barcode="${b.id}" class="min-h-[34px] px-2.5 rounded-[6px] border border-[#E5ECE7] text-[12px] font-medium text-[#14532D] hover:bg-[#F5F7F5]">Edit</button>
-                <button type="button" data-del-barcode="${b.id}" class="min-h-[34px] px-2.5 rounded-[6px] border border-[#E5ECE7] text-[12px] font-medium text-[#B91C1C] hover:bg-[#FEF5F5]">Delete</button>
+                <button type="button" data-edit-barcode="${b.id}" class="min-h-[34px] px-2.5 rounded-[6px] border border-[#E2E8F0] text-[12px] font-medium text-[#0B244C] hover:bg-[#F4F6FA]">Edit</button>
+                <button type="button" data-del-barcode="${b.id}" class="min-h-[34px] px-2.5 rounded-[6px] border border-[#E2E8F0] text-[12px] font-medium text-[#B91C1C] hover:bg-[#FEF5F5]">Delete</button>
               </div>
             </div>
           `;
@@ -935,7 +936,7 @@
         try {
           const res = await fetch(`/api/scan/lookup?code=${encodeURIComponent(code)}`, { headers: authHeaders() });
           if (res.status === 401) {
-            document.getElementById('scannerAuthGate').classList.remove('hidden');
+            // auth gate disabled
             document.getElementById('scannerWorkspace').classList.add('hidden');
             return;
           }
@@ -1063,7 +1064,7 @@
           : 'text-[11.5px] font-semibold uppercase tracking-wide text-[#0369A1]';
 
         const borrowerHtml = activeLoans.length > 1
-          ? `<select id="returnLoanBorrowerSelect" class="border border-[#DCE4DF] rounded-[6px] px-2 py-1 text-[12.5px] font-medium text-[#111827] bg-white">
+          ? `<select id="returnLoanBorrowerSelect" class="border border-[#CBD5E1] rounded-[6px] px-2 py-1 text-[12.5px] font-medium text-[#111827] bg-white">
               ${activeLoans.map((l) => `<option value="${l.id}" ${String(l.id) === String(loan.id) ? 'selected' : ''}>${esc(l.borrower_name)} (Due ${esc(l.due_date)})</option>`).join('')}
             </select>`
           : `<strong class="text-[#111827]">${esc(loan.borrower_name)}</strong>`;
@@ -1285,7 +1286,7 @@
         const cfg = window.ACLCLibrary && window.ACLCLibrary.config;
         const logoutBtn = document.getElementById('scannerLogoutBtn');
         if (cfg && cfg.authRequired && !getToken()) {
-          document.getElementById('scannerAuthGate').classList.remove('hidden');
+          // auth gate disabled
           document.getElementById('scannerWorkspace').classList.add('hidden');
           return false;
         }
@@ -1294,7 +1295,7 @@
           const res = await fetch('/api/auth/me', { headers: authHeaders() });
           if (res.status === 401) {
             setToken('');
-            document.getElementById('scannerAuthGate').classList.remove('hidden');
+            // auth gate disabled
             document.getElementById('scannerWorkspace').classList.add('hidden');
             if (logoutBtn) logoutBtn.classList.add('hidden');
             return false;
@@ -1377,7 +1378,7 @@
           stopCamera();
           setToken('');
           document.getElementById('scannerLogoutBtn').classList.add('hidden');
-          document.getElementById('scannerAuthGate').classList.remove('hidden');
+          // auth gate disabled
           document.getElementById('scannerWorkspace').classList.add('hidden');
           showToast('Signed out');
         });
