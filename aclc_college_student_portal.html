@@ -914,7 +914,7 @@
                 <path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"></path>
               </svg>
               <div class="stat-body">
-                <div class="stat-value-lg">14,280</div>
+                <div class="stat-value-lg" id="statVolumesCount">—</div>
                 <div class="stat-label">Volumes in catalog</div>
               </div>
             </div>
@@ -946,7 +946,7 @@
               </svg>
               <div class="stat-body">
                 <div class="stat-value-row">
-                  <span class="stat-value-lg">24</span>
+                  <span class="stat-value-lg" id="statCsItCount">—</span>
                   <span class="stat-badge">New</span>
                 </div>
                 <div class="stat-label">CS &amp; IT arrivals</div>
@@ -1118,7 +1118,7 @@
     <div class="modal-card">
       <h3 class="modal-title" id="guestModalTitle">Guest Catalog Preview</h3>
       <p class="modal-text">
-        You are entering the ACLC College of Ormoc Library Catalog in read-only guest mode. Guests can search 14,280 volumes and view availability, including 24 new CS &amp; IT arrivals.
+        You are entering the ACLC College of Ormoc Library Catalog in read-only guest mode. Guests can search <span id="guestVolumesCount">—</span> volumes and view availability, including <span id="guestCsItCount">—</span> CS &amp; IT arrivals.
       </p>
       <button type="button" class="modal-close-btn" id="continueGuestBtn" data-close-modal="guestModal">Continue to Catalog</button>
     </div>
@@ -1414,6 +1414,38 @@
           langBtn.setAttribute('aria-expanded', 'false');
         }
       });
+      // Hydrate live catalog counts from /api/books (admin DB) or Supabase
+      function applyCatalogStats(books) {
+        if (!Array.isArray(books)) return;
+        const totalVolumes = books.reduce((sum, b) => sum + Math.max(1, Number(b.copies || 1)), 0);
+        const csItCount = books.filter((b) => /cs|it|bsit|net|web|soft|prog|data/i.test(String(b.category || ''))).length;
+        const volText = totalVolumes.toLocaleString();
+        const csText = String(csItCount);
+        ['statVolumesCount', 'guestVolumesCount'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = volText;
+        });
+        ['statCsItCount', 'guestCsItCount'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = csText;
+        });
+      }
+
+      (function loadLiveCatalogStats() {
+        if (/^https?:$/.test(window.location.protocol)) {
+          fetch('/api/books')
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => { if (d && Array.isArray(d.books)) applyCatalogStats(d.books); })
+            .catch(() => {});
+        }
+        const cfg = getSupabaseCfg();
+        if (cfg) {
+          fetch(`${cfg.url}/rest/v1/books?select=copies,category`, { headers: { apikey: cfg.key } })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((rows) => { if (Array.isArray(rows) && rows.length) applyCatalogStats(rows); })
+            .catch(() => {});
+        }
+      })();
     })();
   </script>
 </body>
