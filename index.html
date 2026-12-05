@@ -2811,12 +2811,15 @@
           if (borrowedCart.length === 0) {
             cartBody.innerHTML = '<p style="font-size:13px;color:var(--text-muted);text-align:center;margin:28px 0;">Your borrowed cart is empty.</p>';
           } else {
-            cartBody.innerHTML = borrowedCart.map((item) => {
+            const selectedCount = borrowedCart.filter(i => i.selected !== false).length;
+            cartBody.innerHTML = borrowedCart.map((item, idx) => {
               const fine = computeLoanFine(item);
               totalOwed += fine;
               const imgSrc = resolveBookCover(item);
+              const checked = item.selected !== false ? 'checked' : '';
               return `
-                <div class="cart-item">
+                <div class="cart-item" style="display:flex;align-items:center;gap:10px;">
+                  <input type="checkbox" class="cart-item-check" data-cart-idx="${idx}" ${checked} aria-label="Select ${item.bookTitle}" style="width:16px;height:16px;accent-color:var(--navy-primary);cursor:pointer;flex-shrink:0;">
                   <img class="cart-item-img" src="${imgSrc}" alt="${item.bookTitle}">
                   <div style="flex:1;min-width:0;">
                     <div style="font-size:13.5px;font-weight:700;color:var(--navy-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.bookTitle}</div>
@@ -2825,9 +2828,39 @@
                       ${fine > 0 ? `Fine: ₱${fine.toFixed(2)}` : 'On time · ₱0.00'}
                     </div>
                   </div>
+                  <button type="button" class="cart-item-remove" data-cart-remove="${idx}" aria-label="Remove ${item.bookTitle}" style="background:none;border:none;color:var(--text-muted);font-size:16px;cursor:pointer;padding:4px 6px;line-height:1;">&times;</button>
                 </div>
               `;
-            }).join('');
+            }).join('') + `
+              <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                <span style="font-size:12px;color:var(--text-muted);font-weight:600;">${selectedCount} of ${borrowedCart.length} selected</span>
+                <button type="button" id="reserveSelectedBtn" ${selectedCount === 0 ? 'disabled' : ''} style="background:var(--navy-primary);color:#fff;border:none;border-radius:6px;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:${selectedCount === 0 ? 'not-allowed' : 'pointer'};opacity:${selectedCount === 0 ? '0.5' : '1'};">Reserve Selected (${selectedCount})</button>
+              </div>
+            `;
+            cartBody.querySelectorAll('.cart-item-check').forEach((cb) => {
+              cb.addEventListener('change', (e) => {
+                const i = Number(e.target.dataset.cartIdx);
+                if (borrowedCart[i]) borrowedCart[i].selected = e.target.checked;
+                renderCartAndClearance();
+              });
+            });
+            cartBody.querySelectorAll('.cart-item-remove').forEach((btn) => {
+              btn.addEventListener('click', (e) => {
+                const i = Number(e.target.dataset.cartRemove);
+                borrowedCart.splice(i, 1);
+                renderCartAndClearance();
+              });
+            });
+            const reserveBtn = document.getElementById('reserveSelectedBtn');
+            if (reserveBtn) {
+              reserveBtn.addEventListener('click', () => {
+                const chosen = borrowedCart.filter(i => i.selected !== false);
+                if (!chosen.length) return;
+                borrowedCart = chosen.map(i => ({ ...i, status: 'Reserved', selected: true }));
+                renderCartAndClearance();
+                showToast(`Reserved ${chosen.length} book(s) for pickup at the ACLC Library Desk.`);
+              });
+            }
           }
         }
 
