@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACLC College Ormoc City — Library Management System</title>
+  <link rel="icon" type="image/png" href="./aclc-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/animations.css" />
+</head>
+<body class="font-sans bg-[#F5F7F5] text-[#111827] antialiased min-h-screen overflow-x-hidden">
+
+  <div id="appShell">
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobileBackdrop" class="fixed inset-0 bg-black/45 z-30 hidden lg:hidden transition-opacity"></div>
+
+  <div class="min-h-screen flex">
+    <!-- ==================== LEFT SIDEBAR (#0A3B1E) ==================== -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-[224px] shrink-0 bg-[#0A3B1E] flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out select-none">
+      <!-- Institution Brand Seal & Title -->
+      <div class="px-4 pt-6 pb-4 flex flex-col items-center text-center">
+        <img src="./aclc-logo.png" alt="ACLC College Ormoc City Seal" width="76" height="76" class="w-[76px] h-[76px] rounded-full object-cover shrink-0" />
+        <div class="mt-3 text-white text-[13px] font-bold uppercase leading-snug tracking-[0.04em]">
+          ACLC College<br />Ormoc City
+        </div>
+        <div class="mt-0.5 text-[#A7C4B2] text-[12px] font-normal">
+          Library System
+        </div>
+      </div>
+
+      <div class="mx-4 border-t border-white/[0.12] mb-3"></div>
+
+      <!-- Navigation -->
+      <nav id="sidebarNav" class="px-3 flex flex-col gap-1 flex-1" aria-label="Library Navigation">
+        <button type="button" data-nav="Dashboard" class="nav-item w-full min-h-[44px] flex items-center gap-3 px-3 rounded-[8px] bg-[#3B612E] text-white text-[13.5px] font-medium transition-colors text-left">
+          <svg class="w-[18px] h-[18px] shrink-0 text-[#E6F4E6]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5L12 3l9 7.5" />
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+            <path d="M9 21v-6h6v6" />
+          </svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button type="button" data-nav="Books" class="nav-item w-full min-h-[44px] flex items-center gap-3 px-3 rounded-[8px] text-[#D1E3D6] hover:bg-white/[0.08] hover:text-white text-[13.5px] font-medium transition-colors text-left">
+          <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z" />
+            <path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
+          </svg>
+          <span>Books</span>
+        </button>
+
+        <button type="button" data-nav="Members" class="nav-item w-full min-h-[44px] flex items-center gap-3 px-3 rounded-[8px] text-[#D1E3D6] hover:bg-white/[0.08] hover:text-white text-[13.5px] font-medium transition-colors text-left">
+          <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="3.5" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a3.5 3.5 0 0 1 0 6.75" />
+          </svg>
+          <span>Members</span>
+        </button>
+
+        <button type="button" data-nav="Circulation" class="nav-item w-full min-h-[44px] flex items-center gap-3 px-3 rounded-[8px] text-[#D1E3D6] hover:bg-white/[0.08] hover:text-white text-[13.5px] font-medium transition-colors text-left">
+          <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+          <span>Circulation</span>
+        </button>
+
+        <button type="button" data-nav="Reservations" class="nav-item w-full min-h-[44px] flex items-center gap-3 px-3 rounded-[8px] text-[#D1E3D6] hover:bg-white/[0.08] hover:text-white text-[13.5px] font-medium transition-colors text-left">
+          <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+          </svg>
+          <span>Reservations</span>
+        </button>
+
+        <button type="button" data-nav="Reports" class="nav-item w-full min-h-[44px] flex items-center gap-3 px-3 rounded-[8px] text-[#D1E3D6] hover:bg-white/[0.08] hover:text-white text-[13.5px] font-medium transition-colors text-left">
+          <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="20" x2="18" y2="10" />
+            <line x1="12" y1="20" x2="12" y2="4" />
+            <line x1="6" y1="20" x2="6" y2="14" />
+            <line x1="2" y1="20" x2="22" y2="20" />
+          </svg>
+          <span>Reports</span>
+        </button>
+
+        <button type="button" data-nav="Settings" class="nav-item w-full min-h-[44px] flex items-center gap-3 px-3 rounded-[8px] text-[#D1E3D6] hover:bg-white/[0.08] hover:text-white text-[13.5px] font-medium transition-colors text-left">
+          <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <div class="flex-1 flex flex-col min-w-0 bg-[#F5F7F5]">
+      <!-- Wavy Topbar Panel (Dashboard only; switches to compact bar on secondary views) -->
+      <header
+        id="topHeader"
+        class="relative z-20 w-full min-h-[188px] sm:min-h-[212px] bg-[#DCEBD4] bg-no-repeat bg-cover bg-left-bottom shrink-0"
+        style="background-image: url('./topbar-banner.webp');"
+      >
+        <div id="topUtilityRow" class="relative z-20 px-5 sm:px-8 pt-3.5 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3 flex-1 min-w-0">
+            <!-- Mobile Menu Button -->
+            <button id="mobileMenuBtn" type="button" class="lg:hidden min-w-[44px] min-h-[44px] -ml-2 flex items-center justify-center rounded-[8px] text-[#0A3B1E] hover:bg-white/60 transition-colors" aria-label="Open menu">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+
+            <!-- Search Input -->
+            <div id="searchWrap" class="flex-1 flex justify-end lg:justify-center lg:pl-[220px] min-w-0">
+              <div id="searchBoxInner" class="relative w-full max-w-[340px]">
+                <div class="w-full h-[40px] bg-white/95 backdrop-blur-sm border border-[#DCE4DF] rounded-full shadow-[0_2px_8px_rgba(10,59,30,0.08)] px-3.5 flex items-center gap-2.5 focus-within:bg-white focus-within:border-[#14532D] transition-colors">
+                  <svg class="w-4 h-4 text-[#4B6353] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7.5" />
+                    <line x1="20" y1="20" x2="16.5" y2="16.5" />
+                  </svg>
+                  <input
+                    id="globalSearch"
+                    type="text"
+                    placeholder="Search books, borrowers, or status..."
+                    class="w-full bg-transparent text-[13px] text-[#111827] placeholder-[#6B7280] focus:outline-none"
+                  />
+                  <button id="clearSearchBtn" type="button" class="hidden text-[#6B7280] hover:text-[#111827] p-1" aria-label="Clear search">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
+                </div>
+                <div id="globalSearchDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white border border-[#E5ECE7] rounded-[10px] shadow-lg z-40 max-h-[340px] overflow-y-auto divide-y divide-[#F1F5F2] text-[13px]"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Utility Controls -->
+          <div id="rightUtilityGroup" class="flex items-center gap-2 shrink-0">
+            <button id="openScannerBridgeBtn" type="button" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-[10px] bg-white/95 hover:bg-white border border-[#DCE4DF] shadow-sm text-[#0A3B1E] transition-colors" aria-label="Wireless Scanner" title="Wireless Scanner">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+                <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                <line x1="7" y1="12" x2="17" y2="12" />
+              </svg>
+            </button>
+
+            <button id="openCalendarBtn" type="button" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-[10px] bg-white/95 hover:bg-white border border-[#DCE4DF] shadow-sm text-[#0A3B1E] transition-colors" aria-label="Academic Calendar" title="Academic Calendar">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            </button>
+
+            <div class="relative">
+              <button id="notifBtn" type="button" class="relative min-w-[44px] min-h-[44px] flex items-center justify-center rounded-[10px] bg-white/95 hover:bg-white border border-[#DCE4DF] shadow-sm text-[#0A3B1E] transition-colors" aria-label="Notifications">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+                <span id="notifDot" class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#DC2626]"></span>
+              </button>
+
+              <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-[300px] bg-white border border-[#E5ECE7] rounded-[10px] shadow-lg z-50 overflow-hidden">
+                <div class="px-4 py-3 border-b border-[#EEF2EF] flex items-center justify-between">
+                  <span class="text-[13px] font-semibold text-[#111827]">Notifications</span>
+                  <button id="markReadBtn" type="button" class="text-[12px] font-medium text-[#14532D] hover:underline">Mark read</button>
+                </div>
+                <div id="notifList" class="divide-y divide-[#F1F5F2] text-[13px]"></div>
+              </div>
+            </div>
+
+            <div class="relative">
+              <button id="profileBtn" type="button" class="min-h-[44px] flex items-center gap-2.5 px-2 rounded-[8px] hover:bg-white/60 transition-colors text-left">
+                <img id="profileAvatarImg" src="./assets/avatars/avatar-1.png" alt="Librarian Admin" width="32" height="32" class="w-8 h-8 rounded-full object-cover border border-[#0A3B1E]/20 shrink-0" />
+                <span id="profileNameLabel" class="hidden sm:block text-[13px] font-semibold text-[#0A3B1E]">Librarian Admin</span>
+                <svg class="w-4 h-4 text-[#0A3B1E] hidden sm:inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+
+              <div id="profileDropdown" class="hidden absolute right-0 mt-2 w-[210px] bg-white border border-[#E5ECE7] rounded-[10px] shadow-lg z-50 overflow-hidden text-[13px]">
+                <div class="px-4 py-3 border-b border-[#EEF2EF]">
+                  <div id="profileDropdownName" class="font-semibold text-[#111827]">Librarian Admin</div>
+                  <div id="profileDropdownRole" class="text-[12px] text-[#6B7280] truncate">Head Librarian</div>
+                </div>
+                <div class="p-1.5">
+                  <button type="button" id="logoutBtn" class="w-full text-left px-3 py-2 rounded-[6px] text-[#B91C1C] hover:bg-[#FEF5F5] font-medium">Sign Out</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- ==================== MAIN CONTENT ==================== -->
+      <main id="mainWorkspace" class="relative z-10 -mt-3 flex-1 px-5 sm:px-8 pt-6 pb-8 max-w-[1380px] w-full mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div>
+            <h1 id="pageTitle" class="font-display text-[24px] sm:text-[26px] font-bold text-[#0A3B1E] tracking-[-0.02em] leading-tight">
+              Dashboard
+            </h1>
+            <p id="pageSubtitle" class="text-[13px] text-[#6B7280] mt-0.5">
+              ACLC College Ormoc City Library
+            </p>
+          </div>
+
+          <div id="headerActions" class="flex items-center gap-2.5">
+            <button id="openReturnBookBtn" type="button" class="tactile-secondary min-h-[44px] px-4 rounded-[8px] border border-[#DCE4DF] bg-white hover:bg-[#F9FBFA] text-[#1F2937] text-[13.5px] font-medium">
+              Return Book
+            </button>
+            <button id="openIssueBookBtn" type="button" class="tactile-btn min-h-[44px] px-5 rounded-[8px] bg-[#0E4623] text-white text-[13.5px] font-semibold flex items-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span>Issue Book</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ==================== DASHBOARD VIEW ==================== -->
+        <div id="view-Dashboard" class="view-enter space-y-6">
+          <section class="bg-white border border-[#E5ECE7] rounded-[12px] grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-[#EEF2EF]" aria-label="Library KPIs">
+            <button type="button" data-kpi-nav="Books" class="px-5 py-4 text-left hover:bg-[#FAFBF9] transition-colors rounded-tl-[12px] lg:rounded-l-[12px]">
+              <div class="text-[12px] font-medium text-[#6B7280]">Total Books</div>
+              <div class="mt-1 flex items-baseline gap-2.5">
+                <span id="kpiTotalBooks" class="text-[26px] font-bold text-[#111827] tabular-nums leading-tight">0</span>
+                <span id="kpiTotalBooksMeta" class="text-[12px] font-medium text-[#15803D] tabular-nums"></span>
+              </div>
+            </button>
+
+            <button type="button" data-kpi-nav="Members" class="px-5 py-4 text-left hover:bg-[#FAFBF9] transition-colors">
+              <div class="text-[12px] font-medium text-[#6B7280]">Registered Members</div>
+              <div class="mt-1 flex items-baseline gap-2.5">
+                <span id="kpiMembers" class="text-[26px] font-bold text-[#111827] tabular-nums leading-tight">0</span>
+                <span id="kpiMembersMeta" class="text-[12px] font-medium text-[#15803D] tabular-nums"></span>
+              </div>
+            </button>
+
+            <button type="button" data-kpi-nav="Circulation" class="px-5 py-4 text-left hover:bg-[#FAFBF9] transition-colors">
+              <div class="text-[12px] font-medium text-[#6B7280]">Books Borrowed</div>
+              <div class="mt-1 flex items-baseline gap-2.5">
+                <span id="kpiBorrowed" class="text-[26px] font-bold text-[#111827] tabular-nums leading-tight">0</span>
+                <span id="kpiBorrowedMeta" class="text-[12px] font-medium text-[#15803D] tabular-nums"></span>
+              </div>
+            </button>
+
+            <button id="kpiOverdueBtn" type="button" class="px-5 py-4 text-left hover:bg-[#FEF5F5] transition-colors rounded-br-[12px] lg:rounded-r-[12px]">
+              <div class="text-[12px] font-medium text-[#6B7280]">Overdue</div>
+              <div class="mt-1 flex items-baseline gap-2.5">
+                <span id="kpiOverdue" class="text-[26px] font-bold text-[#B91C1C] tabular-nums leading-tight">0</span>
+                <span class="text-[12px] font-medium text-[#B91C1C]">View</span>
+              </div>
+            </button>
+          </section>
+
+          <section class="bg-white border border-[#E5ECE7] rounded-[12px] overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-[#EEF2EF] flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-4">
+                <h2 class="text-[15px] font-semibold text-[#111827]">Recently Borrowed</h2>
+                <div class="inline-flex gap-1 bg-[#F5F7F5] p-1 rounded-[8px]" role="tablist" aria-label="Filter loans">
+                  <button id="tabAllLoans" type="button" role="tab" aria-selected="true" class="px-3 py-1 rounded-[6px] text-[12.5px] font-medium bg-white text-[#111827] shadow-sm transition-colors">
+                    All
+                  </button>
+                  <button id="tabOverdueLoans" type="button" role="tab" aria-selected="false" class="px-3 py-1 rounded-[6px] text-[12.5px] font-medium text-[#6B7280] hover:text-[#111827] transition-colors">
+                    Overdue
+                  </button>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <button id="exportOverdueNoticesBtn" type="button" class="hidden tactile-secondary min-h-[34px] px-3 rounded-[8px] border border-[#DCE4DF] text-[12.5px] font-medium text-[#B91C1C] hover:bg-[#FEF5F5]">
+                  Export Overdue Notices
+                </button>
+                <button id="viewAllBorrowedBtn" type="button" class="hidden text-[13px] font-medium text-[#14532D] hover:underline min-h-[36px] px-1">
+                  Clear filter
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse min-w-[540px] text-[13px]">
+                <thead>
+                  <tr class="border-b border-[#EEF2EF] text-[12px] font-medium text-[#6B7280] bg-[#FAFBF9]">
+                    <th class="text-left py-2.5 pl-5 pr-3">Title</th>
+                    <th class="text-left py-2.5 px-3">Borrower</th>
+                    <th class="text-left py-2.5 px-3">Borrowed</th>
+                    <th class="text-left py-2.5 px-3">Due</th>
+                    <th class="text-right py-2.5 pl-3 pr-5">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="borrowedTableBody" class="divide-y divide-[#F1F5F2] text-[#374151]"></tbody>
+              </table>
+            </div>
+
+            <div id="emptyBorrowedState" class="hidden py-12 px-5 text-center">
+              <p id="emptyBorrowedTitle" class="text-[14px] font-medium text-[#111827]">Sorry, nothing added yet</p>
+              <p id="emptyBorrowedSubtitle" class="text-[13px] text-[#6B7280] mt-1">Import an Excel workbook or issue your first book.</p>
+              <div class="mt-4 flex flex-wrap justify-center gap-2.5">
+                <button id="emptyImportExcelBtn" type="button" class="tactile-secondary min-h-[40px] px-4 rounded-[8px] border border-[#DCE4DF] bg-white hover:bg-[#F5F7F5] text-[13px] font-medium text-[#14532D]">
+                  Import Excel
+                </button>
+                <button id="emptyClearFilterBtn" type="button" class="tactile-secondary min-h-[40px] px-4 rounded-[8px] border border-[#DCE4DF] bg-white hover:bg-[#F5F7F5] text-[13px] font-medium text-[#14532D]">
+                  Show all loans
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== SECONDARY SECTION VIEWS ==================== -->
+        <div id="view-Secondary" class="hidden view-enter">
+          <div id="secondaryContent"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+  </div><!-- /#appShell -->
+
+  <!-- Autocomplete Datalists -->
+  <datalist id="catalogTitleSuggestions"></datalist>
+  <datalist id="memberNameSuggestions"></datalist>
+  <datalist id="deptSuggestions">
+    <option value="BSIT"></option>
+    <option value="BSBA"></option>
+    <option value="BSED"></option>
+    <option value="BSCS"></option>
+    <option value="Faculty"></option>
+  </datalist>
+
+  <!-- ==================== MODALS & SLIDE-OVER DRAWERS ==================== -->
+  <!-- 1. Issue Book Modal -->
+  <div id="issueBookModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" aria-hidden="true">
+    <div class="modal-panel bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[420px] p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-[#EEF2EF]">
+        <h3 class="text-[16px] font-semibold text-[#111827]">Issue Book</h3>
+        <button type="button" data-close-modal="issueBookModal" class="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F5F7F5] hover:text-[#111827]" aria-label="Close">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <form id="issueBookForm" class="mt-4 space-y-4 text-[13px]">
+        <div>
+          <label for="issueTitle" class="block font-medium text-[#374151] mb-1.5">Book Title</label>
+          <input id="issueTitle" list="catalogTitleSuggestions" type="text" required placeholder="Database Systems Concepts" class="w-full h-[42px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="issueBorrower" class="block font-medium text-[#374151]">Borrower</label>
+            <button type="button" id="toggleIssueIdScannerBtn" class="text-[12px] font-medium text-[#14532D] hover:underline">Scan / Paste ID</button>
+          </div>
+          <input id="issueBorrower" list="memberNameSuggestions" type="text" required placeholder="Dela Cruz, Maria Angelica" class="w-full h-[42px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+          <div id="issueIdScannerBox" class="hidden mt-2.5 pt-2.5 border-t border-[#EEF2EF] space-y-2">
+            <textarea id="issueIdRawText" rows="2" placeholder="Paste ID text e.g. 2025-0142 MARIA ANGELICA D. DELA CRUZ BSIT" class="w-full border border-[#DCE4DF] rounded-[8px] px-3 py-2 text-[12.5px] focus:outline-none focus:border-[#14532D]"></textarea>
+            <div class="flex justify-end">
+              <button type="button" id="parseIssueIdBtn" class="tactile-secondary min-h-[34px] px-3 rounded-[8px] border border-[#DCE4DF] text-[12px] font-medium text-[#14532D] hover:bg-[#F5F7F5]">Fill Borrower</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label for="issueDue" class="block font-medium text-[#374151] mb-1.5">Due Date</label>
+          <input id="issueDue" type="text" required class="w-full h-[42px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2.5">
+          <button type="button" data-close-modal="issueBookModal" class="tactile-secondary min-h-[44px] px-4 rounded-[8px] border border-[#DCE4DF] text-[#374151] font-medium hover:bg-[#F5F7F5]">Cancel</button>
+          <button type="submit" class="tactile-btn min-h-[44px] px-5 rounded-[8px] bg-[#0E4623] text-white font-semibold">Issue Book</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Return Book Modal -->
+  <div id="returnBookModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" aria-hidden="true">
+    <div class="modal-panel bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[420px] p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-[#EEF2EF]">
+        <h3 class="text-[16px] font-semibold text-[#111827]">Return Book</h3>
+        <button type="button" data-close-modal="returnBookModal" class="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F5F7F5] hover:text-[#111827]" aria-label="Close">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <form id="returnBookForm" class="mt-4 space-y-4 text-[13px]">
+        <div>
+          <label for="returnSelect" class="block font-medium text-[#374151] mb-1.5">Borrowed Record</label>
+          <select id="returnSelect" class="w-full h-[42px] border border-[#DCE4DF] rounded-[8px] px-3 bg-white focus:outline-none focus:border-[#14532D]"></select>
+        </div>
+        <div id="returnVerifyRow" class="hidden">
+          <label for="returnVerifyId" class="block font-medium text-[#374151] mb-1.5">Borrower ID</label>
+          <input id="returnVerifyId" type="text" placeholder="Enter Student ID (e.g. 2025-0142) or Borrower Name" class="w-full h-[42px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div class="pt-2 flex flex-wrap justify-end gap-2.5">
+          <button type="button" id="modalScanReturnBtn" class="tactile-secondary min-h-[44px] px-3.5 rounded-[8px] border border-[#0284C7]/40 bg-[#F0F9FF] text-[#0369A1] font-medium hover:bg-[#E0F2FE]">Scan via /scan</button>
+          <button type="button" data-close-modal="returnBookModal" class="tactile-secondary min-h-[44px] px-4 rounded-[8px] border border-[#DCE4DF] text-[#374151] font-medium hover:bg-[#F5F7F5]">Cancel</button>
+          <button type="submit" class="tactile-btn min-h-[44px] px-5 rounded-[8px] bg-[#0E4623] text-white font-semibold">Confirm Return</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Add Book Modal -->
+  <div id="addBookModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" aria-hidden="true">
+    <div class="modal-panel bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[420px] p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-[#EEF2EF]">
+        <h3 class="text-[16px] font-semibold text-[#111827]">Add Book</h3>
+        <button type="button" data-close-modal="addBookModal" class="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F5F7F5] hover:text-[#111827]" aria-label="Close">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <form id="addBookForm" class="mt-4 space-y-3.5 text-[13px]">
+        <div>
+          <label for="newBookIsbn" class="block font-medium text-[#374151] mb-1">ISBN</label>
+          <div class="flex gap-2">
+            <input id="newBookIsbn" type="text" placeholder="978-0-13-235088-4" class="flex-1 h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 tabular-nums focus:outline-none focus:border-[#14532D]" />
+            <button type="button" id="lookupIsbnBtn" class="tactile-secondary min-h-[40px] px-3.5 rounded-[8px] border border-[#DCE4DF] text-[12.5px] font-medium text-[#14532D] hover:bg-[#F5F7F5] whitespace-nowrap">Auto-Fill</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-3 py-1">
+          <div id="newBookCoverRow" class="hidden flex items-center gap-3">
+            <img id="newBookCoverPreview" src="" alt="" class="w-9 h-12 rounded-[4px] object-cover border border-[#E5ECE7]" />
+            <span id="newBookLookupSource" class="text-[12px] text-[#15803D] font-medium"></span>
+          </div>
+          <label for="newBookCoverInput" class="tactile-secondary inline-flex items-center min-h-[38px] px-3 rounded-[8px] border border-[#DCE4DF] text-[12.5px] font-medium text-[#374151] hover:bg-[#F5F7F5] cursor-pointer ml-auto">
+            Snap / Upload Cover
+            <input id="newBookCoverInput" type="file" accept="image/*" capture="environment" class="sr-only" />
+          </label>
+        </div>
+        <div>
+          <label for="newBookTitle" class="block font-medium text-[#374151] mb-1">Title</label>
+          <input id="newBookTitle" type="text" required placeholder="Clean Code" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div>
+          <label for="newBookAuthor" class="block font-medium text-[#374151] mb-1">Author</label>
+          <input id="newBookAuthor" type="text" placeholder="Robert C. Martin" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="newBookCategory" class="block font-medium text-[#374151] mb-1">Category</label>
+            <input id="newBookCategory" type="text" placeholder="Computer Science" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+          </div>
+          <div>
+            <label for="newBookCopies" class="block font-medium text-[#374151] mb-1">Copies</label>
+            <input id="newBookCopies" type="number" min="1" value="1" required class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 tabular-nums focus:outline-none focus:border-[#14532D]" />
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2.5">
+          <button type="button" data-close-modal="addBookModal" class="tactile-secondary min-h-[44px] px-4 rounded-[8px] border border-[#DCE4DF] text-[#374151] font-medium hover:bg-[#F5F7F5]">Cancel</button>
+          <button type="submit" class="tactile-btn min-h-[44px] px-5 rounded-[8px] bg-[#0E4623] text-white font-semibold">Add Book</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Edit Book Modal -->
+  <div id="editBookModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" aria-hidden="true">
+    <div class="modal-panel bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[420px] p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-[#EEF2EF]">
+        <h3 class="text-[16px] font-semibold text-[#111827]">Edit Book</h3>
+        <button type="button" data-close-modal="editBookModal" class="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F5F7F5] hover:text-[#111827]" aria-label="Close">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <form id="editBookForm" class="mt-4 space-y-3.5 text-[13px]">
+        <div class="flex items-center gap-2 min-w-0">
+          <img id="editBookCoverPreview" src="./covers/cover-1.webp" alt="" class="w-9 h-12 rounded-[4px] object-cover border border-[#E5ECE7] shrink-0" />
+          <input id="editBookCoverUrl" type="text" placeholder="Cover photo URL or upload" class="flex-1 min-w-0 h-[38px] border border-[#DCE4DF] rounded-[8px] px-2.5 text-[12px] focus:outline-none focus:border-[#14532D]" />
+          <label for="editBookCoverInput" class="tactile-secondary inline-flex items-center min-h-[38px] px-2.5 rounded-[8px] border border-[#DCE4DF] text-[12px] font-medium text-[#374151] hover:bg-[#F5F7F5] cursor-pointer shrink-0">
+            Photo
+            <input id="editBookCoverInput" type="file" accept="image/*" capture="environment" class="sr-only" />
+          </label>
+          <button type="button" id="removeEditBookCoverBtn" class="hidden text-[12px] font-medium text-[#B91C1C] hover:underline shrink-0">Clear</button>
+        </div>
+        <div>
+          <label for="editBookTitle" class="block font-medium text-[#374151] mb-1">Title</label>
+          <input id="editBookTitle" type="text" required class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div>
+          <label for="editBookAuthor" class="block font-medium text-[#374151] mb-1">Author</label>
+          <input id="editBookAuthor" type="text" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editBookIsbn" class="block font-medium text-[#374151] mb-1">ISBN</label>
+            <input id="editBookIsbn" type="text" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 tabular-nums focus:outline-none focus:border-[#14532D]" />
+          </div>
+          <div>
+            <label for="editBookCopies" class="block font-medium text-[#374151] mb-1">Copies</label>
+            <input id="editBookCopies" type="number" min="1" required class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 tabular-nums focus:outline-none focus:border-[#14532D]" />
+          </div>
+        </div>
+        <div>
+          <label for="editBookCategory" class="block font-medium text-[#374151] mb-1">Category</label>
+          <input id="editBookCategory" type="text" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2.5">
+          <button type="button" data-close-modal="editBookModal" class="tactile-secondary min-h-[44px] px-4 rounded-[8px] border border-[#DCE4DF] text-[#374151] font-medium hover:bg-[#F5F7F5]">Cancel</button>
+          <button type="submit" id="saveEditBookBtn" class="tactile-btn min-h-[44px] px-5 rounded-[8px] bg-[#0E4623] text-white font-semibold">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. Add Member Modal -->
+  <div id="addMemberModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" aria-hidden="true">
+    <div class="modal-panel bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[400px] p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-[#EEF2EF]">
+        <h3 class="text-[16px] font-semibold text-[#111827]">Register Member</h3>
+        <button type="button" data-close-modal="addMemberModal" class="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F5F7F5] hover:text-[#111827]" aria-label="Close">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <form id="addMemberForm" class="mt-4 space-y-3.5 text-[13px]">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="openMemberCamBtn" class="tactile-secondary flex-1 inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-[8px] border border-[#14532D]/40 bg-[#E6F4EA] text-[12.5px] font-semibold text-[#14532D] hover:bg-[#DCFCE7]">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Camera Scan
+            </button>
+            <label for="memberIdImageInput" class="tactile-secondary flex-1 inline-flex items-center justify-center min-h-[38px] px-3 rounded-[8px] border border-[#DCE4DF] bg-white text-[12.5px] font-medium text-[#374151] hover:bg-[#F5F7F5] cursor-pointer">
+              Upload Photo
+              <input id="memberIdImageInput" type="file" accept="image/*" class="sr-only" />
+            </label>
+          </div>
+          <div id="memberCamPreviewBox" class="hidden space-y-2 pt-1">
+            <div class="relative rounded-[8px] overflow-hidden bg-black aspect-video">
+              <video id="memberCamVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" id="stopMemberCamBtn" class="min-h-[32px] px-3 rounded-[6px] border border-[#DCE4DF] bg-white text-[12px] text-[#374151]">Stop</button>
+              <button type="button" id="captureMemberCamBtn" class="min-h-[32px] px-3 rounded-[6px] bg-[#0E4623] text-white text-[12px] font-semibold">Capture &amp; Scan ID</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label for="newMemberStudentId" class="block font-medium text-[#374151] mb-1">Student / Employee ID</label>
+          <input id="newMemberStudentId" type="text" required placeholder="2025-0142" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 tabular-nums focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div>
+          <label for="newMemberName" class="block font-medium text-[#374151] mb-1">Full Name</label>
+          <input id="newMemberName" type="text" required placeholder="Bautista, Mark Lester" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div>
+          <label for="newMemberDept" class="block font-medium text-[#374151] mb-1">Department</label>
+          <select id="newMemberDept" required class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 bg-white focus:outline-none focus:border-[#14532D]">
+            <option>BSIT</option>
+            <option>BSBA</option>
+            <option>BSED</option>
+            <option>Faculty</option>
+          </select>
+        </div>
+        <div class="pt-2 flex justify-end gap-2.5">
+          <button type="button" data-close-modal="addMemberModal" class="tactile-secondary min-h-[44px] px-4 rounded-[8px] border border-[#DCE4DF] text-[#374151] font-medium hover:bg-[#F5F7F5]">Cancel</button>
+          <button type="submit" class="tactile-btn min-h-[44px] px-5 rounded-[8px] bg-[#0E4623] text-white font-semibold">Register</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. Edit Member Modal -->
+  <div id="editMemberModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" aria-hidden="true">
+    <div class="modal-panel bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[400px] p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-[#EEF2EF]">
+        <h3 class="text-[16px] font-semibold text-[#111827]">Edit Member</h3>
+        <button type="button" data-close-modal="editMemberModal" class="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F5F7F5] hover:text-[#111827]" aria-label="Close">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <form id="editMemberForm" class="mt-4 space-y-3.5 text-[13px]">
+        <div>
+          <label for="editMemberStudentId" class="block font-medium text-[#374151] mb-1">Student / Employee ID</label>
+          <input id="editMemberStudentId" type="text" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 tabular-nums focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div>
+          <label for="editMemberName" class="block font-medium text-[#374151] mb-1">Full Name</label>
+          <input id="editMemberName" type="text" required class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editMemberDept" class="block font-medium text-[#374151] mb-1">Department</label>
+            <select id="editMemberDept" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 bg-white focus:outline-none focus:border-[#14532D]">
+              <option>BSIT</option>
+              <option>BSBA</option>
+              <option>BSED</option>
+              <option>Faculty</option>
+            </select>
+          </div>
+          <div>
+            <label for="editMemberStatus" class="block font-medium text-[#374151] mb-1">Status</label>
+            <select id="editMemberStatus" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 bg-white focus:outline-none focus:border-[#14532D]">
+              <option>Active</option>
+              <option>Inactive</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2.5">
+          <button type="button" data-close-modal="editMemberModal" class="tactile-secondary min-h-[44px] px-4 rounded-[8px] border border-[#DCE4DF] text-[#374151] font-medium hover:bg-[#F5F7F5]">Cancel</button>
+          <button type="submit" id="saveEditMemberBtn" class="tactile-btn min-h-[44px] px-5 rounded-[8px] bg-[#0E4623] text-white font-semibold">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 7. Add Reservation Modal -->
+  <div id="addReservationModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" aria-hidden="true">
+    <div class="modal-panel bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[400px] p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-[#EEF2EF]">
+        <h3 class="text-[16px] font-semibold text-[#111827]">New Reservation</h3>
+        <button type="button" data-close-modal="addReservationModal" class="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F5F7F5] hover:text-[#111827]" aria-label="Close">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <form id="addReservationForm" class="mt-4 space-y-3.5 text-[13px]">
+        <div>
+          <label for="newResTitle" class="block font-medium text-[#374151] mb-1">Book Title</label>
+          <input id="newResTitle" list="catalogTitleSuggestions" type="text" required placeholder="Database Systems Concepts" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div>
+          <label for="newResRequester" class="block font-medium text-[#374151] mb-1">Requester</label>
+          <input id="newResRequester" list="memberNameSuggestions" type="text" required placeholder="Enter any requester name" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div>
+          <label for="newResDept" class="block font-medium text-[#374151] mb-1">Department</label>
+          <input id="newResDept" list="deptSuggestions" type="text" required value="BSIT" placeholder="BSIT, BSBA, or custom department" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2.5">
+          <button type="button" data-close-modal="addReservationModal" class="tactile-secondary min-h-[44px] px-4 rounded-[8px] border border-[#DCE4DF] text-[#374151] font-medium hover:bg-[#F5F7F5]">Cancel</button>
+          <button type="submit" class="tactile-btn min-h-[44px] px-5 rounded-[8px] bg-[#0E4623] text-white font-semibold">Reserve</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 8. Confirm Delete Modal -->
+  <div id="confirmDeleteModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" aria-hidden="true">
+    <div class="modal-panel bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[380px] p-6">
+      <h3 class="text-[16px] font-semibold text-[#111827]">Confirm Removal</h3>
+      <p id="confirmDeleteText" class="text-[13px] text-[#6B7280] mt-2"></p>
+      <div class="mt-5 flex justify-end gap-2.5 text-[13px]">
+        <button type="button" data-close-modal="confirmDeleteModal" class="tactile-secondary min-h-[42px] px-4 rounded-[8px] border border-[#DCE4DF] text-[#374151] font-medium hover:bg-[#F5F7F5]">Cancel</button>
+        <button id="confirmDeleteBtn" type="button" class="tactile-secondary min-h-[42px] px-4 rounded-[8px] bg-[#B91C1C] hover:bg-[#991B1B] text-white font-semibold">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Academic Calendar Slide-Over Drawer -->
+  <div id="calendarDrawer" class="modal-backdrop fixed inset-0 z-50 flex justify-end bg-black/45" aria-hidden="true">
+    <div class="drawer-panel bg-white w-full max-w-[380px] h-full border-l border-[#E5ECE7] shadow-2xl flex flex-col">
+      <div class="px-6 py-4 border-b border-[#EEF2EF] flex items-center justify-between">
+        <div>
+          <h3 class="text-[16px] font-semibold text-[#111827]">Academic Calendar</h3>
+          <p class="text-[12px] text-[#6B7280]">AY 2025–2026</p>
+        </div>
+        <button type="button" data-close-modal="calendarDrawer" class="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F5F7F5] hover:text-[#111827]" aria-label="Close">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <div id="calendarDrawerBody" class="p-6 divide-y divide-[#F1F5F2] overflow-y-auto flex-1 text-[13px]">
+        <div class="py-3 first:pt-0 flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-[#111827]">Start of Enrollment</div>
+            <div class="text-[12px] text-[#6B7280]">1st Semester</div>
+          </div>
+          <span class="text-[12.5px] font-medium text-[#14532D] tabular-nums">May 26 – Jun 20</span>
+        </div>
+        <div class="py-3 flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-[#111827]">Classes Begin</div>
+            <div class="text-[12px] text-[#6B7280]">Library extended hours</div>
+          </div>
+          <span class="text-[12.5px] font-medium text-[#14532D] tabular-nums">Jun 23, 2025</span>
+        </div>
+        <div class="py-3 flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-[#111827]">Midterm Examinations</div>
+            <div class="text-[12px] text-[#6B7280]">Quiet study period</div>
+          </div>
+          <span class="text-[12.5px] font-medium text-[#14532D] tabular-nums">Aug 15 – 21</span>
+        </div>
+        <div class="py-3 flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-[#111827]">Final Examinations</div>
+            <div class="text-[12px] text-[#6B7280]">Clearance week follows</div>
+          </div>
+          <span class="text-[12.5px] font-medium text-[#14532D] tabular-nums">Oct 27 – Nov 2</span>
+        </div>
+        <div class="py-3 last:pb-0 flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-[#111827]">Deadline of Grades</div>
+            <div class="text-[12px] text-[#6B7280]">End of semester clearance</div>
+          </div>
+          <span class="text-[12.5px] font-medium text-[#14532D] tabular-nums">Nov 7, 2025</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10. Loan Detail Slide-Over Drawer -->
+  <div id="loanDetailDrawer" class="modal-backdrop fixed inset-0 z-50 flex justify-end bg-black/45" aria-hidden="true">
+    <div class="drawer-panel bg-white w-full max-w-[380px] h-full border-l border-[#E5ECE7] shadow-2xl flex flex-col">
+      <div class="px-6 py-4 border-b border-[#EEF2EF] flex items-center justify-between">
+        <h3 class="text-[16px] font-semibold text-[#111827]">Loan Details</h3>
+        <button type="button" data-close-modal="loanDetailDrawer" class="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F5F7F5] hover:text-[#111827]" aria-label="Close">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <div id="loanDetailBody" class="p-6 flex-1 overflow-y-auto text-[13px] space-y-5"></div>
+      <div class="px-6 py-4 border-t border-[#EEF2EF] flex justify-end gap-2.5">
+        <button type="button" data-close-modal="loanDetailDrawer" class="tactile-secondary min-h-[44px] px-4 rounded-[8px] border border-[#DCE4DF] text-[#374151] font-medium hover:bg-[#F5F7F5]">Close</button>
+        <button id="drawerReturnBtn" type="button" class="tactile-btn min-h-[44px] px-5 rounded-[8px] bg-[#0E4623] text-white font-semibold">Return Book</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 11. Phone-as-Wireless-Scanner Bridge Modal -->
+  <div id="scannerBridgeModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" aria-hidden="true">
+    <div class="modal-panel bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[440px] p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-[#EEF2EF]">
+        <div class="flex items-center gap-2.5">
+          <h3 class="text-[16px] font-semibold text-[#111827]">Wireless Scanner</h3>
+          <span id="scannerBridgeStatus" class="rounded-full px-2.5 py-0.5 text-[11.5px] font-medium bg-[#E6F4EA] text-[#166534]">Ready</span>
+        </div>
+        <button type="button" data-close-modal="scannerBridgeModal" class="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F5F7F5] hover:text-[#111827]" aria-label="Close">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <div class="mt-4 space-y-4 text-[13px]">
+        <div>
+          <label class="block font-medium text-[#374151] mb-1">Phone Scanner Link</label>
+          <div class="flex gap-2">
+            <input id="scannerUrlText" type="text" readonly class="flex-1 h-[40px] bg-[#FAFBF9] border border-[#DCE4DF] rounded-[8px] px-3 text-[12.5px] text-[#374151] tabular-nums focus:outline-none" />
+            <button type="button" id="copyScannerUrlBtn" class="tactile-secondary min-h-[40px] px-3.5 rounded-[8px] border border-[#DCE4DF] font-medium text-[#14532D] hover:bg-[#F5F7F5]">Copy</button>
+          </div>
+          <p id="scannerLastReceived" class="mt-1.5 text-[12px] text-[#6B7280] tabular-nums">Waiting for scan...</p>
+        </div>
+
+        <form id="simulateScanForm" class="pt-3 border-t border-[#EEF2EF] space-y-3">
+          <div class="font-medium text-[#111827]">Simulate Scan (Desktop Test)</div>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="simScanCode" type="text" required placeholder="978-0-13-235088-4" class="col-span-2 h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 tabular-nums focus:outline-none focus:border-[#14532D]" />
+            <select id="simScanTarget" class="h-[40px] border border-[#DCE4DF] rounded-[8px] px-2.5 bg-white focus:outline-none focus:border-[#14532D]">
+              <option value="auto">Auto</option>
+              <option value="search">Search</option>
+              <option value="addBook">Add Book</option>
+              <option value="issueBook">Issue Book</option>
+              <option value="returnBook">Return</option>
+              <option value="clearance">Clearance</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-sim-preset="978-0-13-235088-4" data-sim-target="addBook" class="px-2.5 py-1 rounded-[6px] border border-[#DCE4DF] text-[11.5px] text-[#374151] hover:bg-[#F5F7F5]">Sample ISBN</button>
+              <button type="button" data-sim-preset="2025-0142" data-sim-target="clearance" class="px-2.5 py-1 rounded-[6px] border border-[#DCE4DF] text-[11.5px] text-[#374151] hover:bg-[#F5F7F5]">Sample ID</button>
+            </div>
+            <button type="submit" class="tactile-btn min-h-[40px] px-4 rounded-[8px] bg-[#0E4623] text-white font-semibold">Simulate Scan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 12. 1-Click Semester Clearance Check Modal -->
+  <div id="clearanceModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" aria-hidden="true">
+    <div class="modal-panel bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[440px] p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-[#EEF2EF]">
+        <h3 class="text-[16px] font-semibold text-[#111827]">Semester Clearance Check</h3>
+        <button type="button" data-close-modal="clearanceModal" class="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F5F7F5] hover:text-[#111827]" aria-label="Close">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <form id="clearanceCheckForm" class="mt-4 flex gap-2 text-[13px]">
+        <input id="clearanceQueryInput" list="memberNameSuggestions" type="text" required placeholder="Student ID (2025-0142) or Member Name" class="flex-1 h-[42px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        <button id="runClearanceCheckBtn" type="submit" class="tactile-btn min-h-[42px] px-4 rounded-[8px] bg-[#0E4623] text-white font-semibold">Check</button>
+      </form>
+      <div id="clearanceResultBody" class="mt-4 text-[13px]"></div>
+    </div>
+  </div>
+
+  <!-- 13. Overdue Notices Export Modal -->
+  <div id="overdueNoticesModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" aria-hidden="true">
+    <div class="modal-panel bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[520px] p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-[#EEF2EF]">
+        <h3 class="text-[16px] font-semibold text-[#111827]">Overdue Reminder Notices</h3>
+        <button type="button" data-close-modal="overdueNoticesModal" class="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F5F7F5] hover:text-[#111827]" aria-label="Close">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <div class="mt-4 space-y-3 text-[13px]">
+        <textarea id="overdueNoticesPreview" rows="9" readonly class="w-full bg-[#FAFBF9] border border-[#DCE4DF] rounded-[8px] p-3 text-[12.5px] font-mono text-[#1F2937] focus:outline-none"></textarea>
+        <div class="flex flex-wrap justify-end gap-2.5">
+          <button type="button" id="printOverdueStatementBtn" class="tactile-secondary min-h-[42px] px-4 rounded-[8px] border border-[#DCE4DF] text-[#374151] font-medium hover:bg-[#F5F7F5]">Print Statement</button>
+          <button type="button" id="downloadOverdueCsvBtn" class="tactile-secondary min-h-[42px] px-4 rounded-[8px] border border-[#DCE4DF] text-[#374151] font-medium hover:bg-[#F5F7F5]">Download CSV</button>
+          <button type="button" id="copyOverdueNoticesBtn" class="tactile-btn min-h-[42px] px-5 rounded-[8px] bg-[#0E4623] text-white font-semibold">Copy Notices</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 14. Excel (.xls) Import / Export Modal -->
+  <div id="excelImportExportModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" aria-hidden="true">
+    <div class="modal-panel bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[480px] p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-[#EEF2EF]">
+        <h3 class="text-[16px] font-semibold text-[#111827]">Excel (.xlsx) Sync</h3>
+        <button type="button" data-close-modal="excelImportExportModal" class="min-w-[40px] min-h-[40px] -mr-2 flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F5F7F5] hover:text-[#111827]" aria-label="Close">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <div class="mt-4 space-y-4 text-[13px]">
+        <div class="space-y-3">
+          <div class="flex flex-col items-center justify-center gap-2 border border-dashed border-[#CBD5CF] rounded-[10px] py-5 px-4 bg-[#FAFBF9] text-center">
+            <div class="font-medium text-[#111827]">Import Excel Workbook (.xlsx / .xls)</div>
+            <div id="importExcelFileName" class="text-[12px] text-[#6B7280]">New vs. duplicate records are previewed before saving</div>
+            <div class="flex flex-wrap items-center justify-center gap-2 mt-1">
+              <button type="button" id="chooseExcelFileBtn" class="tactile-secondary min-h-[40px] px-4 rounded-[8px] border border-[#DCE4DF] bg-white font-medium text-[#14532D] hover:bg-[#F5F7F5]">Browse Excel File</button>
+              <a id="downloadSampleXlsBtn" href="./ACLC_Ormoc_Library_Test_Workbook.xls" download="ACLC_Ormoc_Library_Test_Workbook.xls" class="min-h-[40px] px-3 inline-flex items-center text-[12.5px] font-medium text-[#4B5563] hover:text-[#111827] hover:underline">Download sample .xls</a>
+            </div>
+            <input id="importExcelFileInput" type="file" accept=".xlsx,.xls,.xml" class="hidden" />
+          </div>
+          <div id="excelImportPreviewBox" class="hidden border border-[#E5ECE7] rounded-[8px] p-3.5 bg-[#FAFBF9] text-[12.5px] space-y-1.5"></div>
+          <div class="flex items-center justify-between gap-2.5 pt-1">
+            <button type="button" id="revertExcelImportBtn" class="hidden tactile-secondary min-h-[44px] px-3.5 rounded-[8px] border border-[#DCE4DF] text-[#B91C1C] font-medium hover:bg-[#FEF5F5]">Revert Import</button>
+            <button type="button" id="commitExcelImportBtn" disabled class="tactile-btn min-h-[44px] px-5 rounded-[8px] bg-[#0E4623] text-white font-semibold opacity-50 cursor-not-allowed ml-auto">Commit Import</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 15. Full-Screen Admin Sign-In Gate -->
+  <div id="authGateModal" data-lock-modal="true" class="modal-backdrop fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#E3ECE5] p-4" aria-hidden="true">
+    <div class="modal-panel w-full max-w-[400px]">
+      <div class="flex flex-col items-center text-center mb-6">
+        <img src="./aclc-logo.png" alt="ACLC College Ormoc City Seal" width="68" height="68" class="w-[68px] h-[68px] rounded-full object-cover" />
+        <h2 class="mt-3 font-display text-[20px] font-bold text-[#0A3B1E]">ACLC College Ormoc City</h2>
+        <p class="text-[13px] text-[#6B7280] mt-0.5">Library Management System</p>
+      </div>
+      <div class="bg-white rounded-[12px] border border-[#E5ECE7] shadow-sm p-6">
+        <h3 class="text-[16px] font-semibold text-[#111827]">Librarian Sign-In</h3>
+        <p class="text-[12.5px] text-[#6B7280] mt-1">Sign in with your admin credentials to continue.</p>
+        <form id="authGateForm" class="mt-4 space-y-3.5 text-[13px]">
+          <div>
+            <label for="authGateEmail" class="block font-medium text-[#374151] mb-1">Admin Email</label>
+            <input id="authGateEmail" type="email" autocomplete="email" required placeholder="librarian@aclc.edu.ph" class="w-full h-[42px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+          </div>
+          <div>
+            <label for="authGatePassword" class="block font-medium text-[#374151] mb-1">Password</label>
+            <input id="authGatePassword" type="password" autocomplete="current-password" required class="w-full h-[42px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+          </div>
+          <p id="authGateError" class="hidden text-[12px] text-[#B91C1C]"></p>
+          <button type="submit" class="tactile-btn w-full min-h-[44px] rounded-[8px] bg-[#0E4623] text-white font-semibold">Sign In</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Big Logo Loading Splash (Post-Login Transition) -->
+  <div id="authLoadingSplash" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#E3ECE5] p-6" aria-hidden="true">
+    <div class="aclc-logo-stack w-[168px] h-[168px] rounded-full drop-shadow-md">
+      <img src="./aclc-logo-no-rim.png" alt="ACLC College Ormoc City Emblem" width="168" height="168" class="w-[168px] h-[168px] rounded-full object-cover" />
+      <img id="authGateRimLayer" src="./aclc-logo.png" alt="ACLC College Ormoc City Seal" width="168" height="168" class="aclc-rim-layer rounded-full object-cover" />
+    </div>
+    <p class="mt-5 font-display text-[15px] font-semibold text-[#0A3B1E] tracking-wide">Loading Dashboard…</p>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast-el fixed bottom-5 right-5 z-50 bg-[#0A3B1E] text-white text-[13px] font-medium px-4 py-2.5 rounded-[8px] shadow-lg" role="status" aria-live="polite"></div>
+
+  <!-- Modular Runtime Scripts (file:// and http:// compatible) -->
+  <script defer src="./config/env.local.js"></script>
+  <script defer src="./config/env.js"></script>
+  <script defer src="./db/seed.js"></script>
+  <script defer src="./db/client.js"></script>
+  <script defer src="./js/core/state.js"></script>
+  <script defer src="./js/core/animations.js"></script>
+  <script defer src="./js/core/ui.js"></script>
+  <script defer src="./js/services/libraryService.js"></script>
+  <script defer src="./js/services/excelService.js"></script>
+  <script defer src="./js/services/documents.js"></script>
+  <script defer src="./js/services/idParser.js"></script>
+  <script defer src="./js/services/scannerBridge.js"></script>
+  <script defer src="./js/panels/dashboard.js"></script>
+  <script defer src="./js/panels/books.js"></script>
+  <script defer src="./js/panels/members.js"></script>
+  <script defer src="./js/panels/circulation.js"></script>
+  <script defer src="./js/panels/reservations.js"></script>
+  <script defer src="./js/panels/reports.js"></script>
+  <script defer src="./js/panels/settings.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>

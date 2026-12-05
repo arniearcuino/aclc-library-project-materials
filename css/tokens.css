@@ -1,0 +1,33 @@
+/* Design Tokens — ACLC College Ormoc City Library */
+:root {
+  --brand-forest: #0A3B1E;
+  --brand-primary: #0E4623;
+  --brand-primary-hover: #0B3A1D;
+  --brand-active-nav: #3B612E;
+  --brand-shadow: #072913;
+  --brand-tint: #DCEBD4;
+
+  --surface-page: #F5F7F5;
+  --surface-card: #FFFFFF;
+  --surface-subtle: #FAFBF9;
+
+  --border-default: #E5ECE7;
+  --border-input: #DCE4DF;
+  --border-divider: #EEF2EF;
+
+  --text-primary: #111827;
+  --text-secondary: #374151;
+  --text-muted: #6B7280;
+
+  --status-ok-bg: #E6F4EA;
+  --status-ok-text: #166534;
+  --status-warn-bg: #FEF3C7;
+  --status-warn-text: #B45309;
+  --status-danger-bg: #FDE8E8;
+  --status-danger-text: #B91C1C;
+
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 120ms;
+  --duration-base: 220ms;
+  --duration-panel: 260ms;
+}

@@ -456,11 +456,9 @@ def create_handler(
             if not self._is_lan_allowed(path):
                 return self._send_json({"ok": False, "error": "Forbidden"}, status=403)
 
-            normalized_path = unquote(path).replace("\\", "/").rstrip("/")
-            if normalized_path.rsplit("/", 1)[-1].lower() == (
-                "aclc_college_ormoc_city_library_management_system.html"
-            ):
-                return self._send_json({"ok": False, "error": "Frontend page not found."}, status=404)
+            if path in ("/admin", "/admin/", "/aclc_college_ormoc_city_library_management_system.html"):
+                self.path = "/aclc_college_ormoc_city_library_management_system.html"
+                return super().do_GET()
 
             if path in ("/", "/dashboard", "/ama_aclc_learning_commons_dashboard", "/ama_aclc_learning_commons_dashboard.html"):
                 self.path = "/index.html"

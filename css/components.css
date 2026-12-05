@@ -1,0 +1,74 @@
+/* Interactive Component Styles — Tactile Buttons, Modals, Drawers, Popovers, Toast */
+.tactile-btn {
+  box-shadow: 0 3px 0 var(--brand-shadow);
+  transition:
+    transform var(--duration-fast) var(--ease-spring),
+    box-shadow var(--duration-fast) var(--ease-spring),
+    background-color 150ms ease;
+}
+.tactile-btn:hover {
+  background-color: var(--brand-primary-hover);
+}
+.tactile-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--brand-shadow);
+}
+
+.tactile-secondary {
+  transition:
+    transform var(--duration-fast) var(--ease-spring),
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+.tactile-secondary:active {
+  transform: translateY(1px);
+}
+
+/* Modal & Drawer Backdrops */
+.modal-backdrop {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease-spring);
+}
+.modal-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-panel {
+  opacity: 0;
+  transform: translateY(14px) scale(0.975);
+  transition:
+    transform var(--duration-base) var(--ease-spring),
+    opacity 200ms var(--ease-spring);
+  will-change: transform, opacity;
+}
+.modal-backdrop.is-open .modal-panel {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Slide-Over Drawer */
+.drawer-panel {
+  transform: translateX(100%);
+  transition: transform 240ms var(--ease-spring);
+  will-change: transform;
+}
+.modal-backdrop.is-open .drawer-panel {
+  transform: translateX(0);
+}
+
+/* Toast Notification */
+.toast-el {
+  opacity: 0;
+  transform: translateY(12px) scale(0.98);
+  pointer-events: none;
+  transition:
+    opacity 200ms var(--ease-spring),
+    transform 200ms var(--ease-spring);
+  will-change: transform, opacity;
+}
+.toast-el.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
