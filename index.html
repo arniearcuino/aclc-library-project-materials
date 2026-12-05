@@ -1708,7 +1708,6 @@
     .clearance-blocked { background: #fee2e2; color: #991b1b; }
   </style>
   <script src="config/env.js" onerror="void 0"></script>
-  <script src="config/env.local.js" onerror="void 0"></script>
 </head>
 <body>
   <!-- =========================================================
@@ -2276,6 +2275,9 @@
         appModal.classList.remove('open');
       }
 
+      // Backend API base: empty on static hosting, so no /api requests are made
+      const API_BASE = String((window.__ENV__ && window.__ENV__.API_BASE_URL) || '').trim().replace(/\/+$/, '');
+
       function getStudentAuthHeaders() {
         let accessToken = '';
         try {
@@ -2286,8 +2288,9 @@
       }
 
       async function revealAdminSettingsIfAuthorized() {
+        if (!API_BASE) return;
         try {
-          const response = await fetch('/api/integrations/gmail/status', {
+          const response = await fetch(`${API_BASE}/api/integrations/gmail/status`, {
             headers: getStudentAuthHeaders()
           });
           const result = await response.json();
@@ -2322,7 +2325,7 @@
           status.textContent = 'Sending test email…';
           status.style.color = 'var(--text-muted)';
           try {
-            const response = await fetch('/api/integrations/gmail/test', {
+            const response = await fetch(`${API_BASE}/api/integrations/gmail/test`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', ...getStudentAuthHeaders() },
               body: JSON.stringify({})
@@ -2819,9 +2822,9 @@
       renderCartAndClearance();
       hydrateFromSupabase();
 
-      // Hydrate from /api/books (populated from /scan) when served over HTTP
-      if (/^https?:$/.test(window.location.protocol)) {
-        fetch('/api/books').then(r => r.ok ? r.json() : null).then((data) => {
+      // Hydrate from /api/books (populated from /scan) when API_BASE_URL is configured
+      if (API_BASE) {
+        fetch(`${API_BASE}/api/books`).then(r => r.ok ? r.json() : null).then((data) => {
           if (!data || !Array.isArray(data.books) || data.books.length === 0) return;
           fullCatalogBooks = data.books.map((b) => ({
             id: Number(b.id),
