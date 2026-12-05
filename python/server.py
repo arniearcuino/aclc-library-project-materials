@@ -460,7 +460,11 @@ def create_handler(
                 self.path = "/library_card.html"
                 return super().do_GET()
 
-            if path in ("/admin", "/admin/", "/aclc_college_ormoc_city_library_management_system.html"):
+            if path in ("/admin", "/admin/"):
+                self.path = "/admin.html"
+                return super().do_GET()
+
+            if path == "/aclc_college_ormoc_city_library_management_system.html":
                 self.path = "/aclc_college_ormoc_city_library_management_system.html"
                 return super().do_GET()
 
