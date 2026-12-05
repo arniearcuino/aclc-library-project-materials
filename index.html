@@ -1715,6 +1715,67 @@
     }
     .clearance-ok { background: #dcfce7; color: #166534; }
     .clearance-blocked { background: #fee2e2; color: #991b1b; }
+
+    .cart-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .cart-preview {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: 290px;
+      background: #ffffff;
+      border: 1px solid #dbe4f0;
+      border-radius: 12px;
+      box-shadow: 0 14px 34px rgba(11, 36, 76, 0.18);
+      padding: 12px 14px;
+      z-index: 90;
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .cart-wrap:hover .cart-preview,
+    .cart-wrap:focus-within .cart-preview {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .cart-preview-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding-bottom: 8px;
+      border-bottom: 1px solid #eef2f6;
+      margin-bottom: 8px;
+    }
+    .cart-preview-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      padding: 5px 0;
+      font-size: 12.5px;
+      color: var(--navy-primary);
+    }
+    .cart-preview-foot {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy-primary);
+    }
   </style>
   <script src="config/env.js" onerror="void 0"></script>
 </head>
@@ -1772,6 +1833,7 @@
       </div>
 
       <div class="nav-right">
+        <div class="cart-wrap">
         <button type="button" class="btn-cart" id="cartBtn" aria-label="Open Borrowed Cart">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="9" cy="21" r="1"></circle>
@@ -1781,6 +1843,18 @@
           <span>Borrowed</span>
           <span class="cart-badge" id="cartBadge">2</span>
         </button>
+          <div class="cart-preview" id="cartPreview" role="region" aria-label="Borrowed books quick preview">
+            <div class="cart-preview-head">
+              <span>Borrowed Items</span>
+              <span id="cartPreviewStatus" style="color:#166534;">Cleared ✓</span>
+            </div>
+            <div id="cartPreviewList"></div>
+            <div class="cart-preview-foot">
+              <span>Click Borrowed to open</span>
+              <span id="cartPreviewTotal">₱0.00</span>
+            </div>
+          </div>
+        </div>
 
         <div class="student-menu-wrap">
           <button type="button" class="student-trigger" id="studentMenuBtn" aria-expanded="false" aria-haspopup="true">
@@ -2683,6 +2757,22 @@
         if (clearanceBanner && clearanceStatusText) {
           clearanceBanner.className = 'clearance-banner ' + (totalOwed > 0 ? 'clearance-blocked' : 'clearance-ok');
           clearanceStatusText.textContent = totalOwed > 0 ? `Pay ${formattedTotal} at Desk` : 'Cleared ✓';
+        }
+        const previewList = document.getElementById('cartPreviewList');
+        const previewTotal = document.getElementById('cartPreviewTotal');
+        const previewStatus = document.getElementById('cartPreviewStatus');
+        if (previewTotal) previewTotal.textContent = formattedTotal;
+        if (previewStatus) {
+          previewStatus.textContent = totalOwed > 0 ? `Pay ${formattedTotal}` : 'Cleared ✓';
+          previewStatus.style.color = totalOwed > 0 ? 'var(--crimson)' : '#166534';
+        }
+        if (previewList) {
+          previewList.innerHTML = borrowedCart.slice(0, 4).map((item) => `
+            <div class="cart-preview-item">
+              <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${item.bookTitle}</span>
+              <span style="font-size:11.5px;color:var(--text-muted);flex-shrink:0;">${item.dueDate}</span>
+            </div>
+          `).join('');
         }
       }
 
