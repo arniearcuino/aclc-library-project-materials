@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <base href="/" />
+  <title>Wireless Scanner — ACLC Library</title>
+  <link rel="icon" type="image/png" href="./aclc-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/animations.css" />
+  <style>
+    .swipe-panel {
+      transform: translateX(100%);
+      transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+    .swipe-panel.is-open {
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+    .receipt-panel {
+      transform: translateY(-100%);
+      visibility: hidden;
+      transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 320ms;
+      pointer-events: none;
+    }
+    .receipt-panel.is-open {
+      transform: translateY(0);
+      visibility: visible;
+      transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0s;
+      pointer-events: auto;
+    }
+    .receipt-zigzag {
+      position: relative;
+    }
+    .receipt-zigzag::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -10px;
+      height: 10px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'%3E%3Cpolygon points='0,0 16,0 8,10' fill='%23ffffff'/%3E%3C/svg%3E");
+      background-repeat: repeat-x;
+      background-size: 16px 10px;
+    }
+  </style>
+</head>
+<body class="font-sans bg-[#F5F7F5] text-[#111827] antialiased min-h-screen flex flex-col overflow-x-hidden">
+  <header id="scannerHeader" class="bg-[#0A3B1E] text-white px-4 py-3.5 flex items-center justify-between gap-2 transition-colors duration-200">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <img src="./aclc-logo.png" alt="ACLC" width="32" height="32" class="w-8 h-8 rounded-full object-cover shrink-0" />
+      <div class="min-w-0">
+        <h1 class="text-[15px] font-bold leading-tight truncate">Smart Barcode Scanner</h1>
+        <p class="text-[11.5px] text-[#A7C4B2] truncate">Auto-detects New · Borrow · Return</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <span id="connStatus" class="inline-flex items-center justify-center text-center whitespace-nowrap text-[11.5px] font-medium px-2.5 py-1 rounded-full bg-white/15 text-[#E6F4E6]">Ready</span>
+      <button id="scannerLogoutBtn" type="button" class="hidden inline-flex items-center justify-center text-center whitespace-nowrap text-[11.5px] font-medium px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-[480px] mx-auto px-4 py-5 space-y-5 relative">
+    <!-- Full Admin Sign-In Gate -->
+    <section id="scannerAuthGate" class="hidden bg-white border border-[#E5ECE7] rounded-[12px] p-6 space-y-4">
+      <div>
+        <h2 class="text-[17px] font-semibold text-[#111827]">Admin Sign-In Required</h2>
+        <p class="text-[12.5px] text-[#6B7280] mt-1">Sign in with your librarian admin credentials to use the scanner.</p>
+      </div>
+      <form id="scannerAuthForm" class="space-y-3.5 text-[13px]">
+        <div>
+          <label for="scannerAuthEmail" class="block font-medium text-[#374151] mb-1">Admin Email</label>
+          <input id="scannerAuthEmail" type="email" autocomplete="email" required placeholder="librarian@aclc.edu.ph" class="w-full h-[44px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div>
+          <label for="scannerAuthPassword" class="block font-medium text-[#374151] mb-1">Password</label>
+          <input id="scannerAuthPassword" type="password" autocomplete="current-password" required class="w-full h-[44px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <p id="scannerAuthError" class="hidden text-[12px] text-[#B91C1C]"></p>
+        <button type="submit" class="tactile-btn w-full min-h-[44px] rounded-[8px] bg-[#0E4623] text-white text-[14px] font-semibold">
+          Sign In
+        </button>
+      </form>
+    </section>
+
+    <div id="scannerWorkspace" class="space-y-5">
+      <!-- Active Link-Copy Target Banner -->
+      <div id="linkCopyBanner" class="hidden bg-[#ECFDF5] border border-[#6EE7B7] rounded-[10px] px-4 py-3 flex items-center justify-between gap-3 text-[12.5px]">
+        <div class="min-w-0">
+          <div class="font-semibold text-[#065F46] truncate">Linking barcodes to: <span id="linkCopyBookTitle"></span></div>
+          <div id="linkCopyProgress" class="text-[#047857] tabular-nums">1/2 barcodes linked — scan next copy</div>
+        </div>
+        <button type="button" id="deselectLinkCopyBtn" class="min-h-[34px] px-3 rounded-[6px] border border-[#6EE7B7] bg-white text-[#065F46] font-semibold shrink-0 hover:bg-[#D1FAE5]">Done</button>
+      </div>
+
+      <!-- Live Auto-Scanning Camera -->
+      <section class="bg-white border border-[#E5ECE7] rounded-[12px] overflow-hidden">
+        <div class="relative bg-[#111827] aspect-[4/3] flex items-center justify-center overflow-hidden">
+          <video id="cameraVideo" class="w-full h-full object-cover hidden" playsinline muted autoplay></video>
+          <div id="cameraGuide" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div class="w-[78%] h-[42%] border-2 border-[#4ADE80]/80 rounded-[10px] shadow-[0_0_0_9999px_rgba(0,0,0,0.28)] flex items-end justify-center pb-1.5">
+              <span class="text-[11px] font-medium text-white/90 bg-black/50 px-2 py-0.5 rounded">Align barcode lines inside box</span>
+            </div>
+          </div>
+          <div id="cameraPlaceholder" class="text-center px-6 text-[#D1D5DB]">
+            <svg class="w-9 h-9 mx-auto mb-2 text-[#A7C4B2]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+              <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+              <line x1="7" y1="12" x2="17" y2="12" />
+            </svg>
+            <p id="cameraStatusText" class="text-[13px] font-medium">Starting auto-scanner camera...</p>
+          </div>
+        </div>
+        <div class="px-4 py-3 border-t border-[#EEF2EF] flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2">
+            <button id="toggleCameraBtn" type="button" class="tactile-secondary min-h-[44px] px-3.5 rounded-[8px] border border-[#DCE4DF] text-[13px] font-medium text-[#14532D] hover:bg-[#F5F7F5]">
+              Start Camera
+            </button>
+            <label for="snapBarcodeInput" class="tactile-secondary inline-flex items-center min-h-[44px] px-3.5 rounded-[8px] border border-[#DCE4DF] text-[13px] font-medium text-[#374151] hover:bg-[#F5F7F5] cursor-pointer">
+              Snap Barcode
+              <input id="snapBarcodeInput" type="file" accept="image/*" capture="environment" class="hidden" />
+            </label>
+          </div>
+          <span id="lastScanBadge" class="text-[12px] text-[#6B7280] tabular-nums truncate">Auto-scan ready</span>
+        </div>
+      </section>
+
+      <!-- Manual Barcode Entry -->
+      <form id="manualScanForm" class="flex gap-2">
+        <input id="manualCodeInput" type="text" required placeholder="Scan or type barcode / ISBN..." class="flex-1 h-[44px] bg-white border border-[#DCE4DF] rounded-[8px] px-3.5 text-[14px] tabular-nums focus:outline-none focus:border-[#14532D]" />
+        <button type="submit" class="tactile-btn min-h-[44px] px-5 rounded-[8px] bg-[#0E4623] text-white text-[13.5px] font-semibold shrink-0">
+          Scan
+        </button>
+      </form>
+
+      <!-- State 1: New Barcode Registration Card -->
+      <section id="newBookPanel" class="hidden bg-white border border-[#E5ECE7] rounded-[12px] p-5 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[11.5px] font-semibold uppercase tracking-wide text-[#14532D]">New Barcode</span>
+            <h2 class="text-[16px] font-semibold text-[#111827]">Register Book</h2>
+          </div>
+          <button type="button" id="cancelNewBookBtn" class="text-[12.5px] text-[#6B7280] hover:text-[#111827]">Cancel</button>
+        </div>
+        <form id="registerScannedBookForm" class="space-y-3 text-[13px]">
+          <div>
+            <label for="regExistingBookInput" class="block font-medium text-[#14532D] mb-1">Link to Existing Book (Optional — Adds Copy)</label>
+            <input id="regExistingBookInput" list="existingBooksDatalist" type="text" placeholder="Search existing title to add this barcode as a copy..." class="w-full h-[40px] border border-[#14532D]/35 rounded-[8px] px-3 bg-[#F0FDF4]/50 focus:bg-white focus:outline-none focus:border-[#14532D]" />
+            <datalist id="existingBooksDatalist"></datalist>
+            <input id="regExistingBookId" type="hidden" value="" />
+          </div>
+          <div>
+            <label for="regBookCode" class="block font-medium text-[#374151] mb-1">Barcode / ISBN</label>
+            <input id="regBookCode" type="text" required class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 tabular-nums bg-[#FAFBF9]" />
+          </div>
+          <div>
+            <label for="regBookTitle" class="block font-medium text-[#374151] mb-1">Book Name (Title)</label>
+            <input id="regBookTitle" type="text" required placeholder="Enter book title" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="regBookAuthor" class="block font-medium text-[#374151] mb-1">Author</label>
+              <input id="regBookAuthor" type="text" placeholder="Optional" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3" />
+            </div>
+            <div>
+              <label for="regBookCopies" class="block font-medium text-[#374151] mb-1">Copies</label>
+              <input id="regBookCopies" type="number" min="1" value="1" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 tabular-nums" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <img id="newBookCoverThumb" src="" alt="" class="hidden w-9 h-16 rounded-[4px] object-cover border border-[#E5ECE7] shrink-0" />
+              <label for="scannerCoverInput" class="tactile-secondary inline-flex items-center min-h-[40px] px-3.5 rounded-[8px] border border-[#DCE4DF] bg-[#FAFBF9] text-[12.5px] font-medium text-[#374151] cursor-pointer">
+                Retake Cover
+                <input id="scannerCoverInput" type="file" accept="image/*" capture="environment" class="hidden" />
+              </label>
+            </div>
+            <span id="scannerCoverStatus" class="text-[12px] text-[#6B7280] truncate">No cover photo</span>
+          </div>
+          <button type="submit" class="tactile-btn w-full min-h-[44px] rounded-[8px] bg-[#0E4623] text-white font-semibold">
+            Save Book &amp; Barcode
+          </button>
+        </form>
+      </section>
+
+      <!-- State 3 placeholder (rendered as top-sliding receipt overlay below) -->
+
+      <!-- State 4: Multi-Copy Mixed State (Available Copy + Active Loans) -->
+      <section id="mixedActionPanel" class="hidden bg-white border border-[#E5ECE7] rounded-[12px] p-5 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span id="mixedAvailTag" class="text-[11.5px] font-semibold uppercase tracking-wide text-[#14532D]">Multiple Copies</span>
+            <h2 id="mixedBookTitle" class="text-[16px] font-semibold text-[#111827] truncate">Book Title</h2>
+          </div>
+          <button type="button" id="cancelMixedBtn" class="text-[12.5px] text-[#6B7280] hover:text-[#111827] shrink-0">Cancel</button>
+        </div>
+        <div class="space-y-2 pt-1 border-t border-[#F1F5F2]">
+          <label for="mixedBorrowerSelect" class="block text-[12px] font-medium text-[#374151]">Return Copy — Select Borrower:</label>
+          <select id="mixedBorrowerSelect" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 text-[13px] bg-white focus:outline-none focus:border-[#14532D]"></select>
+          <button type="button" id="mixedReturnSelectedBtn" class="tactile-btn w-full min-h-[42px] rounded-[8px] bg-[#0E4623] text-white text-[13px] font-semibold">
+            Return Selected Borrower's Copy
+          </button>
+        </div>
+        <div class="pt-2 border-t border-[#F1F5F2]">
+          <button type="button" id="mixedBorrowBtn" class="tactile-secondary w-full min-h-[42px] rounded-[8px] border border-[#0284C7]/40 bg-[#F0F9FF] hover:bg-[#E0F2FE] text-[#0369A1] text-[13px] font-semibold">
+            Borrow Available Copy
+          </button>
+        </div>
+      </section>
+
+      <!-- Saved Barcodes List (with Edit & Delete) -->
+      <details id="savedBarcodesDetails" class="bg-white border border-[#E5ECE7] rounded-[12px] p-4 text-[13px]">
+        <summary class="cursor-pointer font-semibold text-[#111827] flex items-center justify-between select-none">
+          <span>Saved Barcodes (<span id="savedBarcodesCount" class="tabular-nums">0</span>)</span>
+          <span class="text-[12px] font-normal text-[#6B7280]">Tap to view / edit / delete</span>
+        </summary>
+        <div id="savedBarcodesList" class="mt-3 divide-y divide-[#F1F5F2]"></div>
+      </details>
+    </div>
+  </main>
+
+  <!-- ==================== SWIPE-FROM-RIGHT: 9:16 BOOK COVER CAPTURE ==================== -->
+  <section id="coverCapturePanel" class="swipe-panel fixed inset-0 z-40 bg-[#F5F7F5] flex flex-col overflow-y-auto" aria-hidden="true">
+    <header class="bg-[#0A3B1E] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <button id="closeCoverCaptureBtn" type="button" class="min-w-[40px] min-h-[40px] -ml-2 flex items-center justify-center rounded-[8px] hover:bg-white/15" aria-label="Back">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <div>
+          <h2 class="text-[15px] font-bold leading-tight">Capture Book Cover</h2>
+          <p id="coverCaptureCodeLabel" class="text-[12px] text-[#A7C4B2] tabular-nums truncate max-w-[240px]">New barcode</p>
+        </div>
+      </div>
+      <button id="skipCoverCaptureBtn" type="button" class="text-[12.5px] font-medium px-3 py-1.5 rounded-[8px] bg-white/15 hover:bg-white/25 text-white">Skip</button>
+    </header>
+
+    <div class="flex-1 w-full max-w-[460px] mx-auto px-4 py-5 flex flex-col items-center gap-4">
+      <div class="relative w-full max-w-[300px] aspect-[9/16] bg-[#111827] rounded-[12px] overflow-hidden border-2 border-[#14532D] shadow-lg flex items-center justify-center">
+        <video id="coverPreviewVideo" class="w-full h-full object-cover hidden" playsinline muted autoplay></video>
+        <img id="coverCroppedPreview" src="" alt="Cropped cover preview" class="w-full h-full object-cover hidden" />
+        <div id="coverCameraGuide" class="pointer-events-none absolute inset-3 border-2 border-dashed border-[#4ADE80]/85 rounded-[8px] flex items-end justify-center pb-2">
+          <span class="text-[11px] font-medium text-white bg-black/55 px-2.5 py-0.5 rounded">9:16 Book Cover Frame</span>
+        </div>
+      </div>
+
+      <div class="w-full max-w-[300px] space-y-2.5">
+        <button id="captureCoverBtn" type="button" class="tactile-btn w-full min-h-[46px] rounded-[8px] bg-[#0E4623] text-white text-[14px] font-semibold">
+          Capture &amp; Auto-Crop (9:16)
+        </button>
+        <label for="coverFallbackFileInput" class="tactile-secondary w-full min-h-[42px] rounded-[8px] border border-[#DCE4DF] bg-white text-[#374151] text-[13px] font-medium flex items-center justify-center cursor-pointer hover:bg-[#F9FBFA]">
+          Snap / Upload Photo Instead
+          <input id="coverFallbackFileInput" type="file" accept="image/*" capture="environment" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TOP-SLIDING RECEIPT: RETURN & CLEARANCE ==================== -->
+  <section id="returnClearancePanel" class="receipt-panel fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px] flex flex-col overflow-y-auto pb-10" aria-hidden="true">
+    <header class="bg-[#0A3B1E] text-white px-4 py-3 flex items-center justify-between shrink-0 shadow-sm">
+      <button id="backReturnBtn" type="button" class="inline-flex items-center gap-1.5 min-h-[40px] -ml-1.5 px-2.5 rounded-[8px] hover:bg-white/15 text-[13px] font-semibold" aria-label="Back to Scanner">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+        Back
+      </button>
+      <span class="text-[12px] font-semibold tracking-wide uppercase text-[#DCFCE7]">Return Receipt</span>
+      <button type="button" id="cancelReturnBtn" class="min-h-[36px] px-2.5 rounded-[8px] text-[12.5px] text-white/80 hover:text-white hover:bg-white/10">Cancel</button>
+    </header>
+
+    <div class="w-full max-w-[420px] mx-auto px-4 mt-5">
+      <div class="bg-white rounded-t-[12px] px-5 pt-5 pb-6 shadow-xl receipt-zigzag space-y-3.5">
+        <div class="text-center pb-3 border-b border-dashed border-[#DCE4DF]">
+          <div class="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]">ACLC College Ormoc City Library</div>
+          <div class="mt-1">
+            <span id="returnStatusTag" class="inline-block text-[11.5px] font-bold uppercase tracking-wide text-[#0369A1]">Currently Borrowed</span>
+          </div>
+          <h2 id="returnBookTitle" class="mt-1 text-[17px] font-bold text-[#111827] leading-snug">Book Title</h2>
+        </div>
+
+        <div id="returnLoanMeta" class="text-[13px] divide-y divide-dashed divide-[#E5ECE7]"></div>
+        <div id="returnLogsBox" class="hidden border border-[#FDE8E8] bg-[#FEF5F5] rounded-[8px] p-3 text-[12.5px] space-y-1"></div>
+
+        <!-- Overdue Payment Controls (Only shown when overdue) -->
+        <div id="returnOverduePayBox" class="hidden space-y-3 pt-2 border-t border-dashed border-[#E5ECE7]">
+          <div class="text-[12.5px] font-medium text-[#111827]">To pay fine now, scan or enter Student ID &amp; cash received:</div>
+          <input id="returnPayerIdInput" type="text" placeholder="Scan / paste Student ID (e.g. 2025-0142)" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 text-[13px]" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="returnMoneyInput" class="block text-[12px] font-medium text-[#374151] mb-1">Money Received (₱)</label>
+              <input id="returnMoneyInput" type="number" min="0" step="1" placeholder="e.g. 50" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 text-[13px] tabular-nums" />
+            </div>
+            <div class="flex flex-col justify-end pb-1 text-[12.5px] tabular-nums">
+              <span class="text-[#6B7280]">Change: <strong id="returnChangePreview" class="text-[#111827]">₱0.00</strong></span>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="returnLogUnpaidBtn" class="tactile-secondary min-h-[44px] px-3 rounded-[8px] border border-[#DCE4DF] text-[#B91C1C] text-[12.5px] font-semibold hover:bg-[#FEF5F5]">
+              Log Unpaid (No ID)
+            </button>
+            <button type="button" id="returnPayAndClearBtn" class="tactile-btn min-h-[44px] px-3 rounded-[8px] bg-[#0E4623] text-white text-[12.5px] font-semibold">
+              Pay Fine &amp; Return
+            </button>
+          </div>
+        </div>
+
+        <button type="button" id="confirmCleanReturnBtn" class="tactile-btn w-full min-h-[44px] rounded-[8px] bg-[#0E4623] text-white text-[14px] font-semibold">
+          Confirm Return (Cleared)
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SKY BLUE SWIPE-FROM-RIGHT: SCAN STUDENT ID ==================== -->
+  <section id="skyIdPanel" class="swipe-panel fixed inset-0 z-40 bg-[#F0F9FF] flex flex-col overflow-y-auto" aria-hidden="true">
+    <header class="bg-[#0284C7] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <button id="closeSkyIdPanelBtn" type="button" class="min-w-[40px] min-h-[40px] -ml-2 flex items-center justify-center rounded-[8px] hover:bg-white/15" aria-label="Back">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+        <div>
+          <h2 class="text-[15px] font-bold leading-tight">Scan Student / Member ID</h2>
+          <p id="skyBookSubtitle" class="text-[12px] text-[#E0F2FE] truncate max-w-[260px]">Borrowing book...</p>
+        </div>
+      </div>
+      <span class="text-[12px] font-medium px-2.5 py-1 rounded-full bg-white/20 text-white">Borrow Step 2</span>
+    </header>
+
+    <div class="flex-1 w-full max-w-[480px] mx-auto px-4 py-5 space-y-4">
+      <div class="bg-white border border-[#BAE6FD] rounded-[12px] p-4 space-y-3">
+        <form id="skyBorrowForm" class="space-y-3 text-[13px]">
+          <label for="skyIdInput" class="block text-[13px] font-medium text-[#0369A1]">Enter Student Number or Name:</label>
+          <input id="skyIdInput" list="scannerMemberSuggestions" type="text" required placeholder="e.g. 2025-0142 or Dela Cruz, Juan P." class="w-full h-[44px] border border-[#BAE6FD] rounded-[8px] px-3 focus:outline-none focus:border-[#0284C7]" />
+          <datalist id="scannerMemberSuggestions"></datalist>
+          <div id="skyParsedPreview" class="hidden text-[12.5px] bg-[#F0F9FF] border border-[#BAE6FD] rounded-[8px] px-3 py-2 text-[#0C4A6E] space-y-0.5"></div>
+          <div id="skyBlockedBox" class="hidden bg-[#FEF2F2] border border-[#FECACA] rounded-[8px] p-3.5 space-y-2.5 text-[12.5px]">
+            <div class="font-semibold text-[#B91C1C]">Blocked — Unpaid Fines / Overdue Books</div>
+            <div id="skyBlockedLogs" class="space-y-1 text-[#7F1D1D]"></div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <div>
+                <label for="skyPayMoneyInput" class="block text-[12px] font-medium text-[#374151] mb-1">Money Received (₱)</label>
+                <input id="skyPayMoneyInput" type="number" min="0" step="1" class="w-full h-[40px] border border-[#FCA5A5] rounded-[8px] px-3 bg-white tabular-nums" />
+              </div>
+              <div class="flex flex-col justify-end pb-1 tabular-nums text-[#111827]">
+                <span>Change: <strong id="skyPayChange">₱0.00</strong></span>
+              </div>
+            </div>
+            <button type="button" id="skyPayAndBorrowBtn" class="w-full min-h-[44px] rounded-[8px] bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold">
+              Pay Fine &amp; Borrow Book
+            </button>
+          </div>
+          <button type="submit" id="skyConfirmBorrowBtn" class="w-full min-h-[46px] rounded-[8px] bg-[#0284C7] hover:bg-[#0369A1] text-white text-[14px] font-semibold transition-colors">
+            Confirm Borrow
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Edit Saved Barcode Modal -->
+  <div id="editBarcodeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="editBarcodeTitle">
+    <div class="bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[400px] p-5">
+      <div class="flex items-center justify-between pb-3 border-b border-[#EEF2EF]">
+        <h3 id="editBarcodeTitle" class="text-[15px] font-semibold text-[#111827]">Edit Saved Barcode</h3>
+        <button type="button" id="closeEditBarcodeBtn" class="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F5F7F5]" aria-label="Close">&times;</button>
+      </div>
+      <form id="editBarcodeForm" class="mt-4 space-y-3 text-[13px]">
+        <input type="hidden" id="editBookId" />
+        <div>
+          <label for="editBookTitle" class="block font-medium text-[#374151] mb-1">Book Title</label>
+          <input id="editBookTitle" type="text" required class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div>
+          <label for="editBookAuthor" class="block font-medium text-[#374151] mb-1">Author</label>
+          <input id="editBookAuthor" type="text" placeholder="e.g. Robert C. Martin" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="editBookIsbn" class="block font-medium text-[#374151] mb-1">ISBN / Barcode</label>
+            <input id="editBookIsbn" type="text" required class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 tabular-nums focus:outline-none focus:border-[#14532D]" />
+          </div>
+          <div>
+            <label for="editBookCopies" class="block font-medium text-[#374151] mb-1">Copies</label>
+            <input id="editBookCopies" type="number" min="1" required class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 tabular-nums focus:outline-none focus:border-[#14532D]" />
+          </div>
+        </div>
+        <div>
+          <label for="editBookCategory" class="block font-medium text-[#374151] mb-1">Category</label>
+          <input id="editBookCategory" type="text" placeholder="General" class="w-full h-[40px] border border-[#DCE4DF] rounded-[8px] px-3 focus:outline-none focus:border-[#14532D]" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="cancelEditBarcodeBtn" class="min-h-[40px] px-4 rounded-[8px] border border-[#DCE4DF] text-[#374151] font-medium hover:bg-[#F5F7F5]">Cancel</button>
+          <button type="submit" class="min-h-[40px] px-4 rounded-[8px] bg-[#0E4623] text-white font-semibold hover:bg-[#14532D]">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Saved Barcode Confirmation Modal -->
+  <div id="deleteConfirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle">
+    <div class="bg-white rounded-[12px] border border-[#E5ECE7] shadow-xl w-full max-w-[360px] p-5 space-y-3">
+      <h3 id="deleteConfirmTitle" class="text-[15px] font-semibold text-[#111827]">Delete Saved Barcode?</h3>
+      <p class="text-[13px] text-[#4B5563]">
+        Are you sure you want to delete <strong id="deleteTargetName" class="text-[#111827]"></strong> (<span id="deleteTargetIsbn" class="tabular-nums"></span>)? This removes it from the scanner database and library catalog.
+      </p>
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" id="cancelDeleteBarcodeBtn" class="min-h-[40px] px-4 rounded-[8px] border border-[#DCE4DF] text-[#374151] font-medium hover:bg-[#F5F7F5]">Cancel</button>
+        <button type="button" id="confirmDeleteBarcodeBtn" class="min-h-[40px] px-4 rounded-[8px] bg-[#B91C1C] text-white font-semibold hover:bg-[#991B1B]">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Big Logo Loading Splash (Post-Login Transition) -->
+  <div id="scannerLoadingSplash" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#F5F7F5] p-6" aria-hidden="true">
+    <div class="aclc-logo-stack w-[168px] h-[168px] rounded-full drop-shadow-md">
+      <img src="./aclc-logo-no-rim.png" alt="ACLC College Ormoc City Emblem" width="168" height="168" class="w-[168px] h-[168px] rounded-full object-cover" />
+      <img id="scannerAuthRimLayer" src="./aclc-logo.png" alt="ACLC College Ormoc City Seal" width="168" height="168" class="aclc-rim-layer rounded-full object-cover" />
+    </div>
+    <p class="mt-5 font-display text-[15px] font-semibold text-[#0A3B1E] tracking-wide">Loading Scanner…</p>
+  </div>
+
+  <div id="toast" class="toast-el fixed bottom-5 right-5 z-50 bg-[#0A3B1E] text-white text-[13px] font-medium px-4 py-2.5 rounded-[8px] shadow-lg" role="status" aria-live="polite"></div>
+
+  <script defer src="/env.js"></script>
+  <script defer src="./config/env.local.js"></script>
+  <script defer src="./config/env.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const AUTH_TOKEN_KEY = 'aclc_library_auth_token';
+      let stream = null;
+      let scanLoopId = null;
+      let zxingReader = null;
+      let lastScannedCode = '';
+      let lastScannedAt = 0;
+      let pendingCoverUrl = '';
+      let activeBorrowCode = '';
+      let activeReturnCode = '';
+      let activeReturnFine = 0;
+      let activeSkyTotalDue = 0;
+      let mode = 'book'; // 'book' or 'id'
+
+      const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('aclc_library_scanner') : null;
+
+      function getToken() {
+        try {
+          return sessionStorage.getItem(AUTH_TOKEN_KEY) || localStorage.getItem(AUTH_TOKEN_KEY) || '';
+        } catch (_) {
+          return '';
+        }
+      }
+      function setToken(t) {
+        try {
+          if (t) {
+            sessionStorage.setItem(AUTH_TOKEN_KEY, t);
+            localStorage.setItem(AUTH_TOKEN_KEY, t);
+          } else {
+            sessionStorage.removeItem(AUTH_TOKEN_KEY);
+            localStorage.removeItem(AUTH_TOKEN_KEY);
+          }
+        } catch (_) {}
+      }
+      function authHeaders() {
+        const h = { 'Content-Type': 'application/json' };
+        const t = getToken();
+        if (t) h.Authorization = `Bearer ${t}`;
+        return h;
+      }
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('is-visible');
+        setTimeout(() => el.classList.remove('is-visible'), 2500);
+      }
+      function esc(s) {
+        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function cropSourceTo9x16(sourceEl, targetW = 270, targetH = 480, quality = 0.82) {
+        const srcW = sourceEl.videoWidth || sourceEl.naturalWidth || sourceEl.width || 0;
+        const srcH = sourceEl.videoHeight || sourceEl.naturalHeight || sourceEl.height || 0;
+        if (!srcW || !srcH) return '';
+        const targetRatio = 9 / 16;
+        const srcRatio = srcW / srcH;
+        let sx = 0, sy = 0, sw = srcW, sh = srcH;
+        if (srcRatio > targetRatio) {
+          sw = Math.round(srcH * targetRatio);
+          sx = Math.round((srcW - sw) / 2);
+        } else {
+          sh = Math.round(srcW / targetRatio);
+          sy = Math.round((srcH - sh) / 2);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return '';
+        ctx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, targetW, targetH);
+        return canvas.toDataURL('image/jpeg', quality);
+      }
+
+      function compressImageFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Read failed'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Invalid image'));
+            img.onload = () => resolve(cropSourceTo9x16(img) || String(reader.result || ''));
+            img.src = String(reader.result || '');
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function openCoverCapturePanel(code) {
+        document.getElementById('coverCaptureCodeLabel').textContent = `Barcode: ${code}`;
+        const coverVideo = document.getElementById('coverPreviewVideo');
+        const croppedImg = document.getElementById('coverCroppedPreview');
+        croppedImg.classList.add('hidden');
+        if (stream) {
+          coverVideo.srcObject = stream;
+          coverVideo.play().catch(() => {});
+          coverVideo.classList.remove('hidden');
+        } else {
+          coverVideo.classList.add('hidden');
+        }
+        const panel = document.getElementById('coverCapturePanel');
+        panel.classList.add('is-open');
+        panel.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeCoverCapturePanel(proceedToForm = false) {
+        const coverVideo = document.getElementById('coverPreviewVideo');
+        coverVideo.srcObject = null;
+        coverVideo.classList.add('hidden');
+        const panel = document.getElementById('coverCapturePanel');
+        panel.classList.remove('is-open');
+        panel.setAttribute('aria-hidden', 'true');
+        if (proceedToForm) {
+          const thumb = document.getElementById('newBookCoverThumb');
+          if (pendingCoverUrl && thumb) {
+            thumb.src = pendingCoverUrl;
+            thumb.classList.remove('hidden');
+            document.getElementById('scannerCoverStatus').textContent = '9:16 cover attached';
+          } else if (thumb) {
+            thumb.classList.add('hidden');
+            document.getElementById('scannerCoverStatus').textContent = 'No cover photo';
+          }
+          document.getElementById('newBookPanel').classList.remove('hidden');
+          document.getElementById('regBookTitle').focus();
+        }
+      }
+
+      function closeReturnPanel({ fromPopState = false } = {}) {
+        const panel = document.getElementById('returnClearancePanel');
+        if (panel) {
+          panel.classList.remove('is-open');
+          panel.setAttribute('aria-hidden', 'true');
+        }
+        if (!fromPopState && window.location.pathname.startsWith('/scan/return')) {
+          try {
+            history.back();
+          } catch (_) {
+            history.replaceState(null, '', '/scan');
+          }
+        }
+      }
+
+      function hideActionPanels() {
+        document.getElementById('newBookPanel').classList.add('hidden');
+        closeReturnPanel();
+        const mixedEl = document.getElementById('mixedActionPanel');
+        if (mixedEl) mixedEl.classList.add('hidden');
+      }
+
+      function openSkyIdPanel(book) {
+        mode = 'id';
+        activeBorrowCode = book.isbn || '';
+        document.getElementById('scannerHeader').classList.remove('bg-[#0A3B1E]');
+        document.getElementById('scannerHeader').classList.add('bg-[#0284C7]');
+        document.body.classList.remove('bg-[#F5F7F5]');
+        document.body.classList.add('bg-[#E0F2FE]');
+        document.getElementById('skyBookSubtitle').textContent = `${book.title} (${book.isbn})`;
+        document.getElementById('skyIdInput').value = '';
+        document.getElementById('skyParsedPreview').classList.add('hidden');
+        document.getElementById('skyBlockedBox').classList.add('hidden');
+        const panel = document.getElementById('skyIdPanel');
+        panel.classList.add('is-open');
+        panel.setAttribute('aria-hidden', 'false');
+        loadMemberSuggestions();
+        setTimeout(() => document.getElementById('skyIdInput').focus(), 200);
+      }
+
+      function closeSkyIdPanel() {
+        mode = 'book';
+        activeBorrowCode = '';
+        document.getElementById('scannerHeader').classList.remove('bg-[#0284C7]');
+        document.getElementById('scannerHeader').classList.add('bg-[#0A3B1E]');
+        document.body.classList.remove('bg-[#E0F2FE]');
+        document.body.classList.add('bg-[#F5F7F5]');
+        const panel = document.getElementById('skyIdPanel');
+        panel.classList.remove('is-open');
+        panel.setAttribute('aria-hidden', 'true');
+      }
+
+      function getSupabaseConfig() {
+        const env = rootEnv();
+        const url = String(env.SUPABASE_URL || '').trim().replace(/\/$/, '');
+        const key = String(env.SUPABASE_ANON_KEY || '').trim();
+        const token = getToken();
+        if (!url || !key || !token) return null;
+        return { url, key, token };
+      }
+
+      function rootEnv() {
+        return (window && (window.__ENV__ || window.ACLC_ENV)) || {};
+      }
+
+      async function syncBookToSupabase(action, book) {
+        const sb = getSupabaseConfig();
+        if (!sb || !book) return;
+        try {
+          if (action === 'delete') {
+            if (!book.isbn) return;
+            await fetch(`${sb.url}/rest/v1/books?isbn=eq.${encodeURIComponent(book.isbn)}`, {
+              method: 'DELETE',
+              headers: {
+                apikey: sb.key,
+                Authorization: `Bearer ${sb.token}`,
+              },
+            });
+            return;
+          }
+          const payload = [{
+            external_id: book.external_id || `scan-book-${book.id}`,
+            title: book.title,
+            author: book.author || '',
+            isbn: book.isbn,
+            category: book.category || 'General',
+            copies: Number(book.copies) || 1,
+            available: Number(book.available ?? book.copies) || 1,
+            cover_index: Number(book.cover_index) || 1,
+            cover_url: book.cover_url || '',
+            updated_at: new Date().toISOString(),
+          }];
+          await fetch(`${sb.url}/rest/v1/books?on_conflict=external_id`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: sb.key,
+              Authorization: `Bearer ${sb.token}`,
+              Prefer: 'resolution=merge-duplicates,return=minimal',
+            },
+            body: JSON.stringify(payload),
+          });
+        } catch (_) {}
+      }
+
+      let pendingDeleteId = null;
+      let activeLinkBook = null;
+
+      function updateLinkCopyBanner() {
+        const banner = document.getElementById('linkCopyBanner');
+        if (!banner) return;
+        if (!activeLinkBook) {
+          banner.classList.add('hidden');
+          return;
+        }
+        const linked = Number(activeLinkBook.linked_barcodes || 1);
+        const total = Number(activeLinkBook.copies || 1);
+        document.getElementById('linkCopyBookTitle').textContent = activeLinkBook.title || '';
+        document.getElementById('linkCopyProgress').textContent =
+          `${linked}/${total} barcode${total === 1 ? '' : 's'} linked — scan next copy`;
+        banner.classList.remove('hidden');
+      }
+
+      document.getElementById('deselectLinkCopyBtn')?.addEventListener('click', () => {
+        activeLinkBook = null;
+        updateLinkCopyBanner();
+        loadSavedBarcodes();
+      });
+
+      function openEditBarcodeModal(book) {
+        document.getElementById('editBookId').value = book.id;
+        document.getElementById('editBookTitle').value = book.title || '';
+        document.getElementById('editBookAuthor').value = book.author || '';
+        document.getElementById('editBookIsbn').value = book.isbn || '';
+        document.getElementById('editBookCopies').value = String(book.copies || 1);
+        document.getElementById('editBookCategory').value = book.category || 'General';
+        document.getElementById('editBarcodeModal').classList.remove('hidden');
+      }
+
+      function closeEditBarcodeModal() {
+        document.getElementById('editBarcodeModal').classList.add('hidden');
+      }
+
+      function openDeleteConfirmModal(book) {
+        pendingDeleteId = book.id;
+        document.getElementById('deleteTargetName').textContent = book.title || 'Untitled Book';
+        document.getElementById('deleteTargetIsbn').textContent = book.isbn || '';
+        document.getElementById('deleteConfirmModal').classList.remove('hidden');
+      }
+
+      function closeDeleteConfirmModal() {
+        pendingDeleteId = null;
+        document.getElementById('deleteConfirmModal').classList.add('hidden');
+      }
+
+      document.getElementById('closeEditBarcodeBtn').addEventListener('click', closeEditBarcodeModal);
+      document.getElementById('cancelEditBarcodeBtn').addEventListener('click', closeEditBarcodeModal);
+      document.getElementById('cancelDeleteBarcodeBtn').addEventListener('click', closeDeleteConfirmModal);
+
+      document.getElementById('editBarcodeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          id: document.getElementById('editBookId').value,
+          title: document.getElementById('editBookTitle').value.trim(),
+          author: document.getElementById('editBookAuthor').value.trim(),
+          isbn: document.getElementById('editBookIsbn').value.trim(),
+          copies: parseInt(document.getElementById('editBookCopies').value, 10) || 1,
+          category: document.getElementById('editBookCategory').value.trim() || 'General',
+        };
+        const res = await fetch('/api/scan/update-book', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          const resData = await res.json().catch(() => ({}));
+          if (resData.book) syncBookToSupabase('upsert', resData.book);
+          closeEditBarcodeModal();
+          showToast('Saved barcode updated');
+          loadSavedBarcodes();
+        } else {
+          const err = await res.json().catch(() => ({}));
+          showToast(err.error || 'Failed to update barcode');
+        }
+      });
+
+      document.getElementById('confirmDeleteBarcodeBtn').addEventListener('click', async () => {
+        if (!pendingDeleteId) return;
+        const delRes = await fetch('/api/scan/delete-book', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ id: pendingDeleteId }),
+        });
+        closeDeleteConfirmModal();
+        if (delRes.ok) {
+          const delData = await delRes.json().catch(() => ({}));
+          if (delData.book) syncBookToSupabase('delete', delData.book);
+          showToast('Barcode deleted');
+          loadSavedBarcodes();
+        } else {
+          showToast('Failed to delete barcode');
+        }
+      });
+
+      async function loadMemberSuggestions() {
+        try {
+          const res = await fetch('/api/state/sync', { headers: authHeaders() });
+          if (!res.ok) return;
+          const data = await res.json();
+          const members = Array.isArray(data.members) ? data.members : [];
+          const dl = document.getElementById('scannerMemberSuggestions');
+          if (!dl) return;
+          const opts = [];
+          members.forEach((m) => {
+            const name = String(m.name || '').trim();
+            const sid = String(m.student_id || '').trim();
+            const dept = String(m.dept || '').trim();
+            if (name) {
+              const meta = [sid, dept].filter(Boolean).join(' · ');
+              opts.push(`<option value="${esc(name)}">${esc(meta)}</option>`);
+            }
+            if (sid) {
+              const meta = [name, dept].filter(Boolean).join(' · ');
+              opts.push(`<option value="${esc(sid)}">${esc(meta)}</option>`);
+            }
+          });
+          dl.innerHTML = opts.join('');
+        } catch (_) {}
+      }
+
+      async function loadSavedBarcodes() {
+        try {
+          const res = await fetch('/api/books', { headers: authHeaders() });
+          if (!res.ok) return;
+          const data = await res.json();
+          const books = data.books || [];
+          window.__scannerSavedBooks = books;
+          const dl = document.getElementById('existingBooksDatalist');
+          if (dl) {
+            dl.innerHTML = books.map((b) => `<option value="${esc(b.title)}"></option>`).join('');
+          }
+          document.getElementById('savedBarcodesCount').textContent = String(books.length);
+          const listEl = document.getElementById('savedBarcodesList');
+          if (books.length === 0) {
+            listEl.innerHTML = '<div class="py-4 text-center text-[#6B7280]">No barcodes saved yet. Scan a book to register it.</div>';
+            return;
+          }
+          listEl.innerHTML = books.map((b) => {
+            const linked = Number(b.linked_barcodes || 1);
+            const total = Number(b.copies || 1);
+            const isSelected = activeLinkBook && String(activeLinkBook.id) === String(b.id);
+            const canLinkMore = linked < total;
+            return `
+            <div class="py-2.5 flex items-center justify-between gap-3 ${isSelected ? 'bg-[#ECFDF5] -mx-2 px-2 rounded-[8px]' : ''}">
+              <button type="button" data-select-link-book="${b.id}" class="flex items-center gap-2.5 min-w-0 text-left flex-1">
+                ${b.cover_url ? `<img src="${esc(b.cover_url)}" alt="" class="w-6 h-8 rounded-[3px] object-cover shrink-0 border border-[#E5ECE7]" />` : `<div class="w-6 h-8 rounded-[3px] bg-[#E6F4EA] text-[#14532D] text-[10px] font-bold flex items-center justify-center shrink-0">BK</div>`}
+                <div class="min-w-0">
+                  <div class="font-medium text-[#111827] truncate">${esc(b.title)}</div>
+                  <div class="text-[12px] text-[#6B7280] truncate tabular-nums">${b.author ? `${esc(b.author)} · ` : ''}${esc(b.isbn)} · ${b.available}/${total} avail${canLinkMore ? ` · <span class="text-[#047857] font-medium">${linked}/${total} barcodes</span>` : ''}</div>
+                </div>
+              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-edit-barcode="${b.id}" class="min-h-[34px] px-2.5 rounded-[6px] border border-[#E5ECE7] text-[12px] font-medium text-[#14532D] hover:bg-[#F5F7F5]">Edit</button>
+                <button type="button" data-del-barcode="${b.id}" class="min-h-[34px] px-2.5 rounded-[6px] border border-[#E5ECE7] text-[12px] font-medium text-[#B91C1C] hover:bg-[#FEF5F5]">Delete</button>
+              </div>
+            </div>
+          `;
+          }).join('');
+
+          const bookById = new Map(books.map((b) => [String(b.id), b]));
+          listEl.querySelectorAll('[data-select-link-book]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const book = bookById.get(String(btn.getAttribute('data-select-link-book')));
+              if (!book) return;
+              if (activeLinkBook && String(activeLinkBook.id) === String(book.id)) {
+                activeLinkBook = null;
+              } else {
+                const linked = Number(book.linked_barcodes || 1);
+                const total = Number(book.copies || 1);
+                if (linked >= total) {
+                  showToast(`All ${total} copies of "${book.title}" already have barcodes linked`);
+                  return;
+                }
+                activeLinkBook = book;
+                showToast(`Selected "${book.title}" — scan next copy barcode (${linked}/${total})`);
+              }
+              updateLinkCopyBanner();
+              loadSavedBarcodes();
+            });
+          });
+          listEl.querySelectorAll('[data-edit-barcode]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const book = bookById.get(String(btn.getAttribute('data-edit-barcode')));
+              if (book) openEditBarcodeModal(book);
+            });
+          });
+          listEl.querySelectorAll('[data-del-barcode]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const book = bookById.get(String(btn.getAttribute('data-del-barcode')));
+              if (book) openDeleteConfirmModal(book);
+            });
+          });
+        } catch (_) {}
+      }
+
+      async function handleScannedCode(rawCode, fromCamera = false) {
+        const code = String(rawCode || '').trim();
+        if (!code) return;
+        if (fromCamera && mode !== 'id') {
+          const coverOpen = document.getElementById('coverCapturePanel')?.classList.contains('is-open');
+          const panelOpen = coverOpen || ['newBookPanel', 'returnClearancePanel', 'mixedActionPanel'].some((id) => {
+            const el = document.getElementById(id);
+            return el && !el.classList.contains('hidden');
+          });
+          if (panelOpen) return;
+        }
+        const now = Date.now();
+        if (fromCamera && code === lastScannedCode && now - lastScannedAt < 2200) return;
+        lastScannedCode = code;
+        lastScannedAt = now;
+
+        document.getElementById('lastScanBadge').textContent = `Scanned: ${code}`;
+
+        if (mode === 'id') {
+          const normScanned = code.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+          const normBook = String(activeBorrowCode || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+          if (normBook && normScanned === normBook) {
+            return;
+          }
+          document.getElementById('skyIdInput').value = code;
+          await previewAndCheckId(code);
+          return;
+        }
+
+        if (activeLinkBook) {
+          try {
+            const linkRes = await fetch('/api/scan/link-copy', {
+              method: 'POST',
+              headers: authHeaders(),
+              body: JSON.stringify({ bookId: activeLinkBook.id, barcode: code }),
+            });
+            const linkData = await linkRes.json();
+            if (!linkRes.ok || !linkData.ok) {
+              showToast(linkData.error || 'Could not link copy barcode');
+              return;
+            }
+            activeLinkBook = linkData.book;
+            if (linkData.remaining <= 0) {
+              const title = linkData.book.title;
+              const total = linkData.book.copies;
+              activeLinkBook = null;
+              updateLinkCopyBanner();
+              loadSavedBarcodes();
+              showToast(`All ${total} copy barcodes linked to "${title}"`);
+            } else {
+              updateLinkCopyBanner();
+              loadSavedBarcodes();
+              showToast(`Linked ${code} (${linkData.linked_count}/${linkData.book.copies}) — ${linkData.remaining} left`);
+            }
+          } catch (_) {
+            showToast('Failed to link copy barcode');
+          }
+          return;
+        }
+
+        try {
+          const res = await fetch(`/api/scan/lookup?code=${encodeURIComponent(code)}`, { headers: authHeaders() });
+          if (res.status === 401) {
+            document.getElementById('scannerAuthGate').classList.remove('hidden');
+            document.getElementById('scannerWorkspace').classList.add('hidden');
+            return;
+          }
+          let data = await res.json();
+          if (data.status === 'new') {
+            const sb = getSupabaseConfig();
+            if (sb) {
+              try {
+                const normCode = code.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+                const [bResp, lResp] = await Promise.all([
+                  fetch(`${sb.url}/rest/v1/books?select=*`, { headers: { apikey: sb.key, Authorization: `Bearer ${sb.token}` } }),
+                  fetch(`${sb.url}/rest/v1/loans?returned_at=is.null&select=*`, { headers: { apikey: sb.key, Authorization: `Bearer ${sb.token}` } }),
+                ]);
+                const sbBooks = bResp.ok ? await bResp.json() : [];
+                const sbLoans = lResp.ok ? await lResp.json() : [];
+                const matchedSbBook = Array.isArray(sbBooks)
+                  ? sbBooks.find((b) => String(b.isbn || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase() === normCode)
+                  : null;
+                if (matchedSbBook) {
+                  await fetch('/api/state/push', {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ action: 'upsertBook', data: matchedSbBook }),
+                  });
+                  const activeForBook = Array.isArray(sbLoans)
+                    ? sbLoans.filter((l) => String(l.book_title || '').trim().toLowerCase() === String(matchedSbBook.title || '').trim().toLowerCase())
+                    : [];
+                  for (const l of activeForBook) {
+                    await fetch('/api/state/push', {
+                      method: 'POST',
+                      headers: authHeaders(),
+                      body: JSON.stringify({
+                        action: 'issueBook',
+                        data: {
+                          title: l.book_title,
+                          borrower: l.borrower_name,
+                          borrowed: l.borrowed_date,
+                          due: l.due_date,
+                          receiptNo: l.receipt_no || '',
+                        },
+                      }),
+                    });
+                  }
+                  const retryRes = await fetch(`/api/scan/lookup?code=${encodeURIComponent(code)}`, { headers: authHeaders() });
+                  if (retryRes.ok) data = await retryRes.json();
+                }
+              } catch (_) {}
+            }
+          }
+          hideActionPanels();
+
+          if (data.status === 'new') {
+            document.getElementById('regBookCode').value = code;
+            document.getElementById('regBookTitle').value = '';
+            document.getElementById('regBookAuthor').value = '';
+            pendingCoverUrl = '';
+            const thumb = document.getElementById('newBookCoverThumb');
+            if (thumb) { thumb.src = ''; thumb.classList.add('hidden'); }
+            document.getElementById('scannerCoverStatus').textContent = 'No cover photo';
+            openCoverCapturePanel(code);
+            showToast('New barcode — capture 9:16 book cover');
+          } else if (data.status === 'available') {
+            openSkyIdPanel(data.book);
+          } else if (data.status === 'mixed') {
+            showMixedActionPanel(data);
+          } else if (data.status === 'borrowed') {
+            showReturnPanel(data);
+          } else if (data.status === 'unavailable') {
+            showToast(`"${data.book.title}" has 0 copies available`);
+          }
+        } catch (_) {
+          showToast(`Scanned "${code}"`);
+        }
+      }
+
+      let activeReturnLoanId = null;
+
+      function showMixedActionPanel(data) {
+        const book = data.book;
+        const activeLoans = data.active_loans || (data.loan ? [data.loan] : []);
+        document.getElementById('mixedBookTitle').textContent = book.title;
+        document.getElementById('mixedAvailTag').textContent = `${book.available}/${book.copies} available · ${activeLoans.length} borrowed`;
+        const borrowBtn = document.getElementById('mixedBorrowBtn');
+        borrowBtn.textContent = `Borrow Available Copy (${book.available} left)`;
+        borrowBtn.onclick = () => {
+          hideActionPanels();
+          openSkyIdPanel(book);
+        };
+        document.getElementById('cancelMixedBtn').onclick = hideActionPanels;
+
+        const selectEl = document.getElementById('mixedBorrowerSelect');
+        selectEl.innerHTML = activeLoans
+          .map((l, i) => {
+            const rec = l.receipt_no ? ` · ${l.receipt_no}` : '';
+            const ovd = l.is_overdue ? ` · Overdue ₱${Number(l.fine_amount || 0).toFixed(2)}` : '';
+            return `<option value="${i}">${esc(l.borrower_name)}${esc(rec)} · Due ${esc(l.due_date)}${esc(ovd)}</option>`;
+          })
+          .join('');
+
+        document.getElementById('mixedReturnSelectedBtn').onclick = () => {
+          const idx = Number(selectEl.value || 0);
+          const loan = activeLoans[idx];
+          if (!loan) return;
+          hideActionPanels();
+          showReturnPanel({ book, loan, logs: loan.logs || data.logs || [], active_loans: activeLoans });
+        };
+
+        document.getElementById('mixedActionPanel').classList.remove('hidden');
+      }
+
+      function showReturnPanel(data) {
+        const book = data.book;
+        const activeLoans = data.active_loans || (data.loan ? [data.loan] : []);
+        const loan = data.loan;
+        const logs = loan.logs || data.logs || [];
+        activeReturnCode = book.isbn || '';
+        activeReturnLoanId = loan.id || null;
+        activeReturnFine = Number(loan.fine_amount || 0);
+
+        document.getElementById('returnBookTitle').textContent = book.title;
+        const tag = document.getElementById('returnStatusTag');
+        tag.textContent = loan.is_overdue ? `OVERDUE (${loan.overdue_days}d)` : 'CURRENTLY BORROWED';
+        tag.className = loan.is_overdue
+          ? 'text-[11.5px] font-semibold uppercase tracking-wide text-[#B91C1C]'
+          : 'text-[11.5px] font-semibold uppercase tracking-wide text-[#0369A1]';
+
+        const borrowerHtml = activeLoans.length > 1
+          ? `<select id="returnLoanBorrowerSelect" class="border border-[#DCE4DF] rounded-[6px] px-2 py-1 text-[12.5px] font-medium text-[#111827] bg-white">
+              ${activeLoans.map((l) => `<option value="${l.id}" ${String(l.id) === String(loan.id) ? 'selected' : ''}>${esc(l.borrower_name)} (Due ${esc(l.due_date)})</option>`).join('')}
+            </select>`
+          : `<strong class="text-[#111827]">${esc(loan.borrower_name)}</strong>`;
+
+        document.getElementById('returnLoanMeta').innerHTML = `
+          <div class="py-2 flex items-center justify-between gap-2"><span class="text-[#6B7280]">Borrower</span>${borrowerHtml}</div>
+          <div class="py-2 flex justify-between"><span class="text-[#6B7280]">Due Date</span><span class="tabular-nums font-medium ${loan.is_overdue ? 'text-[#B91C1C]' : 'text-[#111827]'}">${esc(loan.due_date)}</span></div>
+          ${loan.is_overdue ? `<div class="py-2 flex justify-between"><span class="text-[#6B7280]">Fine Due</span><strong class="text-[#B91C1C] tabular-nums">₱${activeReturnFine.toFixed(2)}</strong></div>` : ''}
+        `;
+
+        const selectEl = document.getElementById('returnLoanBorrowerSelect');
+        if (selectEl) {
+          selectEl.addEventListener('change', (e) => {
+            const chosen = activeLoans.find((l) => String(l.id) === String(e.target.value));
+            if (chosen) showReturnPanel({ book, loan: chosen, logs: chosen.logs || [], active_loans: activeLoans });
+          });
+        }
+
+        const logsBox = document.getElementById('returnLogsBox');
+        if (logs.length > 0) {
+          logsBox.innerHTML = `<div class="font-semibold text-[#991B1B]">Fine &amp; Overdue Logs</div>` +
+            logs.slice(0, 3).map((l) => `<div>${esc(l.book_title)} · Due ${esc(l.due_date)} · ₱${Number(l.amount).toFixed(2)} (${l.paid ? 'Paid' : 'Unpaid'})</div>`).join('');
+          logsBox.classList.remove('hidden');
+        } else {
+          logsBox.classList.add('hidden');
+        }
+
+        const overduePayBox = document.getElementById('returnOverduePayBox');
+        const cleanBtn = document.getElementById('confirmCleanReturnBtn');
+        if (loan.is_overdue) {
+          overduePayBox.classList.remove('hidden');
+          cleanBtn.classList.add('hidden');
+          document.getElementById('returnPayerIdInput').value = '';
+          document.getElementById('returnMoneyInput').value = '';
+          document.getElementById('returnChangePreview').textContent = '₱0.00';
+        } else {
+          overduePayBox.classList.add('hidden');
+          cleanBtn.classList.remove('hidden');
+        }
+
+        const returnPanel = document.getElementById('returnClearancePanel');
+        returnPanel.classList.remove('hidden');
+        returnPanel.classList.add('is-open');
+        returnPanel.setAttribute('aria-hidden', 'false');
+        if (!window.location.pathname.startsWith('/scan/return')) {
+          const targetUrl = activeReturnCode
+            ? `/scan/return?code=${encodeURIComponent(activeReturnCode)}`
+            : '/scan/return';
+          try {
+            history.pushState({ panel: 'return', code: activeReturnCode }, '', targetUrl);
+          } catch (_) {}
+        }
+      }
+
+      async function previewAndCheckId(rawText) {
+        const previewEl = document.getElementById('skyParsedPreview');
+        const blockedEl = document.getElementById('skyBlockedBox');
+        try {
+          const res = await fetch(`/api/members/clearance?query=${encodeURIComponent(rawText)}`, { headers: authHeaders() });
+          const data = await res.json();
+          if (data.member && data.member.id) {
+            previewEl.textContent = `Member: ${data.member.name}${data.member.student_id ? ' · ' + data.member.student_id : ''} (${data.member.dept || 'BSIT'})`;
+            previewEl.classList.remove('hidden');
+          } else if (data.parsed && data.parsed.ok && (data.parsed.full_name || data.parsed.student_id)) {
+            const label = data.parsed.full_name || data.parsed.student_id;
+            const idPart = data.parsed.full_name && data.parsed.student_id ? ` · ${data.parsed.student_id}` : '';
+            const deptPart = data.parsed.department ? ` (${data.parsed.department})` : '';
+            previewEl.textContent = `${label}${idPart}${deptPart}`;
+            previewEl.classList.remove('hidden');
+          } else {
+            previewEl.classList.add('hidden');
+          }
+          const oweEl = document.getElementById('skyTheyOweVal');
+          const haveEl = document.getElementById('skyMoneyHaveVal');
+          if (oweEl) oweEl.textContent = `₱${Number(data.total_due || 0).toFixed(2)}`;
+          if (haveEl) haveEl.textContent = `₱${Number(data.total_collected || 0).toFixed(2)}`;
+          if (!data.cleared) {
+            activeSkyTotalDue = Number(data.total_due || 0);
+            const lines = [
+              ...(data.overdue_loans || []).map((l) => `Overdue: ${esc(l.book_title)} (Due ${esc(l.due_date)}) — ₱${Number(l.fine_amount).toFixed(2)}`),
+              ...(data.unpaid_fines || []).map((f) => `Unpaid Fine: ${esc(f.book_title)} (Due ${esc(f.due_date)}) — ₱${Number(f.amount).toFixed(2)}`),
+            ];
+            document.getElementById('skyBlockedLogs').innerHTML = lines.join('<br>') + `<div class="font-bold pt-1">Total Due: ₱${activeSkyTotalDue.toFixed(2)}</div>`;
+            blockedEl.classList.remove('hidden');
+          } else {
+            activeSkyTotalDue = 0;
+            blockedEl.classList.add('hidden');
+          }
+        } catch (_) {}
+      }
+
+      function createZxingReader() {
+        if (!window.ZXing || !window.ZXing.BrowserMultiFormatReader) return null;
+        try {
+          const hints = new Map();
+          if (window.ZXing.DecodeHintType) {
+            hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+            if (window.ZXing.BarcodeFormat) {
+              const F = window.ZXing.BarcodeFormat;
+              const fmts = [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.ITF, F.CODABAR, F.QR_CODE].filter(Boolean);
+              if (fmts.length) hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, fmts);
+            }
+          }
+          return new window.ZXing.BrowserMultiFormatReader(hints);
+        } catch (_) {
+          return new window.ZXing.BrowserMultiFormatReader();
+        }
+      }
+
+      async function createNativeDetector() {
+        if (!('BarcodeDetector' in window)) return null;
+        try {
+          const supported = typeof window.BarcodeDetector.getSupportedFormats === 'function'
+            ? await window.BarcodeDetector.getSupportedFormats()
+            : ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'];
+          const wanted = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar', 'qr_code'].filter((f) => supported.includes(f));
+          return wanted.length ? new window.BarcodeDetector({ formats: wanted }) : new window.BarcodeDetector();
+        } catch (_) {
+          try { return new window.BarcodeDetector(); } catch (__) { return null; }
+        }
+      }
+
+      async function startAutoCamera() {
+        const toggleBtn = document.getElementById('toggleCameraBtn');
+        const video = document.getElementById('cameraVideo');
+        const guide = document.getElementById('cameraGuide');
+        const placeholder = document.getElementById('cameraPlaceholder');
+        const statusText = document.getElementById('cameraStatusText');
+        if (stream || zxingReader) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          statusText.textContent = 'Camera requires HTTPS. Use Snap Barcode or manual entry.';
+          return;
+        }
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+          });
+          const track = stream.getVideoTracks && stream.getVideoTracks()[0];
+          if (track && typeof track.applyConstraints === 'function') {
+            track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+          }
+          video.srcObject = stream;
+          await video.play();
+          video.classList.remove('hidden');
+          if (guide) guide.classList.remove('hidden');
+          placeholder.classList.add('hidden');
+          toggleBtn.textContent = 'Stop Camera';
+          document.getElementById('connStatus').textContent = 'Auto-Scan';
+
+          const nativeDetector = await createNativeDetector();
+          zxingReader = createZxingReader();
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          let busy = false;
+
+          const scanFrame = async () => {
+            if (!stream) return;
+            if (!busy && video.readyState >= 2 && video.videoWidth > 0 && ctx) {
+              busy = true;
+              try {
+                if (nativeDetector) {
+                  try {
+                    const codes = await nativeDetector.detect(video);
+                    if (codes && codes.length > 0 && codes[0].rawValue) {
+                      handleScannedCode(codes[0].rawValue, true);
+                      busy = false;
+                      scanLoopId = setTimeout(scanFrame, 150);
+                      return;
+                    }
+                  } catch (_) {}
+                }
+                if (zxingReader) {
+                  canvas.width = video.videoWidth;
+                  canvas.height = video.videoHeight;
+                  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                  try {
+                    if (typeof zxingReader.decodeFromCanvas === 'function') {
+                      const res = zxingReader.decodeFromCanvas(canvas);
+                      if (res && res.getText && res.getText()) handleScannedCode(res.getText(), true);
+                    } else if (window.ZXing && window.ZXing.HTMLCanvasElementLuminanceSource) {
+                      const source = new window.ZXing.HTMLCanvasElementLuminanceSource(canvas);
+                      const bitmap = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(source));
+                      const res = zxingReader.decodeBitmap(bitmap);
+                      if (res && res.getText && res.getText()) handleScannedCode(res.getText(), true);
+                    }
+                  } catch (_) {}
+                }
+              } finally {
+                busy = false;
+              }
+            }
+            scanLoopId = setTimeout(scanFrame, 140);
+          };
+          scanLoopId = setTimeout(scanFrame, 200);
+        } catch (_) {
+          await stopCamera();
+          statusText.textContent = 'Tap Start Camera to allow camera access.';
+        }
+      }
+
+      async function stopCamera() {
+        if (scanLoopId) clearTimeout(scanLoopId);
+        scanLoopId = null;
+        if (zxingReader) { try { zxingReader.reset(); } catch (_) {} zxingReader = null; }
+        if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+        document.getElementById('cameraVideo').srcObject = null;
+        document.getElementById('cameraVideo').classList.add('hidden');
+        const guide = document.getElementById('cameraGuide');
+        if (guide) guide.classList.add('hidden');
+        document.getElementById('cameraPlaceholder').classList.remove('hidden');
+        document.getElementById('toggleCameraBtn').textContent = 'Start Camera';
+      }
+
+      async function checkAuthGate() {
+        const cfg = window.ACLCLibrary && window.ACLCLibrary.config;
+        const logoutBtn = document.getElementById('scannerLogoutBtn');
+        if (cfg && cfg.authRequired && !getToken()) {
+          document.getElementById('scannerAuthGate').classList.remove('hidden');
+          document.getElementById('scannerWorkspace').classList.add('hidden');
+          return false;
+        }
+        if (!/^https?:$/.test(window.location.protocol)) return true;
+        try {
+          const res = await fetch('/api/auth/me', { headers: authHeaders() });
+          if (res.status === 401) {
+            setToken('');
+            document.getElementById('scannerAuthGate').classList.remove('hidden');
+            document.getElementById('scannerWorkspace').classList.add('hidden');
+            if (logoutBtn) logoutBtn.classList.add('hidden');
+            return false;
+          }
+          if (res.ok && getToken() && logoutBtn) logoutBtn.classList.remove('hidden');
+          return true;
+        } catch (_) {
+          return true;
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', async () => {
+        const authed = await checkAuthGate();
+        if (authed) {
+          loadSavedBarcodes();
+          startAutoCamera();
+        }
+
+        document.getElementById('scannerAuthForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const email = document.getElementById('scannerAuthEmail').value.trim();
+          const password = document.getElementById('scannerAuthPassword').value;
+          const errEl = document.getElementById('scannerAuthError');
+          errEl.classList.add('hidden');
+          try {
+            const cfg = window.ACLCLibrary && window.ACLCLibrary.config;
+            const useSupabase = cfg && typeof cfg.hasSupabaseAuth === 'function' && cfg.hasSupabaseAuth();
+            const res = useSupabase
+              ? await fetch(`${cfg.supabaseUrl.replace(/\/$/, '')}/auth/v1/token?grant_type=password`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseAnonKey },
+                  body: JSON.stringify({ email, password }),
+                })
+              : await fetch('/api/auth/login', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ email, password }),
+                });
+            const data = await res.json().catch(() => ({}));
+            const token = useSupabase ? data.access_token : data.token;
+            if (!res.ok || (useSupabase ? !token : !data.ok)) {
+              errEl.textContent = data.error_description || data.msg || data.error || 'Invalid credentials';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            if (token) setToken(token);
+
+            document.getElementById('scannerAuthGate').classList.add('hidden');
+            const splash = document.getElementById('scannerLoadingSplash');
+            const rimLayer = document.getElementById('scannerAuthRimLayer');
+            if (splash) {
+              splash.classList.remove('hidden');
+              splash.setAttribute('aria-hidden', 'false');
+            }
+            if (rimLayer) {
+              rimLayer.classList.remove('is-revealing');
+              void rimLayer.offsetWidth;
+              rimLayer.classList.add('is-revealing');
+            }
+            const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            await new Promise((resolve) => setTimeout(resolve, reducedMotion ? 50 : 1050));
+
+            if (splash) {
+              splash.classList.add('hidden');
+              splash.setAttribute('aria-hidden', 'true');
+            }
+            if (rimLayer) rimLayer.classList.remove('is-revealing');
+            document.getElementById('scannerWorkspace').classList.remove('hidden');
+            document.getElementById('scannerLogoutBtn').classList.remove('hidden');
+            loadSavedBarcodes();
+            startAutoCamera();
+            showToast('Signed in');
+          } catch (_) {
+            errEl.textContent = 'Server unreachable';
+            errEl.classList.remove('hidden');
+          }
+        });
+
+        document.getElementById('scannerLogoutBtn').addEventListener('click', async () => {
+          stopCamera();
+          setToken('');
+          document.getElementById('scannerLogoutBtn').classList.add('hidden');
+          document.getElementById('scannerAuthGate').classList.remove('hidden');
+          document.getElementById('scannerWorkspace').classList.add('hidden');
+          showToast('Signed out');
+        });
+
+        document.getElementById('toggleCameraBtn').addEventListener('click', () => {
+          if (stream || zxingReader) stopCamera();
+          else startAutoCamera();
+        });
+
+        document.getElementById('manualScanForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('manualCodeInput');
+          handleScannedCode(input.value);
+          input.value = '';
+        });
+
+        document.getElementById('snapBarcodeInput').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const nativeDetector = await createNativeDetector();
+            if (nativeDetector) {
+              try {
+                const bitmap = await createImageBitmap(file);
+                const codes = await nativeDetector.detect(bitmap);
+                if (codes && codes.length > 0 && codes[0].rawValue) {
+                  handleScannedCode(codes[0].rawValue, false);
+                  e.target.value = '';
+                  return;
+                }
+              } catch (_) {}
+            }
+            const reader = createZxingReader();
+            if (reader) {
+              const url = URL.createObjectURL(file);
+              try {
+                const res = await reader.decodeFromImageUrl(url);
+                if (res && res.getText) { handleScannedCode(res.getText(), false); e.target.value = ''; return; }
+              } finally { URL.revokeObjectURL(url); reader.reset(); }
+            }
+            showToast('No barcode found in photo — hold slightly further back in bright light');
+          } catch (_) {
+            showToast('No barcode found in photo');
+          }
+          e.target.value = '';
+        });
+
+        document.getElementById('closeCoverCaptureBtn').addEventListener('click', () => closeCoverCapturePanel(false));
+        document.getElementById('skipCoverCaptureBtn').addEventListener('click', () => closeCoverCapturePanel(true));
+
+        document.getElementById('captureCoverBtn').addEventListener('click', () => {
+          const coverVideo = document.getElementById('coverPreviewVideo');
+          if (!coverVideo || coverVideo.readyState < 2 || !coverVideo.videoWidth) {
+            showToast('Camera not active — use Snap / Upload Photo or Skip');
+            return;
+          }
+          const cropped = cropSourceTo9x16(coverVideo);
+          if (cropped) {
+            pendingCoverUrl = cropped;
+            showToast('Captured 9:16 book cover');
+            closeCoverCapturePanel(true);
+          }
+        });
+
+        document.getElementById('coverFallbackFileInput').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            pendingCoverUrl = await compressImageFile(file);
+            showToast('Cropped 9:16 book cover');
+            closeCoverCapturePanel(true);
+          } catch (_) {
+            showToast('Could not crop cover photo');
+          }
+          e.target.value = '';
+        });
+
+        document.getElementById('scannerCoverInput').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            pendingCoverUrl = await compressImageFile(file);
+            const thumb = document.getElementById('newBookCoverThumb');
+            if (thumb) { thumb.src = pendingCoverUrl; thumb.classList.remove('hidden'); }
+            document.getElementById('scannerCoverStatus').textContent = '9:16 cover attached';
+          } catch (_) {
+            showToast('Could not read cover photo');
+          }
+          e.target.value = '';
+        });
+
+        const existingBookInput = document.getElementById('regExistingBookInput');
+        if (existingBookInput) {
+          existingBookInput.addEventListener('input', () => {
+            const val = existingBookInput.value.trim().toLowerCase();
+            const match = (window.__scannerSavedBooks || []).find(
+              (b) => String(b.title || '').trim().toLowerCase() === val
+            );
+            const idEl = document.getElementById('regExistingBookId');
+            if (match) {
+              if (idEl) idEl.value = String(match.id);
+              document.getElementById('regBookTitle').value = match.title || '';
+              document.getElementById('regBookAuthor').value = match.author || '';
+              document.getElementById('regBookCopies').value = '1';
+            } else if (idEl) {
+              idEl.value = '';
+            }
+          });
+        }
+
+        document.getElementById('registerScannedBookForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const res = await fetch('/api/scan/register-book', {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify({
+              code: document.getElementById('regBookCode').value,
+              title: document.getElementById('regBookTitle').value,
+              author: document.getElementById('regBookAuthor').value,
+              copies: document.getElementById('regBookCopies').value,
+              existingBookId: document.getElementById('regExistingBookId')?.value || '',
+              coverUrl: pendingCoverUrl,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) { showToast(data.error || 'Could not save book'); return; }
+          if (data.book) syncBookToSupabase('upsert', data.book);
+          if (existingBookInput) existingBookInput.value = '';
+          const idEl = document.getElementById('regExistingBookId');
+          if (idEl) idEl.value = '';
+          hideActionPanels();
+          loadSavedBarcodes();
+          showToast(`Saved "${data.book.title}" (${data.book.copies} copies)`);
+        });
+
+        document.getElementById('cancelNewBookBtn').addEventListener('click', hideActionPanels);
+        document.getElementById('cancelReturnBtn').addEventListener('click', () => closeReturnPanel());
+        document.getElementById('backReturnBtn').addEventListener('click', () => closeReturnPanel());
+        document.getElementById('closeSkyIdPanelBtn').addEventListener('click', closeSkyIdPanel);
+
+        window.addEventListener('popstate', () => {
+          const returnPanel = document.getElementById('returnClearancePanel');
+          if (returnPanel && returnPanel.classList.contains('is-open') && !window.location.pathname.startsWith('/scan/return')) {
+            closeReturnPanel({ fromPopState: true });
+          }
+        });
+
+        document.getElementById('skyIdInput').addEventListener('input', (e) => {
+          const val = e.target.value.trim();
+          if (val.length >= 3) previewAndCheckId(val);
+        });
+
+        document.getElementById('skyPayMoneyInput').addEventListener('input', (e) => {
+          const money = Number(e.target.value || 0);
+          const change = Math.max(0, money - activeSkyTotalDue);
+          document.getElementById('skyPayChange').textContent = `₱${change.toFixed(2)}`;
+        });
+
+        document.getElementById('returnMoneyInput').addEventListener('input', (e) => {
+          const money = Number(e.target.value || 0);
+          const change = Math.max(0, money - activeReturnFine);
+          document.getElementById('returnChangePreview').textContent = `₱${change.toFixed(2)}`;
+        });
+
+        async function submitBorrow(payFines) {
+          const rawId = document.getElementById('skyIdInput').value.trim();
+          if (!rawId) return;
+          if (payFines) {
+            const money = Number(document.getElementById('skyPayMoneyInput').value || 0);
+            if (money < activeSkyTotalDue) {
+              showToast(`Need at least ₱${activeSkyTotalDue.toFixed(2)}`);
+              return;
+            }
+          }
+          const res = await fetch('/api/scan/borrow', {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify({ code: activeBorrowCode, memberInput: rawId, payFines }),
+          });
+          const data = await res.json();
+          if (res.status === 409 && data.blocked) {
+            await previewAndCheckId(rawId);
+            showToast('Blocked: settle overdue fine first');
+            return;
+          }
+          if (!res.ok || !data.ok) { showToast(data.error || 'Borrow failed'); return; }
+          closeSkyIdPanel();
+          loadSavedBarcodes();
+          showToast(`Borrowed "${data.book.title}" → ${data.borrower}`);
+        }
+
+        document.getElementById('skyBorrowForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          submitBorrow(false);
+        });
+        document.getElementById('skyPayAndBorrowBtn').addEventListener('click', () => submitBorrow(true));
+
+        document.getElementById('confirmCleanReturnBtn').addEventListener('click', async () => {
+          const res = await fetch('/api/scan/return', {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify({ code: activeReturnCode, loanId: activeReturnLoanId, payFine: false }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) { showToast(data.error || 'Return failed'); return; }
+          hideActionPanels();
+          loadSavedBarcodes();
+          showToast(`Returned "${data.book.title}" (Cleared)`);
+        });
+
+        document.getElementById('returnLogUnpaidBtn').addEventListener('click', async () => {
+          const res = await fetch('/api/scan/return', {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify({ code: activeReturnCode, loanId: activeReturnLoanId, payFine: false }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) { showToast(data.error || 'Return failed'); return; }
+          hideActionPanels();
+          loadSavedBarcodes();
+          showToast(`Returned & logged unpaid ₱${Number(data.fine_amount).toFixed(2)} fine`);
+        });
+
+        document.getElementById('returnPayAndClearBtn').addEventListener('click', async () => {
+          const payerId = document.getElementById('returnPayerIdInput').value.trim();
+          const money = document.getElementById('returnMoneyInput').value;
+          const res = await fetch('/api/scan/return', {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify({ code: activeReturnCode, loanId: activeReturnLoanId, payFine: true, payerId, tendered: money }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) { showToast(data.error || 'Could not process payment'); return; }
+          hideActionPanels();
+          loadSavedBarcodes();
+          showToast(`Paid ₱${Number(data.paid_amount).toFixed(2)} (Money ₱${Number(data.tendered).toFixed(2)} · Change ₱${Number(data.change).toFixed(2)})`);
+        });
+
+        const params = new URLSearchParams(window.location.search || '');
+        const initialCode = (params.get('code') || '').trim();
+        const initialAction = (params.get('action') || '').trim().toLowerCase();
+        const initialRequester = (params.get('requester') || '').trim();
+        if (initialRequester) {
+          const skyInput = document.getElementById('skyIdInput');
+          if (skyInput) skyInput.value = initialRequester;
+        }
+        if (initialCode) {
+          setTimeout(() => handleScannedCode(initialCode, false), 150);
+        } else if (initialAction === 'return') {
+          showToast('Scan the book barcode to open Return & Clearance');
+          document.getElementById('manualCodeInput')?.focus();
+        } else if (initialAction === 'borrow') {
+          showToast('Scan the book barcode to issue reservation');
+          document.getElementById('manualCodeInput')?.focus();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
