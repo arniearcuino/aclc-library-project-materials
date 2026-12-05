@@ -456,6 +456,10 @@ def create_handler(
             if not self._is_lan_allowed(path):
                 return self._send_json({"ok": False, "error": "Forbidden"}, status=403)
 
+            if path in ("/card", "/card/", "/library_card.html"):
+                self.path = "/library_card.html"
+                return super().do_GET()
+
             if path in ("/admin", "/admin/", "/aclc_college_ormoc_city_library_management_system.html"):
                 self.path = "/aclc_college_ormoc_city_library_management_system.html"
                 return super().do_GET()

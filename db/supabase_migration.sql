@@ -153,3 +153,31 @@ BEGIN
       );
   END IF;
 END $$;
+
+-- 7. Server-side unique Student ID generator & tamper lock
+CREATE SEQUENCE IF NOT EXISTS public.student_id_seq START 1;
+
+CREATE OR REPLACE FUNCTION public.assign_student_id()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_seq BIGINT;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    v_seq := NEXTVAL('public.student_id_seq');
+    NEW.student_id := TO_CHAR(CURRENT_DATE, 'YYYY') || '-' || LPAD(v_seq::TEXT, 5, '0');
+  ELSIF TG_OP = 'UPDATE' THEN
+    -- Lock student_id so clients cannot tamper with it
+    NEW.student_id := OLD.student_id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_assign_student_id ON public.members;
+CREATE TRIGGER trg_assign_student_id
+  BEFORE INSERT OR UPDATE ON public.members
+  FOR EACH ROW
+  EXECUTE FUNCTION public.assign_student_id();
