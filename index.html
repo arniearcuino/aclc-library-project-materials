@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>try{if(!localStorage.getItem("aclc_student_session"))window.location.replace("/login");}catch(e){window.location.replace("/login");}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Learning AMA</title>
@@ -2621,7 +2622,7 @@
         return local.split(/[._-]+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
       }
 
-      let activeStudent = { fullName: 'Marco Villanueva', firstName: 'Marco', studentId: '2024-00142', dept: 'BSIT 3A', email: 'marco.villanueva@aclc.edu.ph', guest: false };
+      let activeStudent = { fullName: 'Student', firstName: 'Student', studentId: '', dept: '', email: '', guest: false };
       try {
         const raw = localStorage.getItem('aclc_student_session');
         if (raw) {
