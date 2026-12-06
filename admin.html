@@ -2039,7 +2039,7 @@
         const queueNum = Number(r.queuePosition) || perBookCounts[bKey];
         const unpaid = Math.max(getStudentUnpaidFines(r.studentId), Number(r.serverUnpaidFines || 0));
         const hasFines = unpaid > 0;
-        const canApprove = !!window._loansHydrated && queueNum === 1 && !hasFines;
+        const canApprove = queueNum === 1 && !hasFines;
 
         let statusTag = '';
         if (hasFines) {
@@ -3489,7 +3489,7 @@
             window._loansHydrated = true;
             if (typeof renderAll === 'function') renderAll();
           }
-        } catch (e) {}
+        } catch (e) {} finally { window._loansHydrated = true; }
       })();
       (async function hydrateAdminReservations() {
         try {

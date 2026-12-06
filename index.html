@@ -3762,12 +3762,19 @@
 
       document.getElementById('clearHistoryLink')?.addEventListener('click', () => {
         openModal('Clear Activity History', `
-          <p style="font-size:13.5px;color:var(--text-secondary);line-height:1.5;margin:0 0 16px;">Are you sure you want to clear your returned and paid activity history? Active borrowed books and unpaid fines will not be removed.</p>
-          <div style="display:flex;justify-content:flex-end;gap:8px;">
-            <button type="button" id="confirmClearHistBtn" style="padding:8px 14px;border-radius:6px;border:none;background:#b91c1c;color:#fff;font-weight:700;cursor:pointer;">Yes, Clear History</button>
+          <p style="font-size:13.5px;color:var(--text-secondary);line-height:1.5;margin:0 0 18px;">Are you sure you want to clear your returned and paid activity history? Active borrowed books and unpaid fines will not be removed.</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <button type="button" id="inlineCloseClearHistBtn" style="flex:1;height:40px;padding:0 16px;border-radius:8px;border:none;background:#0d1f38;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Close</button>
+            <button type="button" id="confirmClearHistBtn" style="flex:1;height:40px;padding:0 16px;border-radius:8px;border:none;background:#b91c1c;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">Yes, Clear History</button>
           </div>
         `);
+        const footBtn = document.getElementById('modalCloseBtn');
+        if (footBtn) footBtn.style.display = 'none';
+        const restoreFoot = () => { if (footBtn) footBtn.style.display = ''; };
+        document.getElementById('inlineCloseClearHistBtn')?.addEventListener('click', () => { restoreFoot(); closeModal(); });
+        document.getElementById('modalCloseX')?.addEventListener('click', restoreFoot, { once: true });
         document.getElementById('confirmClearHistBtn')?.addEventListener('click', async () => {
+          if (footBtn) footBtn.style.display = '';
           closeModal();
           try {
             await libraryApi('/api/members/clear-history', {
