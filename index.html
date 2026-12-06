@@ -2867,8 +2867,9 @@
         pickupTotal = count;
         if (pickupCountEl) pickupCountEl.textContent = String(count);
         if (pickupAccordionCountEl) pickupAccordionCountEl.textContent = String(count);
-        booksData.forEach((book) => { book.held = !!reservationForBook(book); });
-        fullCatalogBooks.forEach((book) => { book.held = !!reservationForBook(book); });
+        const inCart = (book) => borrowedCart.some((c) => String(c.bookTitle || '').trim().toLowerCase() === String(book.title || '').trim().toLowerCase());
+        booksData.forEach((book) => { book.held = !!reservationForBook(book) || inCart(book); });
+        fullCatalogBooks.forEach((book) => { book.held = !!reservationForBook(book) || inCart(book); });
         renderBooks();
         renderFullCatalog();
       }
@@ -2926,7 +2927,7 @@
               isbn: book.isbn || '',
               borrowedDate: new Date().toISOString().slice(0, 10),
               dueDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
-              status: 'Reserved',
+              status: 'In Cart',
               coverIndex: book.coverIndex || 1,
               coverUrl: book.coverUrl || '',
               damageFee: 0
@@ -3373,7 +3374,7 @@
           lockBtn.style.background = canLock ? 'var(--navy-primary)' : '#cbd5e1';
           lockBtn.style.color = canLock ? '#ffffff' : '#64748b';
           lockBtn.style.cursor = canLock ? 'pointer' : 'not-allowed';
-          lockBtn.textContent = borrowedCart.length === 0 ? 'Reserve Resources' : (hasUnlocked ? 'Reserve Resources' : 'Resources Reserved ✓');
+          lockBtn.textContent = borrowedCart.length === 0 ? 'Lock & Reserve Books' : (hasUnlocked ? 'Lock & Reserve Books' : 'Books Locked & Reserved ✓');
         }
         const previewList = document.getElementById('cartPreviewList');
         const previewTotal = document.getElementById('cartPreviewTotal');
