@@ -8,7 +8,7 @@
   <script src="/env.js" onerror="void 0"></script>
   <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
   <!-- SheetJS for .xlsx / .xls / .csv parsing with native CSV fallback -->
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" onerror="var sc=document.createElement('script');sc.src='https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js';document.head.appendChild(sc);"></script>
   <style>
     :root {
       --navy: #0D1F38;
@@ -2190,10 +2190,6 @@
     }
 
     function downloadRosterTemplate() {
-      if (!window.XLSX || !XLSX.utils) {
-        showAdminToast('Excel library is still loading. Please try again.', true);
-        return;
-      }
       const header = ['Student ID', 'Full Name', 'Email', 'Course', 'Password'];
       const rows = (state && Array.isArray(state.roster) && state.roster.length > 0)
         ? state.roster.map(r => [r.studentId || '', r.fullName || '', r.email || '', r.course || '', r.password || ''])
@@ -2201,13 +2197,24 @@
             ['2024-00142', 'Juan Dela Cruz', 'j.delacruz@aclcormoc.edu.ph', 'BSIT', 'ACLC-2024-142'],
             ['2024-00188', 'Elena Villanueva', 'e.villanueva@aclcormoc.edu.ph', 'BSCS', 'ACLC-2024-188']
           ];
+      if (!window.XLSX || !XLSX.utils) {
+        const escXml = (v) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        const xmlRows = [header, ...rows].map(r => '<Row>' + r.map(c => `<Cell><Data ss:Type="String">${escXml(c)}</Data></Cell>`).join('') + '</Row>').join('');
+        const xml = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Student Roster"><Table>${xmlRows}</Table></Worksheet></Workbook>`;
+        const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'ACLC_Ormoc_Student_Roster_Template.xls';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        showAdminToast(state && state.roster && state.roster.length ? `Downloaded Excel with ${state.roster.length} enrolled student(s).` : 'Downloaded ACLC Student Roster Excel template.');
+        return;
+      }
       const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Student Roster');
       XLSX.writeFile(wb, 'ACLC_Ormoc_Student_Roster_Template.xlsx');
       showAdminToast(state && state.roster && state.roster.length
         ? `Downloaded Excel with ${state.roster.length} enrolled student(s).`
-        : 'Downloaded blank ACLC Student Roster Excel template.');
+        : 'Downloaded ACLC Student Roster Excel template.');
     }
     function openModal(id) {
       document.getElementById(id).classList.add('open');
