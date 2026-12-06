@@ -849,15 +849,47 @@
 
     /* RIGHT PANEL: MY ACTIVE LOANS */
     .loans-panel {
-      background-color: var(--surface);
+      background-color: #FFFDF0;
       border-radius: 14px;
-      padding: 18px 18px 16px;
-      border: 1px solid var(--border-soft);
-      box-shadow: 0 2px 8px rgba(11, 36, 76, 0.04);
+      padding: 28px 18px 16px;
+      border: 1px solid #EAE0B8;
+      box-shadow: 0 3px 10px rgba(11, 36, 76, 0.06);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      position: relative;
     }
+    .loans-panel::before {
+      content: '';
+      position: absolute;
+      top: 9px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #F4F6FA;
+      border: 1.5px solid #DED2A0;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.14);
+    }
+    .pickup-fan {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 4px;
+    }
+    .pickup-fan img {
+      width: 28px;
+      height: 38px;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+      margin-left: -12px;
+      background: #fff;
+    }
+    .pickup-fan img:first-child { margin-left: 0; transform: rotate(-7deg); }
+    .pickup-fan img:nth-child(2) { transform: rotate(0deg) translateY(-2px); z-index: 2; }
+    .pickup-fan img:nth-child(3) { transform: rotate(7deg); z-index: 3; }
 
     .loans-header {
       display: flex;
@@ -2122,7 +2154,7 @@
                 <path d="M3 3v5h5" />
                 <path d="M12 7v5l3 2" />
               </svg>
-              <h2 class="loans-title">My Active Items</h2>
+              <h2 class="loans-title">My Active Loans</h2>
             </div>
             <button type="button" class="btn-view-all" id="viewAllLoansBtn">View All &rarr;</button>
           </div>
@@ -2134,7 +2166,7 @@
           <!-- Ready for Pick-up Accordion -->
           <button type="button" class="pickup-accordion-trigger" id="pickupAccordionBtn" aria-expanded="false">
             <span class="loan-left">
-              <img class="loan-thumb" id="pickupThumbImg" src="" alt="" aria-hidden="true" hidden />
+              <span class="pickup-fan" id="pickupFanStack"></span>
               <span class="pickup-label">Ready for Pick-up (<span id="pickupAccordionCount">0</span>)</span>
             </span>
             <span class="pickup-right">
@@ -2161,7 +2193,7 @@
             <span class="help-info-icon" aria-hidden="true">i</span>
             <span>
               <span class="help-callout-title" style="display:block;">Need help?</span>
-              <span class="help-callout-sub" style="display:block;">Need help? Contact your course coordinator.</span>
+              <span class="help-callout-sub" style="display:block;">Visit the library help desk or contact us.</span>
             </span>
           </span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B244C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -3188,35 +3220,43 @@
                 </div>
                 <div class="loan-right">
                   <div class="loan-due">Due ${l.dueDate}</div>
-                  <button type="button" class="btn-renew" data-active-renew="${idx}" ${l.renewed ? 'disabled' : ''}>${l.renewed ? 'Renewed ✓' : 'Renew'}</button>
+                  <button type="button" class="btn-renew" data-active-renew="${idx}" ${l.renewRequested || l.renewed ? 'disabled' : ''}>${l.renewed ? 'Renewed ✓' : (l.renewRequested ? 'Requested ✓' : 'Request Renew')}</button>
                 </div>
               </div>
             `).join('');
             sidebarLoanList.querySelectorAll('[data-active-renew]').forEach((btn) => {
               btn.addEventListener('click', () => {
                 const l = activeLoans[Number(btn.dataset.activeRenew)];
-                if (!l || l.renewed) return;
-                const d = new Date(l.dueDate);
-                d.setDate(d.getDate() + 7);
-                l.dueDate = d.toISOString().slice(0, 10);
-                l.renewed = true;
+                if (!l || l.renewed || l.renewRequested) return;
+                l.renewRequested = true;
+                const reqs = JSON.parse(localStorage.getItem('aclc_renew_requests') || '[]');
+                reqs.unshift({ bookTitle: l.bookTitle, studentId: activeStudent.studentId, currentDue: l.dueDate, requestedAt: new Date().toISOString() });
+                localStorage.setItem('aclc_renew_requests', JSON.stringify(reqs));
                 saveActiveLoans();
                 renderCartAndClearance();
-                showToast(`Renewed "${l.bookTitle}" (+7 days).`);
+                showToast(`Renewal request for "${l.bookTitle}" sent to Library Admin.`);
               });
             });
           }
         }
-        const pickupThumbImg = document.getElementById('pickupThumbImg');
-        if (pickupThumbImg) {
-          const pickupBook = activeReservations[0] || borrowedCart[0];
-          if (pickupBook) {
-            pickupThumbImg.src = resolveBookCover(pickupBook);
-            pickupThumbImg.hidden = false;
-          } else {
-            pickupThumbImg.src = '';
-            pickupThumbImg.hidden = true;
-          }
+        const pickupAccordionBtnEl = document.getElementById('pickupAccordionBtn');
+        const pickupDetailsEl = document.getElementById('pickupDetails');
+        const pickupFanStack = document.getElementById('pickupFanStack');
+        const pickupItems = activeReservations.length ? activeReservations : borrowedCart;
+        if (pickupAccordionBtnEl) {
+          pickupAccordionBtnEl.style.display = pickupItems.length > 0 ? '' : 'none';
+          pickupAccordionBtnEl.hidden = pickupItems.length === 0;
+        }
+        if (pickupDetailsEl && pickupItems.length === 0) {
+          pickupDetailsEl.classList.remove('open');
+          pickupDetailsEl.style.display = 'none';
+        } else if (pickupDetailsEl) {
+          pickupDetailsEl.style.display = '';
+        }
+        if (pickupFanStack) {
+          pickupFanStack.innerHTML = pickupItems.slice(0, 3).map(item =>
+            `<img src="${resolveBookCover(item)}" alt="${escapeHtml(item.book_title || item.bookTitle || 'Book')}">`
+          ).join('');
         }
         const pickupDetails = document.getElementById('pickupDetails');
         if (pickupDetails) {
