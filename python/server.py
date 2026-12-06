@@ -470,6 +470,12 @@ def create_handler(
             super().end_headers()
 
         def do_GET(self) -> None:
+            try:
+                self._do_GET_inner()
+            except Exception as exc:
+                self._send_json({"ok": False, "error": f"Server error: {exc}"}, status=503)
+
+        def _do_GET_inner(self) -> None:
             if _is_malformed_url(self.path):
                 return self._send_json({"ok": False, "error": "Bad request"}, status=400)
             if _is_forbidden_path(self.path, root_dir):
@@ -750,6 +756,12 @@ def create_handler(
             return super().do_GET()
 
         def do_POST(self) -> None:
+            try:
+                self._do_POST_inner()
+            except Exception as exc:
+                self._send_json({"ok": False, "error": f"Server error: {exc}"}, status=503)
+
+        def _do_POST_inner(self) -> None:
             if _is_malformed_url(self.path):
                 return self._send_json({"ok": False, "error": "Bad request"}, status=400)
             if _is_forbidden_path(self.path, root_dir):

@@ -3505,13 +3505,18 @@
         console.error('Could not load live library data.', error);
         showToast(error.message || 'Could not load live library data.');
       });
-      window.addEventListener('focus', () => {
-        refreshLibraryState().catch((error) => console.error('Library refresh failed.', error));
-      });
+      let _lastAutoRefreshAt = 0;
+      let _autoRefreshInFlight = false;
+      function throttledAutoRefresh() {
+        const now = Date.now();
+        if (_autoRefreshInFlight || (now - _lastAutoRefreshAt) < 15000) return;
+        _lastAutoRefreshAt = now;
+        _autoRefreshInFlight = true;
+        refreshLibraryState().catch((error) => console.error('Library refresh failed.', error)).finally(() => { _autoRefreshInFlight = false; });
+      }
+      window.addEventListener('focus', throttledAutoRefresh);
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) {
-          refreshLibraryState().catch((error) => console.error('Library refresh failed.', error));
-        }
+        if (!document.hidden) throttledAutoRefresh();
       });
       renderFullCatalog();
 
