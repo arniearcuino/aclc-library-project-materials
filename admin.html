@@ -1387,7 +1387,7 @@
           <div class="panel-subbar">Students can only sign up or sign in if they're on this list.</div>
           <div class="panel-body">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:14px;color:#334155;">
-              <span>Columns: Student ID, Full Name, Email, Course, Password</span>
+              <span>Columns: Student ID, Full Name, Email, Course</span>
               <a href="javascript:void(0)" onclick="downloadRosterTemplate()" style="color:#0D1F38;font-weight:600;text-decoration:underline;">Download Excel template</a>
             </div>
             <div class="roster-dropzone">
@@ -1418,10 +1418,6 @@
                 <div class="form-field" style="min-width:100px;flex:0.8;">
                   <label for="manCourse">Course</label>
                   <input id="manCourse" type="text" placeholder="BSIT" required />
-                </div>
-                <div class="form-field" style="min-width:120px;flex:1;">
-                  <label for="manPass">Password</label>
-                  <input id="manPass" type="password" placeholder="Temp password" required />
                 </div>
                 <button type="submit" class="btn btn-primary">Add Student</button>
               </form>
@@ -2150,10 +2146,9 @@
       const fullName = document.getElementById('manName').value.trim();
       const email = document.getElementById('manEmail').value.trim().toLowerCase();
       const course = document.getElementById('manCourse').value.trim();
-      const password = document.getElementById('manPass').value;
       if (!studentId || !fullName || !email) return;
       const existingIdx = state.roster.findIndex(r => r.studentId === studentId || r.email.toLowerCase() === email);
-      const entry = { studentId, fullName, email, course, password };
+      const entry = { studentId, fullName, email, course };
       if (existingIdx >= 0) state.roster[existingIdx] = entry;
       else state.roster.unshift(entry);
       syncRosterStorageAndServer();
@@ -2268,12 +2263,12 @@
     }
 
     function downloadRosterTemplate() {
-      const header = ['Student ID', 'Full Name', 'Email', 'Course', 'Password'];
+      const header = ['Student ID', 'Full Name', 'Email', 'Course'];
       const rows = (state && Array.isArray(state.roster) && state.roster.length > 0)
-        ? state.roster.map(r => [r.studentId || '', r.fullName || '', r.email || '', r.course || '', r.password || ''])
+        ? state.roster.map(r => [r.studentId || '', r.fullName || '', r.email || '', r.course || ''])
         : [
-            ['2024-00142', 'Juan Dela Cruz', 'j.delacruz@aclcormoc.edu.ph', 'BSIT', 'ACLC-2024-142'],
-            ['2024-00188', 'Elena Villanueva', 'e.villanueva@aclcormoc.edu.ph', 'BSCS', 'ACLC-2024-188']
+            ['2024-00142', 'Juan Dela Cruz', 'j.delacruz@aclcormoc.edu.ph', 'BSIT'],
+            ['2024-00188', 'Elena Villanueva', 'e.villanueva@aclcormoc.edu.ph', 'BSCS']
           ];
       if (!window.XLSX || !XLSX.utils) {
         const escXml = (v) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
