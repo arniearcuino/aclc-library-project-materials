@@ -1760,11 +1760,18 @@
         });
         localStorage.setItem('aclc_active_loans', JSON.stringify(active));
       } catch (e) {}
+      const createdLoan = state.loans[0];
       if (r.serverId) {
         fetch('/api/reservations/approve', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ reservationId: r.serverId, verifiedStudentId: r.studentId })
+        }).then(resp => resp.ok ? resp.json() : null).then(d => {
+          if (d && d.loan && d.loan.id && createdLoan) createdLoan.serverId = d.loan.id;
+          if (d && d.book && book && typeof d.book.available === "number") {
+            book.available = d.book.available;
+            renderCatalog();
+          }
         }).catch(() => {});
       }
       renderAll();
@@ -2003,6 +2010,15 @@
         b.title.toLowerCase() === l.book.toLowerCase()
       );
       if (book && book.available < book.copies) book.available += 1;
+      if (l.serverId) {
+        const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
+        fetch('/api/admin/loans/return', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
+          body: JSON.stringify({ loanId: l.serverId })
+        }).catch(() => {});
+      }
       renderAll();
     }
 
@@ -2027,8 +2043,32 @@
     }
 
     function deleteLoan(idx) {
-      state.loans.splice(idx, 1);
+      const l = state.loans[idx];
+      if (!l) return;
+      window._pendingDeleteLoanIdx = idx;
+      const m = document.getElementById('loanConfirmModal');
+      const t = document.getElementById('loanConfirmText');
+      if (t) t.textContent = `Are you sure you want to delete the loan record for "${l.book}" (${l.studentId})?`;
+      if (m) m.style.display = 'flex';
+    }
+
+    function confirmDeleteLoan() {
+      const idx = window._pendingDeleteLoanIdx;
+      const m = document.getElementById('loanConfirmModal');
+      if (m) m.style.display = 'none';
+      if (idx === undefined || idx === null || !state.loans[idx]) return;
+      const removed = state.loans.splice(idx, 1)[0];
+      if (removed && removed.serverId) {
+        const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
+        fetch('/api/admin/loans/delete', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
+          body: JSON.stringify({ loanId: removed.serverId })
+        }).catch(() => {});
+      }
       renderAll();
+      showAdminToast(`Deleted loan record for "${removed.book}".`);
     }
 
     // ==================== PANEL 5: CATALOG BOOKS ====================
@@ -2568,6 +2608,17 @@
       if (sp) { sp.style.opacity = '0'; sp.style.visibility = 'hidden'; setTimeout(() => sp.remove(), 320); }
     };
   </script>
+  <!-- Loan History Delete Confirmation Modal -->
+  <div id="loanConfirmModal" style="display:none;position:fixed;inset:0;z-index:10002;background:rgba(13,31,56,0.65);align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:400px;background:#fff;border:1px solid #C8D2DE;border-radius:8px;padding:20px;box-shadow:0 12px 30px rgba(13,31,56,0.2);">
+      <h3 style="font-size:16px;font-weight:700;color:#0F172A;margin-bottom:8px;">Confirm Delete</h3>
+      <p id="loanConfirmText" style="font-size:14px;color:#475569;margin-bottom:18px;">Are you sure you want to delete this loan record?</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn" onclick="document.getElementById('loanConfirmModal').style.display='none'">Cancel</button>
+        <button type="button" class="btn btn-crimson" onclick="confirmDeleteLoan()">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
   <!-- Roster Delete Confirmation Modal -->
   <div id="rosterConfirmModal" style="display:none;position:fixed;inset:0;z-index:10002;background:rgba(13,31,56,0.65);align-items:center;justify-content:center;padding:16px;">
     <div style="width:100%;max-width:400px;background:#fff;border:1px solid #C8D2DE;border-radius:8px;padding:20px;box-shadow:0 12px 30px rgba(13,31,56,0.2);">
@@ -2588,6 +2639,30 @@
           if (typeof renderRoster === 'function') renderRoster();
         }
       } catch (e) {}
+      (async function hydrateAdminLoans() {
+        try {
+          const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
+          const res = await fetch('/api/admin/loans', {
+            credentials: 'same-origin',
+            headers: sess.token ? { Authorization: 'Bearer ' + sess.token } : {}
+          });
+          if (!res.ok) return;
+          const d = await res.json();
+          if (d && Array.isArray(d.loans) && typeof state !== 'undefined') {
+            state.loans = d.loans.map(l => ({
+              serverId: l.id,
+              id: 'LN-' + l.id,
+              book: l.book || '',
+              isbn: l.isbn || '',
+              studentId: l.studentId || '',
+              dueDate: l.dueDate || '',
+              status: l.status || 'Borrowed',
+              fine: Number(l.fine || 0)
+            }));
+            if (typeof renderAll === 'function') renderAll();
+          }
+        } catch (e) {}
+      })();
       (async function hydrateAdminReservations() {
         try {
           const res = await fetch('/api/reservations');

@@ -466,9 +466,9 @@ class LibraryDB:
             "('fulfilled', 'complete', 'completed', 'cancelled', 'canceled', 'expired', 'borrowed')"
         )
 
-    def _rest_reservations(self, method: str, query_params: Optional[Dict[str, str]] = None, payload: Any = None, prefer: str = "") -> Any:
+    def _rest_table(self, table: str, method: str, query_params: Optional[Dict[str, str]] = None, payload: Any = None, prefer: str = "") -> Any:
         qs = urllib.parse.urlencode(query_params or {})
-        url = f"{self._conn.url}/rest/v1/reservations" + (f"?{qs}" if qs else "")
+        url = f"{self._conn.url}/rest/v1/{table}" + (f"?{qs}" if qs else "")
         body = json.dumps(payload).encode("utf-8") if payload is not None else None
         headers = {
             "apikey": self._conn.service_role_key,
@@ -491,7 +491,10 @@ class LibraryDB:
                     detail = exc.read().decode("utf-8", errors="replace")
                 except OSError:
                     pass
-            raise RuntimeError(f"Supabase reservations request failed: {detail or exc}") from exc
+            raise RuntimeError(f"Supabase {table} request failed: {detail or exc}") from exc
+
+    def _rest_reservations(self, method: str, query_params: Optional[Dict[str, str]] = None, payload: Any = None, prefer: str = "") -> Any:
+        return self._rest_table("reservations", method, query_params, payload, prefer)
 
     def _row_to_reservation(self, row: Dict[str, Any]) -> Dict[str, Any]:
         ext = str(row.get("external_id") or "")
@@ -612,92 +615,170 @@ class LibraryDB:
             return {"ok": False, "error": "Scan or enter the student's ID before approval"}
         rows = self._rest_reservations(
             "GET",
-            {"select": "id,external_id,book_id,book_title,requester_name,status,members(student_id)", "id": f"eq.{reservation_id}", "limit": "1"},
+            {"select": "id,external_id,book_id,book_title,requester_name,dept,status,members(student_id)", "id": f"eq.{reservation_id}", "limit": "1"},
         )
         if not rows:
             return {"ok": False, "error": "Reservation not found"}
         item = self._row_to_reservation(rows[0])
         if item["status"].lower() in {"fulfilled", "complete", "completed", "cancelled", "canceled", "expired", "borrowed"}:
             return {"ok": False, "error": "Reservation is no longer active"}
-        if item["student_id"] and self._normalize_student_id(item["student_id"]) != verified_id:
+        sid = self._normalize_student_id(item["student_id"] or verified_id)
+        if item["student_id"] and sid != verified_id:
             return {"ok": False, "error": "Scanned student ID does not match the reservation"}
+
+        # Ensure member exists in Supabase public.members
+        member_id = rows[0].get("member_id")
+        if not member_id:
+            m_rows = self._rest_table("members", "GET", {"select": "id,student_id", "student_id": f"ilike.{sid}", "limit": "1"})
+            if m_rows:
+                member_id = int(m_rows[0]["id"])
+            else:
+                m_created = self._rest_table(
+                    "members",
+                    "POST",
+                    payload={"student_id": sid, "name": item["requester_name"] or sid, "dept": item["dept"] or "BSIT", "status": "Active"},
+                    prefer="return=representation",
+                )
+                if m_created:
+                    member_id = int(m_created[0]["id"])
+
+        # Find matching book in Supabase public.books & decrement availability if present
+        book_id = item.get("book_id")
+        updated_book = None
+        b_rows = self._rest_table(
+            "books",
+            "GET",
+            {"select": "id,title,isbn,available,copies,cover_index", "title": f"ilike.{item['book_title']}", "limit": "1"},
+        )
+        if b_rows:
+            b_row = b_rows[0]
+            book_id = int(b_row["id"])
+            avail = int(b_row.get("available") or 0)
+            if avail > 0:
+                patched_b = self._rest_table(
+                    "books",
+                    "PATCH",
+                    {"id": f"eq.{book_id}"},
+                    {"available": avail - 1},
+                    prefer="return=representation",
+                )
+                updated_book = patched_b[0] if patched_b else b_row
+
+        today = datetime.now()
+        borrowed_date = self._fmt_date(today)
+        due_date = self._fmt_date(today + timedelta(days=max(1, int(loan_days))))
+        loan_payload = {
+            "external_id": f"{sid}::{item['book_title'].lower()}::{int(time.time() * 1000)}",
+            "book_id": book_id,
+            "member_id": member_id,
+            "book_title": item["book_title"][:255],
+            "borrower_name": (item["requester_name"] or sid)[:255],
+            "borrowed_date": borrowed_date,
+            "due_date": due_date,
+            "status": "Borrowed",
+            "cover_index": int((updated_book or {}).get("cover_index") or 1),
+        }
+        loan_rows = self._rest_table("loans", "POST", payload=loan_payload, prefer="return=representation")
+        loan = loan_rows[0] if loan_rows else loan_payload
+        loan["student_id"] = sid
+
         self._rest_reservations(
             "PATCH",
             {"id": f"eq.{reservation_id}"},
             {"status": "Fulfilled"},
             prefer="return=minimal",
         )
-        today = datetime.now()
-        loan = {
-            "id": int(item["id"]),
-            "book_id": item["book_id"],
-            "book_title": item["book_title"],
-            "borrower_name": item["requester_name"],
-            "student_id": item["student_id"] or verified_id,
-            "borrowed_date": self._fmt_date(today),
-            "due_date": self._fmt_date(today + timedelta(days=max(1, int(loan_days)))),
-            "status": "Borrowed",
-        }
-        return {"ok": True, "loan": loan}
+        return {"ok": True, "loan": loan, "book": updated_book}
+
     def get_member_loan_history(self, student_id: str) -> Dict[str, Any]:
         normalized_id = self._normalize_student_id(student_id)
         if not normalized_id:
             return {"loans": [], "fine_logs": []}
-        with self._lock:
-            member_rows = self._conn.execute("SELECT id, student_id, name FROM members").fetchall()
-            name_counts: Dict[str, int] = {}
-            for row in member_rows:
-                name = str(row["name"] or "").casefold()
-                if name:
-                    name_counts[name] = name_counts.get(name, 0) + 1
-            matching_members = [
-                dict(row) for row in member_rows
-                if self._normalize_student_id(row["student_id"]) == normalized_id
-            ]
-            member_ids = [int(row["id"]) for row in matching_members]
-            member_names = {
-                str(row["name"] or "").casefold()
-                for row in matching_members
-                if name_counts.get(str(row["name"] or "").casefold()) == 1
-            }
-            legacy_names = sorted(member_names | {normalized_id.casefold()})
-            member_clause = ""
-            member_params: List[Any] = []
-            if member_ids:
-                placeholders = ",".join("?" for _ in member_ids)
-                member_clause = f"l.member_id IN ({placeholders}) OR "
-                member_params.extend(member_ids)
-            name_placeholders = ",".join("?" for _ in legacy_names)
-            loan_rows = self._conn.execute(
-                f"""
-                SELECT l.id, l.book_id, l.member_id, l.book_title, l.borrower_name, l.borrowed_date,
-                       l.due_date, l.status, l.cover_index, l.returned_at, l.created_at,
-                       b.isbn, b.cover_url
-                FROM loans l LEFT JOIN books b ON b.id = l.book_id
-                WHERE {member_clause}(l.member_id IS NULL AND LOWER(l.borrower_name) IN ({name_placeholders}))
-                ORDER BY l.created_at DESC, l.id DESC
-                """,
-                tuple(member_params + legacy_names),
-            ).fetchall()
-            fine_rows = self._conn.execute(
-                """
-                SELECT id, member_key, borrower_name, book_title, book_isbn, due_date, overdue_days,
-                       amount, paid, paid_at, created_at
-                FROM fine_logs ORDER BY created_at DESC, id DESC
-                """
-            ).fetchall()
+        rows = self._rest_table(
+            "loans",
+            "GET",
+            {
+                "select": "id,external_id,book_id,member_id,book_title,borrower_name,borrowed_date,due_date,status,cover_index,returned_at,damage_fee,members(student_id),books(isbn,cover_index,cover_url)",
+                "order": "id.desc",
+            },
+        )
+        loans: List[Dict[str, Any]] = []
+        for row in (rows if isinstance(rows, list) else []):
+            member_obj = row.get("members") if isinstance(row.get("members"), dict) else {}
+            ext = str(row.get("external_id") or "")
+            row_sid = str(member_obj.get("student_id") or (ext.split("::", 1)[0] if "::" in ext else "")).strip()
+            if self._normalize_student_id(row_sid) != normalized_id:
+                continue
+            book_obj = row.get("books") if isinstance(row.get("books"), dict) else {}
+            loans.append({
+                "id": int(row["id"]),
+                "book_id": row.get("book_id"),
+                "book_title": str(row.get("book_title") or ""),
+                "borrower_name": str(row.get("borrower_name") or ""),
+                "student_id": row_sid,
+                "borrowed_date": str(row.get("borrowed_date") or ""),
+                "due_date": str(row.get("due_date") or ""),
+                "status": str(row.get("status") or "Borrowed"),
+                "returned_at": row.get("returned_at"),
+                "isbn": str(book_obj.get("isbn") or ""),
+                "cover_index": int(book_obj.get("cover_index") or row.get("cover_index") or 1),
+                "cover_url": str(book_obj.get("cover_url") or ""),
+                "damage_fee": float(row.get("damage_fee") or 0),
+            })
+        return {"loans": loans, "fine_logs": [], "fine_rate_per_day": 10.0}
 
-        loans = [dict(row) for row in loan_rows]
-        fine_logs = [
-            dict(row) for row in fine_rows
-            if self._normalize_student_id(row["member_key"]) == normalized_id
-            or (
-                str(row["member_key"] or "").casefold() in member_names
-                and str(row["borrower_name"] or "").casefold() in member_names
-            )
-        ]
-        return {"loans": loans, "fine_logs": fine_logs}
+    def list_all_loans(self) -> List[Dict[str, Any]]:
+        rows = self._rest_table(
+            "loans",
+            "GET",
+            {
+                "select": "id,external_id,book_id,book_title,borrower_name,borrowed_date,due_date,status,returned_at,damage_fee,members(student_id),books(isbn)",
+                "order": "id.desc",
+            },
+        )
+        out: List[Dict[str, Any]] = []
+        for row in (rows if isinstance(rows, list) else []):
+            member_obj = row.get("members") if isinstance(row.get("members"), dict) else {}
+            ext = str(row.get("external_id") or "")
+            sid = str(member_obj.get("student_id") or (ext.split("::", 1)[0] if "::" in ext else "")).strip()
+            book_obj = row.get("books") if isinstance(row.get("books"), dict) else {}
+            out.append({
+                "id": int(row["id"]),
+                "book_id": row.get("book_id"),
+                "book": str(row.get("book_title") or ""),
+                "isbn": str(book_obj.get("isbn") or ""),
+                "studentId": sid or str(row.get("borrower_name") or ""),
+                "dueDate": str(row.get("due_date") or ""),
+                "status": str(row.get("status") or "Borrowed"),
+                "fine": float(row.get("damage_fee") or 0),
+            })
+        return out
 
+    def mark_loan_returned_by_id(self, loan_id: Any) -> Dict[str, Any]:
+        rows = self._rest_table("loans", "GET", {"select": "id,book_id,status", "id": f"eq.{loan_id}", "limit": "1"})
+        if not rows:
+            return {"ok": False, "error": "Loan not found"}
+        loan = rows[0]
+        self._rest_table(
+            "loans",
+            "PATCH",
+            {"id": f"eq.{loan_id}"},
+            {"status": "Returned", "returned_at": datetime.now().astimezone().isoformat()},
+            prefer="return=minimal",
+        )
+        if loan.get("book_id"):
+            b_rows = self._rest_table("books", "GET", {"select": "id,available,copies", "id": f"eq.{loan['book_id']}", "limit": "1"})
+            if b_rows:
+                b = b_rows[0]
+                avail = int(b.get("available") or 0)
+                copies = int(b.get("copies") or avail + 1)
+                if avail < copies:
+                    self._rest_table("books", "PATCH", {"id": f"eq.{b['id']}"}, {"available": avail + 1}, prefer="return=minimal")
+        return {"ok": True}
+
+    def delete_loan_by_id(self, loan_id: Any) -> Dict[str, Any]:
+        self._rest_table("loans", "DELETE", {"id": f"eq.{loan_id}"}, prefer="return=minimal")
+        return {"ok": True}
     def link_copy_barcode(self, book_id: str, barcode: str) -> Dict[str, Any]:
         clean_code = str(barcode or "").strip()
         if not clean_code:
