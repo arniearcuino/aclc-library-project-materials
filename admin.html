@@ -958,6 +958,41 @@
     .panel-subbar.open { display: block; }
     .ledger-table td[colspan] { text-align: center !important; padding: 32px 16px !important; color: #64748B !important; }
     .topbar-crumb, .breadcrumb, #activePanelLabel { display: none !important; }
+    .reports-bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .bento-span-5 { grid-column: span 5; }
+    .bento-span-4 { grid-column: span 4; }
+    .bento-span-3 { grid-column: span 3; }
+    @media (max-width: 1024px) {
+      .bento-span-5, .bento-span-4, .bento-span-3 { grid-column: span 12; }
+    }
+    .report-month-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border-radius: 8px;
+      padding: 5px 10px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.06);
+    }
+    .report-month-wrap select {
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      font-size: 13px;
+      font-weight: 600;
+      color: #0F172A;
+      height: 26px !important;
+      min-height: 26px !important;
+      padding: 0 4px !important;
+      cursor: pointer;
+      width: auto !important;
+    }
   </style>
 </head>
 <body>
@@ -1451,9 +1486,9 @@
         <section id="panel-reports" class="panel">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
             <div style="font-size:13px;color:#64748B;">Overview of library performance and key indicators.</div>
-            <div style="display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #CBD5E1;border-radius:8px;padding:4px 10px;box-shadow:0 1px 2px rgba(15,23,42,0.04);">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              <select id="reportMonthFilter" onchange="renderReports()" style="border:none;outline:none;background:transparent;font-size:13px;font-weight:600;color:#0F172A;height:28px;min-height:28px;padding:0 4px;cursor:pointer;">
+            <div class="report-month-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><circle cx="8" cy="14" r="1" fill="#2563EB"/><circle cx="12" cy="14" r="1" fill="#2563EB"/><circle cx="16" cy="14" r="1" fill="#2563EB"/></svg>
+              <select id="reportMonthFilter" onchange="renderReports()">
                 <option value="all">All Months</option>
                 <option value="0">January</option><option value="1">February</option><option value="2">March</option>
                 <option value="3">April</option><option value="4">May</option><option value="5">June</option>
@@ -1516,9 +1551,9 @@
             </div>
           </div>
 
-          <!-- Middle 3-Column Analytics Row -->
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-bottom:16px;">
-            <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
+          <!-- Middle Bento Analytics Row (5 / 4 / 3) -->
+          <div class="reports-bento-grid">
+            <div class="bento-span-5" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                 <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Monthly Loan Activity</h3>
                 <span style="font-size:11px;font-weight:600;color:#2563EB;background:#EFF6FF;padding:2px 8px;border-radius:999px;">2026</span>
@@ -1526,14 +1561,14 @@
               <div id="repMonthlyLineChart" style="flex:1;min-height:170px;display:flex;align-items:center;justify-content:center;"></div>
             </div>
 
-            <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
+            <div class="bento-span-4" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                 <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Loan Status Overview</h3>
               </div>
               <div id="repLoanDonutChart" style="flex:1;min-height:170px;display:flex;flex-direction:column;justify-content:center;"></div>
             </div>
 
-            <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
+            <div class="bento-span-3" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
                 <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Top 5 Students with Most Fines</h3>
                 <span style="font-size:11px;font-weight:700;color:#B91C1C;background:#FEE2E2;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0;">Unpaid Fines</span>
@@ -1542,9 +1577,9 @@
             </div>
           </div>
 
-          <!-- Bottom 3-Column Row -->
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-bottom:18px;">
-            <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
+          <!-- Bottom Bento Row (5 / 4 / 3) -->
+          <div class="reports-bento-grid" style="margin-bottom:18px;">
+            <div class="bento-span-5" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
                 <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Most Borrowed &amp; Reserved Books</h3>
                 <span style="font-size:11px;font-weight:700;color:#1D4ED8;background:#DBEAFE;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0;">Demand</span>
@@ -1553,7 +1588,7 @@
               <a href="javascript:void(0)" onclick="document.getElementById('repHistorySection').scrollIntoView({behavior:'smooth'})" style="display:inline-block;margin-top:12px;font-size:12px;font-weight:600;color:#2563EB;text-decoration:none;">View full report &rsaquo;</a>
             </div>
 
-            <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
+            <div class="bento-span-4" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
                 <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Most Damaged Books</h3>
                 <span style="font-size:11px;font-weight:700;color:#92400E;background:#FEF3C7;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0;">Damage Incidents</span>
@@ -1562,7 +1597,7 @@
               <a href="javascript:void(0)" onclick="document.getElementById('repHistorySection').scrollIntoView({behavior:'smooth'})" style="display:inline-block;margin-top:12px;font-size:12px;font-weight:600;color:#2563EB;text-decoration:none;">View full report &rsaquo;</a>
             </div>
 
-            <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
+            <div class="bento-span-3" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
                 <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Quick Summary</h3>
               </div>
