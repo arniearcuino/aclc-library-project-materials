@@ -97,22 +97,29 @@
       pointer-events: none;
       z-index: 1;
     }
+    .scan-nav-link { color: #E2E8F0; font-size: 13px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; padding: 0 14px; transition: background-color 0.12s ease; }
+    .scan-nav-link.is-active, .scan-nav-link:active { background: #991B1B !important; color: #ffffff !important; }
+    @media (max-width: 640px) {
+      #scannerHeader { padding: 0 10px !important; }
+      .scan-header-sub, .scan-header-div { display: none !important; }
+      .scan-nav-link { padding: 0 9px !important; font-size: 12px !important; }
+    }
   </style>
 </head>
 <body class="font-sans bg-[#F4F6FA] text-[#111827] antialiased min-h-screen flex flex-col overflow-x-hidden">
   <header id="scannerHeader" style="background:#0B244C;color:#fff;height:56px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #CF1D24;">
-    <div style="display:flex;align-items:center;gap:12px;">
-      <a href="/dashboard" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#fff;">
+    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+      <a href="/dashboard" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#fff;flex-shrink:0;">
         <img src="/aclc-logo-no-rim.png" alt="ACLC" width="28" height="28" style="object-fit:contain;display:block;" />
         <span style="font-weight:800;font-size:16px;letter-spacing:0.04em;">ACLC</span>
       </a>
-      <span style="width:1px;height:18px;background:rgba(255,255,255,0.22);"></span>
-      <span style="font-size:13px;font-weight:600;color:#E2E8F0;">AMA / ACLC Learning Commons</span>
+      <span class="scan-header-div" style="width:1px;height:18px;background:rgba(255,255,255,0.22);flex-shrink:0;"></span>
+      <span class="scan-header-sub" style="font-size:13px;font-weight:600;color:#E2E8F0;white-space:nowrap;">AMA / ACLC Learning Commons</span>
     </div>
-    <div style="display:flex;align-items:stretch;height:100%;">
-      <a href="/dashboard" style="color:#fff;font-size:13px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;padding:0 14px;background:#991B1B;">Dashboard</a>
-      <a href="/dashboard#catalog" style="color:#E2E8F0;font-size:13px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;padding:0 14px;">Catalog</a>
-      <a href="/admin" style="color:#E2E8F0;font-size:13px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;padding:0 14px;">Admin</a>
+    <div style="display:flex;align-items:stretch;height:100%;flex-shrink:0;">
+      <a href="/dashboard" class="scan-nav-link">Dashboard</a>
+      <a href="/dashboard#catalog" class="scan-nav-link">Catalog</a>
+      <a href="/admin" class="scan-nav-link">Admin</a>
       <span id="connStatus" hidden></span>
     </div>
   </header>
@@ -155,8 +162,12 @@
         <div class="relative bg-[#111827] aspect-[4/3] flex items-center justify-center overflow-hidden">
           <video id="cameraVideo" class="w-full h-full object-cover hidden" playsinline muted autoplay></video>
           <div id="cameraGuide" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div class="w-[78%] h-[42%] border-2 border-[#4ADE80]/80 rounded-[10px] shadow-[0_0_0_9999px_rgba(0,0,0,0.28)] flex items-end justify-center pb-1.5">
-              <span class="text-[11px] font-medium text-white/90 bg-black/50 px-2 py-0.5 rounded">Align barcode lines inside box</span>
+            <div class="relative w-[78%] h-[42%] shadow-[0_0_0_9999px_rgba(0,0,0,0.28)] flex items-end justify-center pb-1.5">
+              <span style="position:absolute;top:0;left:0;width:24px;height:24px;border-top:3px solid #F3C12E;border-left:3px solid #F3C12E;"></span>
+              <span style="position:absolute;top:0;right:0;width:24px;height:24px;border-top:3px solid #F3C12E;border-right:3px solid #F3C12E;"></span>
+              <span style="position:absolute;bottom:0;left:0;width:24px;height:24px;border-bottom:3px solid #F3C12E;border-left:3px solid #F3C12E;"></span>
+              <span style="position:absolute;bottom:0;right:0;width:24px;height:24px;border-bottom:3px solid #F3C12E;border-right:3px solid #F3C12E;"></span>
+              <span class="text-[11px] font-medium text-white/90 bg-black/50 px-2 py-0.5 rounded">Align barcode inside corners</span>
             </div>
           </div>
           <div id="cameraPlaceholder" class="text-center px-6 text-[#D1D5DB]">
@@ -186,7 +197,7 @@
 
       <!-- Manual Barcode Entry -->
       <form id="manualScanForm" class="flex gap-2">
-        <input id="manualCodeInput" type="text" required placeholder="Scan or enter resource code…" class="flex-1 h-[44px] bg-white border border-[#CBD5E1] rounded-[8px] px-3.5 text-[14px] tabular-nums focus:outline-none focus:border-[#0B244C]" />
+        <input id="manualCodeInput" type="text" required placeholder="Scan or type ISBN / book barcode…" class="flex-1 h-[44px] bg-white border border-[#CBD5E1] rounded-[8px] px-3.5 text-[14px] tabular-nums focus:outline-none focus:border-[#0B244C]" />
         <button type="submit" class="tactile-btn min-h-[44px] px-5 rounded-[8px] bg-[#0B244C] text-white text-[13.5px] font-semibold shrink-0">
           Scan
         </button>
@@ -270,7 +281,7 @@
       <!-- Resource Tags List (with Edit & Delete) -->
       <details id="savedBarcodesDetails" class="bg-white border border-[#E2E8F0] rounded-[12px] p-4 text-[13px]">
         <summary class="cursor-pointer font-semibold text-[#111827] flex items-center justify-between select-none">
-          <span>Resource Tags (<span id="savedBarcodesCount" class="tabular-nums">0</span>)</span>
+          <span>Catalog Books (<span id="savedBarcodesCount" class="tabular-nums">0</span>)</span>
           <span class="text-[12px] font-normal text-[#6B7280]">Tap to view / edit / delete</span>
         </summary>
         <div id="savedBarcodesList" class="mt-3 divide-y divide-[#F1F5F2]"></div>
@@ -1709,5 +1720,16 @@
       <polygon points="112,54 220,16 220,54" fill="#0B244C"></polygon>
     </svg>
   </footer>
+  <script>
+    document.querySelectorAll('.scan-nav-link').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        document.querySelectorAll('.scan-nav-link').forEach(l => l.classList.remove('is-active'));
+        link.classList.add('is-active');
+        const href = link.getAttribute('href');
+        setTimeout(() => { window.location.href = href; }, 90);
+      });
+    });
+  </script>
 </body>
 </html>
