@@ -1929,6 +1929,70 @@
       .search-form { flex-direction: column; gap: 8px; }
       .search-form .btn-search { width: 100%; margin-left: 0 !important; }
     }
+    /* Clean, Calm Home Dashboard Overrides */
+    .btn-signout { display: none !important; }
+    .hero-banner {
+      background: #0B244C !important;
+      background-image: none !important;
+    }
+    .hero-banner::before, .hero-banner::after, .hero-corner-ribbon { display: none !important; }
+    .kpi-grid {
+      display: flex !important;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px !important;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 12px 20px !important;
+      margin-bottom: 20px !important;
+    }
+    .kpi-card {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+    }
+    .kpi-icon-circle { display: none !important; }
+    .kpi-info { display: inline-flex !important; flex-direction: row !important; align-items: baseline !important; gap: 6px !important; }
+    .kpi-label { font-size: 13px !important; font-weight: 500 !important; color: #64748B !important; order: 2; }
+    .kpi-value { font-size: 15px !important; font-weight: 700 !important; color: #0F172A !important; order: 1; }
+    .kpi-value-row { display: inline-flex !important; align-items: baseline; gap: 8px; }
+    .kpi-due-link { color: #166534 !important; font-size: 12.5px !important; font-weight: 600 !important; }
+    .kpi-due-link.is-overdue { color: #CF1D24 !important; }
+    .loan-due { color: #64748B !important; font-weight: 500 !important; }
+    .loan-due.is-overdue { color: #CF1D24 !important; font-weight: 600 !important; }
+    .btn-renew[disabled] { background: transparent !important; border: none !important; color: #64748B !important; font-size: 11.5px !important; font-weight: 500 !important; padding: 0 !important; }
+    .loans-panel {
+      background-color: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 12px !important;
+      padding: 20px !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+    }
+    .loans-panel::before, .loans-panel::after { display: none !important; content: none !important; }
+    .receipt-dashed-foot { display: none !important; }
+    .content-grid, .dashboard-grid {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 20px !important;
+    }
+    .content-grid > .loans-panel, .dashboard-grid > .loans-panel { order: 1; width: 100% !important; }
+    .content-grid > .catalog-panel, .dashboard-grid > .catalog-panel,
+    .content-grid > section, .dashboard-grid > section { order: 2; width: 100% !important; }
+    .books-row {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 16px !important;
+      overflow: visible !important;
+    }
+    @media (max-width: 768px) {
+      .books-row { grid-template-columns: 1fr !important; }
+    }
   </style>
   <script src="config/env.js" onerror="void 0"></script>
 </head>
@@ -2021,6 +2085,7 @@
             <button type="button" class="dropdown-item" data-profile="Borrowing History" role="menuitem">Borrowing History</button>
             <button type="button" class="dropdown-item" data-profile="Library Card" role="menuitem">Library Card</button>
             <button type="button" class="dropdown-item" id="adminSettingsMenuItem" data-profile="Settings" role="menuitem" hidden>Settings</button>
+            <button type="button" class="dropdown-item" id="dropdownSignOutItem" data-profile="Sign Out" role="menuitem" style="border-top:1px solid #E2E8F0;margin-top:4px;padding-top:10px;color:#B91C1C;font-weight:600;">Sign Out</button>
           </div>
         </div>
 
@@ -2609,7 +2674,7 @@
           ? booksData
           : booksData.filter((b) => b.category === activeFilter);
 
-        booksRow.innerHTML = filtered.map((book) => `
+        booksRow.innerHTML = filtered.slice(0, 3).map((book) => `
           <article class="book-card">
             <div class="book-top">
               ${renderCoverMarkup(book)}
@@ -3303,7 +3368,7 @@
         if (dueSoonBtn) {
           const nowSim = new Date(Date.now() + simDaysOffset * 86400000);
           const dueSoonCount = activeLoans.filter(l => (new Date(l.dueDate) - nowSim) / 86400000 <= 3).length;
-          dueSoonBtn.textContent = dueSoonCount > 0 ? `${dueSoonCount} Due Soon ›` : 'All on time';
+          dueSoonBtn.textContent = dueSoonCount > 0 ? `${dueSoonCount} Due Soon ›` : 'All on time'; dueSoonBtn.classList.toggle('is-overdue', dueSoonCount > 0);
         }
         if (typeof renderOwedChartAndHistory === 'function') renderOwedChartAndHistory();
         const loansPanelActiveVal = document.getElementById('loansPanelActiveVal');
@@ -3818,6 +3883,7 @@
       document.getElementById('helpCalloutBtn').addEventListener('click', showHelpModal);
 
       // Sign Out -> /login
+      document.getElementById('dropdownSignOutItem')?.addEventListener('click', () => { try { localStorage.removeItem('aclc_student_session'); } catch (e) {} window.location.href = '/login'; });
       document.getElementById('signOutBtn').addEventListener('click', () => {
         try { localStorage.removeItem('aclc_student_session'); } catch (e) {}
         window.location.href = '/login';
