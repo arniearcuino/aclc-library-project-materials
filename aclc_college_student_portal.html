@@ -1335,11 +1335,15 @@
         if (submitBtn) submitBtn.disabled = true;
         if (window.showAclcLoader) showAclcLoader(authMode === 'signup' ? 'Creating account...' : 'Signing in...');
         try {
+          const ac = new AbortController();
+          const tmr = setTimeout(() => ac.abort(), 6000);
           const res = await fetch('/api/auth/student', {
+            signal: ac.signal,
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ mode: authMode, email, password, fullName, dept })
           });
+          clearTimeout(tmr);
           const data = await res.json().catch(() => ({}));
           if (res.ok && data.ok && data.student) {
             saveSessionAndRedirect({

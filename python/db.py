@@ -325,38 +325,49 @@ class LibraryDB:
         clean_email = str(email or "").strip().lower()
         if not clean_email or not password:
             return {"ok": False, "error": "Email and password are required."}
-        with self._lock:
-            row = self._conn.execute(
-                "SELECT student_id, full_name, email, course, password_hash FROM public.student_roster WHERE LOWER(TRIM(email)) = ? LIMIT 1",
-                (clean_email,),
-            ).fetchone()
-            if not row:
-                return {"ok": False, "error": "Email not found in Admin Excel Roster. Contact the Library Admin."}
-            row_d = dict(row)
-            sid = str(row_d.get("student_id") or "")
-            name = str(full_name or row_d.get("full_name") or clean_email.split("@")[0])
-            course = str(row_d.get("course") or dept or "BSIT")
-            stored_hash = str(row_d.get("password_hash") or "")
-            if mode == "signup":
-                new_hash = hash_password(password)
-                self._conn.execute(
-                    "UPDATE public.student_roster SET password_hash = ?, full_name = COALESCE(NULLIF(?, ''), full_name), updated_at = NOW() WHERE student_id = ?",
-                    (new_hash, name, sid),
-                )
-                self._conn.commit()
-                return {"ok": True, "student": {"studentId": sid, "fullName": name, "email": clean_email, "dept": course}}
-            # signin
-            if stored_hash:
-                if not verify_password(password, stored_hash):
-                    return {"ok": False, "error": "Invalid email or password."}
-            else:
-                # First-time signin before password_hash set: set it now
-                self._conn.execute(
-                    "UPDATE public.student_roster SET password_hash = ?, updated_at = NOW() WHERE student_id = ?",
-                    (hash_password(password), sid),
-                )
-                self._conn.commit()
-            return {"ok": True, "student": {"studentId": sid, "fullName": str(row_d.get("full_name") or name), "email": clean_email, "dept": course}}
+        base_url = self._conn.url
+        key = self._conn.service_role_key
+        q = urllib.parse.urlencode({"select": "student_id,full_name,email,course,password_hash", "email": f"ilike.{clean_email}", "limit": "1"})
+        req = urllib.request.Request(
+            f"{base_url}/rest/v1/student_roster?{q}",
+            headers={"apikey": key, "Authorization": f"Bearer {key}", "Accept": "application/json"},
+            method="GET",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=5.0) as resp:
+                rows = json.loads(resp.read().decode("utf-8"))
+        except Exception as exc:
+            return {"ok": False, "error": f"Roster lookup failed: {exc}"}
+        if not rows:
+            return {"ok": False, "error": "Email not found in Admin Excel Roster. Contact the Library Admin."}
+        row_d = rows[0]
+        sid = str(row_d.get("student_id") or "")
+        name = str(full_name or row_d.get("full_name") or clean_email.split("@")[0])
+        course = str(row_d.get("course") or dept or "BSIT")
+        stored_hash = str(row_d.get("password_hash") or "")
+
+        def _patch_roster(payload: Dict[str, Any]) -> None:
+            pq = urllib.parse.urlencode({"student_id": f"eq.{sid}"})
+            preq = urllib.request.Request(
+                f"{base_url}/rest/v1/student_roster?{pq}",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json", "Prefer": "return=minimal"},
+                method="PATCH",
+            )
+            try:
+                urllib.request.urlopen(preq, timeout=5.0).close()
+            except Exception:
+                pass
+
+        if mode == "signup":
+            _patch_roster({"password_hash": hash_password(password), "full_name": name})
+            return {"ok": True, "student": {"studentId": sid, "fullName": name, "email": clean_email, "dept": course}}
+        if stored_hash:
+            if not verify_password(password, stored_hash):
+                return {"ok": False, "error": "Invalid email or password."}
+        else:
+            _patch_roster({"password_hash": hash_password(password)})
+        return {"ok": True, "student": {"studentId": sid, "fullName": str(row_d.get("full_name") or name), "email": clean_email, "dept": course}}
 
     def list_books(self) -> List[Dict[str, Any]]:
         with self._lock:
