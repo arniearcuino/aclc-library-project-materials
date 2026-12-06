@@ -1127,7 +1127,7 @@
           <div class="breadcrumb">Library Administration / <strong id="activePanelLabel">Reservation Queue</strong></div>
         </div>
         <div class="topbar-right">
-          <span class="topbar-date tabular">December 6, 2026</span>
+          <span id="topbarLiveDate" class="topbar-date tabular"></span>
           <span class="topbar-sep topbar-date"></span>
         </div>
       </header>
@@ -2385,6 +2385,12 @@
       clearTimeout(window._adminToastTimer);
       window._adminToastTimer = setTimeout(() => { box.style.display = 'none'; }, 3400);
     };
+  </script>
+  <script>
+    (function(){
+      const d = document.getElementById('topbarLiveDate');
+      if (d) d.textContent = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    })();
   </script>
 </body>
 </html>
