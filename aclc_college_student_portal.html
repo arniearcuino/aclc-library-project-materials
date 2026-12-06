@@ -1256,6 +1256,7 @@
           });
           if (signupExtra) signupExtra.hidden = authMode !== 'signup';
           if (submitBtn) submitBtn.textContent = authMode === 'signup' ? 'Create Student Account' : 'Sign in';
+          const gb = document.getElementById('guestBtn'); if (gb) gb.style.display = authMode === 'signup' ? 'none' : '';
         });
       });
 
