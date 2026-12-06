@@ -1988,7 +1988,7 @@
             <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
           </svg>
           <span>Reserve Cart</span>
-          <span class="cart-badge" id="cartBadge">2</span>
+          <span class="cart-badge" id="cartBadge" hidden>0</span>
         </button>
           <div class="cart-preview" id="cartPreview" role="region" aria-label="Reserved resources quick preview">
             <div class="cart-preview-head">
@@ -3213,7 +3213,7 @@
         const finesKpiVal = document.getElementById('finesKpiVal');
         const receiptFinesVal = document.getElementById('receiptFinesVal');
 
-        if (cartBadge) cartBadge.textContent = String(pickupTotal);
+        if (cartBadge) { const cnt = Number(pickupTotal || 0); cartBadge.textContent = String(cnt); cartBadge.hidden = cnt === 0; cartBadge.style.display = cnt === 0 ? 'none' : ''; }
         if (borrowedKpiVal) borrowedKpiVal.textContent = String(activeLoans.length);
         const sidebarLoanList = document.getElementById('sidebarLoanList');
         if (sidebarLoanList) {
