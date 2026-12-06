@@ -2179,21 +2179,25 @@
     }
 
     function downloadRosterTemplate() {
-      if (window.XLSX && XLSX.utils) {
-        const ws = XLSX.utils.aoa_to_sheet([
-          ['Student ID', 'Full Name', 'Email', 'Course', 'Password'],
-          ['2024-00142', 'Juan Dela Cruz', 'j.delacruz@aclcormoc.edu.ph', 'BSIT', 'ACLC-2024-142'],
-          ['2024-00188', 'Elena Villanueva', 'e.villanueva@aclcormoc.edu.ph', 'BSCS', 'ACLC-2024-188']
-        ]);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Student Roster');
-        XLSX.writeFile(wb, 'ACLC_Ormoc_Student_Roster_Template.xlsx');
+      if (!window.XLSX || !XLSX.utils) {
+        showAdminToast('Excel library is still loading. Please try again.', true);
         return;
       }
-      alert('Excel library not loaded.');
+      const header = ['Student ID', 'Full Name', 'Email', 'Course', 'Password'];
+      const rows = (state && Array.isArray(state.roster) && state.roster.length > 0)
+        ? state.roster.map(r => [r.studentId || '', r.fullName || '', r.email || '', r.course || '', r.password || ''])
+        : [
+            ['2024-00142', 'Juan Dela Cruz', 'j.delacruz@aclcormoc.edu.ph', 'BSIT', 'ACLC-2024-142'],
+            ['2024-00188', 'Elena Villanueva', 'e.villanueva@aclcormoc.edu.ph', 'BSCS', 'ACLC-2024-188']
+          ];
+      const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Student Roster');
+      XLSX.writeFile(wb, 'ACLC_Ormoc_Student_Roster_Template.xlsx');
+      showAdminToast(state && state.roster && state.roster.length
+        ? `Downloaded Excel with ${state.roster.length} enrolled student(s).`
+        : 'Downloaded blank ACLC Student Roster Excel template.');
     }
-
-    // ==================== MODAL HELPERS ====================
     function openModal(id) {
       document.getElementById(id).classList.add('open');
     }
@@ -2368,6 +2372,18 @@
         box.className = 'status-box err';
         box.textContent = 'Network error: ' + (err.message || err);
       }
+    };
+  </script>
+  <div id="adminToastBox" style="position:fixed;bottom:20px;right:20px;z-index:10001;display:none;background:#0B244C;color:#fff;padding:12px 18px;border-radius:8px;font-size:13.5px;font-weight:600;box-shadow:0 8px 24px rgba(11,36,76,0.25);"></div>
+  <script>
+    window.showAdminToast = function(msg, isErr) {
+      const box = document.getElementById('adminToastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.style.background = isErr ? '#B91C1C' : '#0B244C';
+      box.style.display = 'block';
+      clearTimeout(window._adminToastTimer);
+      window._adminToastTimer = setTimeout(() => { box.style.display = 'none'; }, 3400);
     };
   </script>
 </body>
