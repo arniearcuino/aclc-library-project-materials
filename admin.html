@@ -1450,7 +1450,7 @@
         <!-- ==================== PANEL 6.5: REPORTS & ANALYTICS ==================== -->
         <section id="panel-reports" class="panel">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
-            <div style="font-size:13px;color:#475569;">Returned &amp; settled loans move here automatically after 4 seconds as read-only history.</div>
+            <div></div>
             <div style="display:flex;align-items:center;gap:8px;">
               <label for="reportMonthFilter" style="font-size:12.5px;font-weight:700;color:#0D1F38;">Month:</label>
               <select id="reportMonthFilter" onchange="renderReports()" style="padding:6px 10px;border:1px solid #CBD5E1;border-radius:6px;font-size:13px;background:#fff;color:#0F172A;">
@@ -1508,7 +1508,7 @@
             <div class="panel-body" style="padding:0;">
               <div class="table-wrap">
                 <table class="ledger-table">
-                  <thead><tr><th>Book</th><th>Student ID</th><th>Due Date</th><th>Status</th><th>Paid / Notes</th></tr></thead>
+                  <thead><tr><th>Book</th><th>By Whom</th><th>Due Date</th><th>Status</th><th>Paid / Notes</th></tr></thead>
                   <tbody id="reportHistoryTableBody"></tbody>
                 </table>
               </div>
@@ -1675,7 +1675,7 @@
     function pushAdminUndo(label, commitFn) {
       const snapshot = {
         label,
-        expiresAt: Date.now() + 30000,
+        expiresAt: Date.now() + 10000,
         committed: false,
         commitFn: commitFn || null,
         loans: JSON.parse(JSON.stringify(state.loans || [])),
@@ -1691,7 +1691,7 @@
           try { snapshot.commitFn(); } catch (e) {}
         }
         renderUndoPill();
-      }, 30000);
+      }, 10000);
       window._adminUndoStack.push(snapshot);
       renderUndoPill();
     }
@@ -2794,7 +2794,12 @@
             return `
               <tr>
                 <td><strong>${escapeHtml(l.book)}</strong></td>
-                <td class="tabular">${escapeHtml(l.studentId)}</td>
+                <td>${(() => {
+                  const sid = normalizeStudentId(l.studentId);
+                  const stu = (state.roster || []).find(r => normalizeStudentId(r.studentId).toLowerCase() === sid.toLowerCase());
+                  const who = (stu && stu.fullName) || l.borrowerName || '';
+                  return `${who ? `<strong>${escapeHtml(who)}</strong><div class="tabular" style="font-size:11px;color:#64748B;">${escapeHtml(l.studentId)}</div>` : `<span class="tabular">${escapeHtml(l.studentId)}</span>`}`;
+                })()}</td>
                 <td class="tabular">${formatDisplayDate(l.dueDate)}</td>
                 <td><span class="tag tag-green">Returned</span></td>
                 <td class="tabular">${paidAmt > 0 ? `<span style="color:#166534;font-weight:700;">Paid ${formatPeso(paidAmt)}</span>` : '₱0.00'}${l.fineNote ? `<div style="font-size:11px;color:#64748B;">${escapeHtml(l.fineNote)}</div>` : ''}</td>
@@ -3212,6 +3217,7 @@
               book: l.book || '',
               isbn: l.isbn || '',
               studentId: l.studentId || '',
+              borrowerName: l.borrowerName || '',
               dueDate: l.dueDate || '',
               status: l.status || 'Borrowed',
               fine: Number(l.fine || 0),

@@ -812,6 +812,7 @@ class LibraryDB:
                 "book": str(row.get("book_title") or ""),
                 "isbn": str(book_obj.get("isbn") or ""),
                 "studentId": sid or str(row.get("borrower_name") or ""),
+                "borrowerName": str(row.get("borrower_name") or ""),
                 "dueDate": str(row.get("due_date") or ""),
                 "status": str(row.get("status") or "Borrowed"),
                 "fine": float(row.get("damage_fee") or 0),
