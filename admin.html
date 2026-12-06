@@ -1600,6 +1600,96 @@
       lastCheckedStudentId: ''
     };
 
+    // ==================== 30-SECOND RECURRING CTRL+Z UNDO STACK ====================
+    window._adminUndoStack = [];
+    function ensureUndoPill() {
+      let pill = document.getElementById('adminUndoPill');
+      if (!pill) {
+        pill = document.createElement('div');
+        pill.id = 'adminUndoPill';
+        pill.style.cssText = 'display:none;position:fixed;bottom:20px;left:20px;z-index:10005;background:#0D1F38;color:#fff;padding:10px 14px;border-radius:8px;box-shadow:0 8px 24px rgba(13,31,56,0.28);font-size:13px;align-items:center;gap:12px;border:1px solid rgba(255,255,255,0.16);';
+        document.body.appendChild(pill);
+      }
+      return pill;
+    }
+    function renderUndoPill() {
+      const now = Date.now();
+      while (window._adminUndoStack.length && window._adminUndoStack[window._adminUndoStack.length - 1].expiresAt <= now) {
+        const expired = window._adminUndoStack.pop();
+        if (expired && typeof expired.commitFn === 'function' && !expired.committed) {
+          expired.committed = true;
+          try { expired.commitFn(); } catch (e) {}
+        }
+      }
+      const pill = ensureUndoPill();
+      if (!window._adminUndoStack.length) {
+        pill.style.display = 'none';
+        return;
+      }
+      const top = window._adminUndoStack[window._adminUndoStack.length - 1];
+      const secs = Math.max(1, Math.ceil((top.expiresAt - now) / 1000));
+      pill.innerHTML = `<span><strong>Ctrl+Z</strong> to undo: ${escapeHtml(top.label)} <span class="tabular" style="color:#FCD34D;">(${secs}s)</span></span><button type="button" onclick="undoLastAdminAction()" style="background:#D97706;color:#fff;border:none;border-radius:5px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;">Undo</button>`;
+      pill.style.display = 'flex';
+    }
+    function pushAdminUndo(label, commitFn) {
+      const snapshot = {
+        label,
+        expiresAt: Date.now() + 30000,
+        committed: false,
+        commitFn: commitFn || null,
+        loans: JSON.parse(JSON.stringify(state.loans || [])),
+        reservations: JSON.parse(JSON.stringify(state.reservations || [])),
+        catalog: JSON.parse(JSON.stringify(state.catalog || [])),
+        roster: JSON.parse(JSON.stringify(state.roster || []))
+      };
+      snapshot.timer = setTimeout(() => {
+        const idx = window._adminUndoStack.indexOf(snapshot);
+        if (idx >= 0) window._adminUndoStack.splice(idx, 1);
+        if (!snapshot.committed && typeof snapshot.commitFn === 'function') {
+          snapshot.committed = true;
+          try { snapshot.commitFn(); } catch (e) {}
+        }
+        renderUndoPill();
+      }, 30000);
+      window._adminUndoStack.push(snapshot);
+      renderUndoPill();
+    }
+    function undoLastAdminAction() {
+      const now = Date.now();
+      while (window._adminUndoStack.length && window._adminUndoStack[window._adminUndoStack.length - 1].expiresAt <= now) {
+        window._adminUndoStack.pop();
+      }
+      const snap = window._adminUndoStack.pop();
+      if (!snap) return;
+      if (snap.timer) clearTimeout(snap.timer);
+      snap.committed = true;
+      state.loans = snap.loans;
+      state.reservations = snap.reservations;
+      state.catalog = snap.catalog;
+      state.roster = snap.roster;
+      try { localStorage.setItem('aclc_student_roster', JSON.stringify(state.roster)); } catch (e) {}
+      renderAll();
+      if (state.lastCheckedStudentId && typeof checkClearance === 'function') checkClearance(true);
+      renderUndoPill();
+      showAdminToast(`Undone: ${snap.label}`);
+    }
+    setInterval(renderUndoPill, 1000);
+    window.addEventListener('beforeunload', () => {
+      window._adminUndoStack.forEach(s => {
+        if (!s.committed && typeof s.commitFn === 'function') { s.committed = true; try { s.commitFn(); } catch (e) {} }
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (window._adminUndoStack && window._adminUndoStack.length) {
+          e.preventDefault();
+          undoLastAdminAction();
+        }
+      }
+    });
+
     const panelNames = {
       reservations: 'Reservation Queue',
       fines: 'Fine Payment Desk',
@@ -1926,22 +2016,31 @@
         const fee = Number(l.fine || 0);
         const deduct = Math.min(fee, Math.max(0, remainingPay));
         if (deduct > 0) {
-          l.fine = Math.round(Math.max(0, fee - deduct) * 100) / 100;
           remainingPay = Math.round(Math.max(0, remainingPay - deduct) * 100) / 100;
           applied = Math.round((applied + deduct) * 100) / 100;
-          receiptLines.push({ book: l.book, paid: deduct, left: l.fine });
+          receiptLines.push({ book: l.book, paid: deduct, left: Math.round(Math.max(0, fee - deduct) * 100) / 100 });
+        }
+      });
+      pushAdminUndo(`Settle Fines (${formatPeso(applied)}): ${studentId}`, () => {
+        const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
+        fetch('/api/admin/loans/clear-fines', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
+          body: JSON.stringify({ studentId, amountPaid: applied })
+        }).catch(() => {});
+      });
+      remainingPay = cashPaid;
+      matchingLoans.forEach(l => {
+        const fee = Number(l.fine || 0);
+        const deduct = Math.min(fee, Math.max(0, remainingPay));
+        if (deduct > 0) {
+          l.fine = Math.round(Math.max(0, fee - deduct) * 100) / 100;
+          remainingPay = Math.round(Math.max(0, remainingPay - deduct) * 100) / 100;
         }
       });
       const remainingBalance = Math.round(Math.max(0, totalBefore - applied) * 100) / 100;
       const change = Math.round(Math.max(0, cashPaid - applied) * 100) / 100;
-
-      const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
-      fetch('/api/admin/loans/clear-fines', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
-        body: JSON.stringify({ studentId, amountPaid: applied })
-      }).catch(() => {});
 
       state.lastCheckedStudentId = studentId;
       renderAll();
@@ -2095,18 +2194,20 @@
       if (!pending || !pending.activeLoan) return;
       const { activeLoan, book } = pending;
       const readout = document.getElementById('scannerReadout');
-      activeLoan.status = 'Returned';
-      if (book && book.available < book.copies) {
-        book.available += 1;
-      }
-      if (activeLoan.serverId) {
+      const scanLoanId = activeLoan.serverId;
+      pushAdminUndo(`Scanner Return: ${activeLoan.book}`, () => {
+        if (!scanLoanId) return;
         const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
         fetch('/api/admin/loans/return', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
-          body: JSON.stringify({ loanId: activeLoan.serverId })
+          body: JSON.stringify({ loanId: scanLoanId })
         }).catch(() => {});
+      });
+      activeLoan.status = 'Returned';
+      if (book && book.available < book.copies) {
+        book.available += 1;
       }
       document.getElementById('scanBookBarcode').value = '';
       readout.className = 'status-box ok';
@@ -2123,6 +2224,7 @@
       const status = document.getElementById('loanStatus').value;
       const fine = Math.max(0, parseFloat(document.getElementById('loanFine').value) || 0);
 
+      pushAdminUndo(`Add Loan Record: ${bookTitle}`);
       const matchedBook = state.catalog.find(b => b.title.toLowerCase() === bookTitle.toLowerCase());
       state.loans.unshift({
         id: 'LN-' + (1001 + state.loans.length),
@@ -2179,21 +2281,23 @@
         showAdminToast(`Cannot mark returned while ${l.studentId} has unpaid fines (${formatPeso(pendingFine)}). Settle at Fine Payment Desk first.`, true);
         return;
       }
+      const loanIdForCommit = l.serverId;
+      pushAdminUndo(`Mark Returned: ${l.book}`, () => {
+        if (!loanIdForCommit) return;
+        const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
+        fetch('/api/admin/loans/return', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
+          body: JSON.stringify({ loanId: loanIdForCommit })
+        }).catch(() => {});
+      });
       l.status = 'Returned';
       const book = state.catalog.find(b =>
         (l.isbn && b.isbn.toLowerCase() === l.isbn.toLowerCase()) ||
         b.title.toLowerCase() === l.book.toLowerCase()
       );
       if (book && book.available < book.copies) book.available += 1;
-      if (l.serverId) {
-        const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
-        fetch('/api/admin/loans/return', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
-          body: JSON.stringify({ loanId: l.serverId })
-        }).catch(() => {});
-      }
       renderAll();
     }
 
@@ -2240,18 +2344,20 @@
       const reason = (document.getElementById('addFineReasonInput')?.value || '').trim();
       const l = state.loans[idx];
       if (l && amount > 0) {
-        l.fine = Number(l.fine || 0) + amount;
-        const label = reason ? `[${fineType}] ${reason}` : `[${fineType}]`;
-        l.fineNote = l.fineNote ? `${l.fineNote}; ${label}` : label;
-        if (l.serverId) {
+        const fineLoanId = l.serverId;
+        pushAdminUndo(`Add Fine (${formatPeso(amount)}): ${l.book}`, () => {
+          if (!fineLoanId) return;
           const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
           fetch('/api/admin/loans/fine', {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
-            body: JSON.stringify({ loanId: l.serverId, amount, fineType, reason })
+            body: JSON.stringify({ loanId: fineLoanId, amount, fineType, reason })
           }).catch(() => {});
-        }
+        });
+        l.fine = Number(l.fine || 0) + amount;
+        const label = reason ? `[${fineType}] ${reason}` : `[${fineType}]`;
+        l.fineNote = l.fineNote ? `${l.fineNote}; ${label}` : label;
       }
       closeModal('addFineModal');
       renderAll();
@@ -2272,16 +2378,19 @@
       const m = document.getElementById('loanConfirmModal');
       if (m) m.style.display = 'none';
       if (idx === undefined || idx === null || !state.loans[idx]) return;
-      const removed = state.loans.splice(idx, 1)[0];
-      if (removed && removed.serverId) {
+      const previewRemoved = state.loans[idx];
+      const delLoanId = previewRemoved ? previewRemoved.serverId : null;
+      pushAdminUndo(`Delete Loan: ${previewRemoved.book}`, () => {
+        if (!delLoanId) return;
         const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
         fetch('/api/admin/loans/delete', {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
-          body: JSON.stringify({ loanId: removed.serverId })
+          body: JSON.stringify({ loanId: delLoanId })
         }).catch(() => {});
-      }
+      });
+      const removed = state.loans.splice(idx, 1)[0];
       renderAll();
       showAdminToast(`Deleted loan record for "${removed.book}".`);
     }
