@@ -2259,7 +2259,7 @@
           <div class="kpi-info"><span class="kpi-label">Active Check-Outs</span><span class="kpi-value" id="loansPanelActiveVal">0</span></div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-info"><span class="kpi-label">2026 Total Owed</span><span class="kpi-value" id="loansPanelOwedVal">₱0.00</span></div>
+          <div class="kpi-info"><span class="kpi-label">2026 Total Paid</span><span class="kpi-value" id="loansPanelOwedVal">₱0.00</span></div>
         </div>
         <div class="kpi-card">
           <div class="kpi-info"><span class="kpi-label">Unpaid Balance</span><span class="kpi-value" id="loansPanelUnpaidVal">₱0.00</span></div>
@@ -3655,7 +3655,8 @@
         const loansPanelUnpaidVal = document.getElementById('loansPanelUnpaidVal');
         if (owedTotalNum) owedTotalNum.textContent = `₱${totalAll.toFixed(2)}`;
         if (owedBreakdownText) owedBreakdownText.textContent = `₱${totalLate} late · ₱${totalDamage} damages · ₱${totalUnpaid} unpaid`;
-        if (loansPanelOwedVal) loansPanelOwedVal.textContent = `₱${totalAll.toFixed(2)}`;
+        const totalPaid2026 = serverFineLogs.filter((f) => Number(f.paid)).reduce((sum, f) => sum + Number(f.amount || 0), 0);
+        if (loansPanelOwedVal) loansPanelOwedVal.textContent = `₱${totalPaid2026.toFixed(2)}`;
         if (loansPanelUnpaidVal) loansPanelUnpaidVal.textContent = `₱${totalUnpaid.toFixed(2)}`;
 
         const maxVal = Math.max(100, ...annualCharges.map(d => d.late + d.damage));
