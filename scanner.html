@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <base href="/" />
-  <title>Wireless Scanner — ACLC Library</title>
+  <title>Resource Check-In | Student Resource Hub</title>
   <link rel="icon" type="image/png" href="/aclc-logo-no-rim.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -51,6 +51,18 @@
       background-repeat: repeat-x;
       background-size: 16px 10px;
     }
+
+    body { background: #F6F5FF !important; }
+    #scannerHeader, #coverCapturePanel > header, #returnClearancePanel > header, #skyIdPanel > header { background: linear-gradient(115deg, #30246D, #5B4BDB) !important; }
+    #scannerHeader { border-bottom: 4px solid #FFC078; }
+    #scannerWorkspace > section, #newBookPanel, #mixedActionPanel, #savedBarcodesDetails, #scannerAuthGate { border-radius: 18px !important; border-color: #E4E1F7 !important; box-shadow: 0 12px 34px rgba(48, 36, 109, .08); }
+    #scannerWorkspace > section:first-of-type > div:first-child { background: linear-gradient(145deg, #211A4A, #373078) !important; }
+    .tactile-btn, [class*="bg-[#0B244C]"] { background-color: #5B4BDB !important; }
+    [class*="text-[#0B244C]"], [class*="border-[#0B244C]"] { color: #5142C5 !important; border-color: #BEB7F2 !important; }
+    [class*="bg-[#F4F6FA]"] { background-color: #F6F5FF !important; }
+    #newBookPanel input, #newBookPanel select, #manualCodeInput { border-radius: 12px !important; }
+    #newBookPanel h2 { color: #30246D !important; }
+    .tactile-btn { box-shadow: 0 4px 0 #342784; }
   </style>
 </head>
 <body class="font-sans bg-[#F4F6FA] text-[#111827] antialiased min-h-screen flex flex-col overflow-x-hidden">
@@ -58,12 +70,12 @@
     <div class="flex items-center gap-2.5 min-w-0">
       <img src="/aclc-logo-no-rim.png" alt="ACLC" width="32" height="32" class="w-8 h-8 rounded-full object-cover shrink-0" />
       <div class="min-w-0">
-        <h1 class="text-[15px] font-bold leading-tight truncate">Smart Barcode Scanner</h1>
-        <p class="text-[11.5px] text-[#F3C12E] truncate">Auto-detects New · Borrow · Return</p>
+        <h1 class="text-[15px] font-bold leading-tight truncate">Resource Check-In</h1>
+        <p class="text-[11.5px] text-[#F3C12E] truncate">Register · Check out · Check in</p>
       </div>
     </div>
     <div class="flex items-center gap-1.5 shrink-0">
-      <a href="/dashboard#catalog" class="inline-flex items-center justify-center whitespace-nowrap text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors" style="text-decoration:none;">Catalog</a>
+      <a href="/dashboard#catalog" class="inline-flex items-center justify-center whitespace-nowrap text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors" style="text-decoration:none;">Resources</a>
       <span id="connStatus" class="inline-flex items-center justify-center text-center whitespace-nowrap text-[11.5px] font-medium px-2.5 py-1 rounded-full bg-white/15 text-[#F3C12E]">Ready</span>
       <button id="scannerLogoutBtn" type="button" class="hidden inline-flex items-center justify-center text-center whitespace-nowrap text-[11.5px] font-medium px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors">Sign Out</button>
     </div>
@@ -74,12 +86,12 @@
     <section id="scannerAuthGate" class="hidden bg-white border border-[#E2E8F0] rounded-[12px] p-6 space-y-4">
       <div>
         <h2 class="text-[17px] font-semibold text-[#111827]">Admin Sign-In Required</h2>
-        <p class="text-[12.5px] text-[#6B7280] mt-1">Sign in with your librarian admin credentials to use the scanner.</p>
+        <p class="text-[12.5px] text-[#6B7280] mt-1">Sign in with your staff account to use the scanner.</p>
       </div>
       <form id="scannerAuthForm" class="space-y-3.5 text-[13px]">
         <div>
           <label for="scannerAuthEmail" class="block font-medium text-[#374151] mb-1">Admin Email</label>
-          <input id="scannerAuthEmail" type="email" autocomplete="email" required placeholder="librarian@aclc.edu.ph" class="w-full h-[44px] border border-[#CBD5E1] rounded-[8px] px-3 focus:outline-none focus:border-[#0B244C]" />
+          <input id="scannerAuthEmail" type="email" autocomplete="email" required placeholder="Staff email" class="w-full h-[44px] border border-[#CBD5E1] rounded-[8px] px-3 focus:outline-none focus:border-[#0B244C]" />
         </div>
         <div>
           <label for="scannerAuthPassword" class="block font-medium text-[#374151] mb-1">Password</label>
@@ -96,8 +108,8 @@
       <!-- Active Link-Copy Target Banner -->
       <div id="linkCopyBanner" class="hidden bg-[#ECFDF5] border border-[#6EE7B7] rounded-[10px] px-4 py-3 flex items-center justify-between gap-3 text-[12.5px]">
         <div class="min-w-0">
-          <div class="font-semibold text-[#065F46] truncate">Linking barcodes to: <span id="linkCopyBookTitle"></span></div>
-          <div id="linkCopyProgress" class="text-[#0B244C] tabular-nums">1/2 barcodes linked — scan next copy</div>
+          <div class="font-semibold text-[#065F46] truncate">Adding tags to: <span id="linkCopyBookTitle"></span></div>
+          <div id="linkCopyProgress" class="text-[#0B244C] tabular-nums">1/2 tags linked — scan next item</div>
         </div>
         <button type="button" id="deselectLinkCopyBtn" class="min-h-[34px] px-3 rounded-[6px] border border-[#6EE7B7] bg-white text-[#065F46] font-semibold shrink-0 hover:bg-[#D1FAE5]">Done</button>
       </div>
@@ -138,7 +150,7 @@
 
       <!-- Manual Barcode Entry -->
       <form id="manualScanForm" class="flex gap-2">
-        <input id="manualCodeInput" type="text" required placeholder="Scan or type barcode / ISBN..." class="flex-1 h-[44px] bg-white border border-[#CBD5E1] rounded-[8px] px-3.5 text-[14px] tabular-nums focus:outline-none focus:border-[#0B244C]" />
+        <input id="manualCodeInput" type="text" required placeholder="Scan or enter resource code…" class="flex-1 h-[44px] bg-white border border-[#CBD5E1] rounded-[8px] px-3.5 text-[14px] tabular-nums focus:outline-none focus:border-[#0B244C]" />
         <button type="submit" class="tactile-btn min-h-[44px] px-5 rounded-[8px] bg-[#0B244C] text-white text-[13.5px] font-semibold shrink-0">
           Scan
         </button>
@@ -148,29 +160,29 @@
       <section id="newBookPanel" class="hidden bg-white border border-[#E2E8F0] rounded-[12px] p-5 space-y-3.5">
         <div class="flex items-center justify-between">
           <div>
-            <span class="text-[11.5px] font-semibold uppercase tracking-wide text-[#0B244C]">New Barcode</span>
-            <h2 class="text-[16px] font-semibold text-[#111827]">Register Book</h2>
+            <span class="text-[11.5px] font-semibold uppercase tracking-wide text-[#0B244C]">Resource Tag</span>
+            <h2 class="text-[16px] font-semibold text-[#111827]">Add Learning Resource</h2>
           </div>
           <button type="button" id="cancelNewBookBtn" class="text-[12.5px] text-[#6B7280] hover:text-[#111827]">Cancel</button>
         </div>
         <form id="registerScannedBookForm" class="space-y-3 text-[13px]">
           <div>
-            <label for="regExistingBookInput" class="block font-medium text-[#0B244C] mb-1">Link to Existing Book (Optional — Adds Copy)</label>
-            <input id="regExistingBookInput" list="existingBooksDatalist" type="text" placeholder="Search existing title to add this barcode as a copy..." class="w-full h-[40px] border border-[#0B244C]/35 rounded-[8px] px-3 bg-[#F0FDF4]/50 focus:bg-white focus:outline-none focus:border-[#0B244C]" />
+            <label for="regExistingBookInput" class="block font-medium text-[#0B244C] mb-1">Attach to Existing Resource (Optional — Adds Copy)</label>
+            <input id="regExistingBookInput" list="existingBooksDatalist" type="text" placeholder="Search resources to link this tag to an existing item…" class="w-full h-[40px] border border-[#0B244C]/35 rounded-[8px] px-3 bg-[#F0FDF4]/50 focus:bg-white focus:outline-none focus:border-[#0B244C]" />
             <datalist id="existingBooksDatalist"></datalist>
             <input id="regExistingBookId" type="hidden" value="" />
           </div>
           <div>
-            <label for="regBookCode" class="block font-medium text-[#374151] mb-1">Barcode / ISBN</label>
+            <label for="regBookCode" class="block font-medium text-[#374151] mb-1">Resource Code</label>
             <input id="regBookCode" type="text" required class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3 tabular-nums bg-[#FAFBF9]" />
           </div>
           <div>
-            <label for="regBookTitle" class="block font-medium text-[#374151] mb-1">Book Name (Title)</label>
-            <input id="regBookTitle" type="text" required placeholder="Enter book title" class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3" />
+            <label for="regBookTitle" class="block font-medium text-[#374151] mb-1">Resource Name</label>
+            <input id="regBookTitle" type="text" required placeholder="Enter resource name" class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3" />
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label for="regBookAuthor" class="block font-medium text-[#374151] mb-1">Author</label>
+              <label for="regBookAuthor" class="block font-medium text-[#374151] mb-1">Subject / Course</label>
               <input id="regBookAuthor" type="text" placeholder="Optional" class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3" />
             </div>
             <div>
@@ -182,14 +194,14 @@
             <div class="flex items-center gap-2.5">
               <img id="newBookCoverThumb" src="" alt="" class="hidden w-9 h-16 rounded-[4px] object-cover border border-[#E2E8F0] shrink-0" />
               <label for="scannerCoverInput" class="tactile-secondary inline-flex items-center min-h-[40px] px-3.5 rounded-[8px] border border-[#CBD5E1] bg-[#FAFBF9] text-[12.5px] font-medium text-[#374151] cursor-pointer">
-                Retake Cover
+                Retake Photo
                 <input id="scannerCoverInput" type="file" accept="image/*" capture="environment" class="hidden" />
               </label>
             </div>
             <span id="scannerCoverStatus" class="text-[12px] text-[#6B7280] truncate">No cover photo</span>
           </div>
           <button type="submit" class="tactile-btn w-full min-h-[44px] rounded-[8px] bg-[#0B244C] text-white font-semibold">
-            Save Book &amp; Barcode
+            Save Resource &amp; Tag
           </button>
         </form>
       </section>
@@ -201,28 +213,28 @@
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
             <span id="mixedAvailTag" class="text-[11.5px] font-semibold uppercase tracking-wide text-[#0B244C]">Multiple Copies</span>
-            <h2 id="mixedBookTitle" class="text-[16px] font-semibold text-[#111827] truncate">Book Title</h2>
+            <h2 id="mixedBookTitle" class="text-[16px] font-semibold text-[#111827] truncate">Resource Name</h2>
           </div>
           <button type="button" id="cancelMixedBtn" class="text-[12.5px] text-[#6B7280] hover:text-[#111827] shrink-0">Cancel</button>
         </div>
         <div class="space-y-2 pt-1 border-t border-[#F1F5F2]">
-          <label for="mixedBorrowerSelect" class="block text-[12px] font-medium text-[#374151]">Return Copy — Select Borrower:</label>
+          <label for="mixedBorrowerSelect" class="block text-[12px] font-medium text-[#374151]">Select borrower to check in:</label>
           <select id="mixedBorrowerSelect" class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3 text-[13px] bg-white focus:outline-none focus:border-[#0B244C]"></select>
           <button type="button" id="mixedReturnSelectedBtn" class="tactile-btn w-full min-h-[42px] rounded-[8px] bg-[#0B244C] text-white text-[13px] font-semibold">
-            Return Selected Borrower's Copy
+            Check In Selected Item
           </button>
         </div>
         <div class="pt-2 border-t border-[#F1F5F2]">
           <button type="button" id="mixedBorrowBtn" class="tactile-secondary w-full min-h-[42px] rounded-[8px] border border-[#0284C7]/40 bg-[#F0F9FF] hover:bg-[#E0F2FE] text-[#0369A1] text-[13px] font-semibold">
-            Borrow Available Copy
+            Check Out Available Item
           </button>
         </div>
       </section>
 
-      <!-- Saved Barcodes List (with Edit & Delete) -->
+      <!-- Resource Tags List (with Edit & Delete) -->
       <details id="savedBarcodesDetails" class="bg-white border border-[#E2E8F0] rounded-[12px] p-4 text-[13px]">
         <summary class="cursor-pointer font-semibold text-[#111827] flex items-center justify-between select-none">
-          <span>Saved Barcodes (<span id="savedBarcodesCount" class="tabular-nums">0</span>)</span>
+          <span>Resource Tags (<span id="savedBarcodesCount" class="tabular-nums">0</span>)</span>
           <span class="text-[12px] font-normal text-[#6B7280]">Tap to view / edit / delete</span>
         </summary>
         <div id="savedBarcodesList" class="mt-3 divide-y divide-[#F1F5F2]"></div>
@@ -240,8 +252,8 @@
           </svg>
         </button>
         <div>
-          <h2 class="text-[15px] font-bold leading-tight">Capture Book Cover</h2>
-          <p id="coverCaptureCodeLabel" class="text-[12px] text-[#F3C12E] tabular-nums truncate max-w-[240px]">New barcode</p>
+          <h2 class="text-[15px] font-bold leading-tight">Add Resource Photo</h2>
+          <p id="coverCaptureCodeLabel" class="text-[12px] text-[#F3C12E] tabular-nums truncate max-w-[240px]">New resource tag</p>
         </div>
       </div>
       <button id="skipCoverCaptureBtn" type="button" class="text-[12.5px] font-medium px-3 py-1.5 rounded-[8px] bg-white/15 hover:bg-white/25 text-white">Skip</button>
@@ -252,7 +264,7 @@
         <video id="coverPreviewVideo" class="w-full h-full object-cover hidden" playsinline muted autoplay></video>
         <img id="coverCroppedPreview" src="" alt="Cropped cover preview" class="w-full h-full object-cover hidden" />
         <div id="coverCameraGuide" class="pointer-events-none absolute inset-3 border-2 border-dashed border-[#4ADE80]/85 rounded-[8px] flex items-end justify-center pb-2">
-          <span class="text-[11px] font-medium text-white bg-black/55 px-2.5 py-0.5 rounded">9:16 Book Cover Frame</span>
+          <span class="text-[11px] font-medium text-white bg-black/55 px-2.5 py-0.5 rounded">Resource Photo Frame</span>
         </div>
       </div>
 
@@ -277,18 +289,18 @@
         </svg>
         Back
       </button>
-      <span class="text-[12px] font-semibold tracking-wide uppercase text-[#DCFCE7]">Return Receipt</span>
+      <span class="text-[12px] font-semibold tracking-wide uppercase text-[#DCFCE7]">Check-In Receipt</span>
       <button type="button" id="cancelReturnBtn" class="min-h-[36px] px-2.5 rounded-[8px] text-[12.5px] text-white/80 hover:text-white hover:bg-white/10">Cancel</button>
     </header>
 
     <div class="w-full max-w-[420px] mx-auto px-4 mt-5">
       <div class="bg-white rounded-t-[12px] px-5 pt-5 pb-6 shadow-xl receipt-zigzag space-y-3.5">
         <div class="text-center pb-3 border-b-4 border-[#CF1D24] border-dashed border-[#CBD5E1]">
-          <div class="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]">ACLC College Ormoc City Library</div>
+          <div class="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]">ACLC Student Resource Hub</div>
           <div class="mt-1">
-            <span id="returnStatusTag" class="inline-block text-[11.5px] font-bold uppercase tracking-wide text-[#0369A1]">Currently Borrowed</span>
+            <span id="returnStatusTag" class="inline-block text-[11.5px] font-bold uppercase tracking-wide text-[#0369A1]">Currently Checked Out</span>
           </div>
-          <h2 id="returnBookTitle" class="mt-1 text-[17px] font-bold text-[#111827] leading-snug">Book Title</h2>
+          <h2 id="returnBookTitle" class="mt-1 text-[17px] font-bold text-[#111827] leading-snug">Resource Name</h2>
         </div>
 
         <div id="returnLoanMeta" class="text-[13px] divide-y divide-dashed divide-[#E2E8F0]"></div>
@@ -312,7 +324,7 @@
               Log Unpaid (No ID)
             </button>
             <button type="button" id="returnPayAndClearBtn" class="tactile-btn min-h-[44px] px-3 rounded-[8px] bg-[#0B244C] text-white text-[12.5px] font-semibold">
-              Pay Fine &amp; Return
+              Settle Charge &amp; Check In
             </button>
           </div>
         </div>
@@ -334,11 +346,11 @@
           </svg>
         </button>
         <div>
-          <h2 class="text-[15px] font-bold leading-tight">Scan Student / Member ID</h2>
-          <p id="skyBookSubtitle" class="text-[12px] text-[#E0F2FE] truncate max-w-[260px]">Borrowing book...</p>
+          <h2 class="text-[15px] font-bold leading-tight">Scan Student ID</h2>
+          <p id="skyBookSubtitle" class="text-[12px] text-[#E0F2FE] truncate max-w-[260px]">Checking out resource…</p>
         </div>
       </div>
-      <span class="text-[12px] font-medium px-2.5 py-1 rounded-full bg-white/20 text-white">Borrow Step 2</span>
+      <span class="text-[12px] font-medium px-2.5 py-1 rounded-full bg-white/20 text-white">Check-out step 2</span>
     </header>
 
     <div class="flex-1 w-full max-w-[480px] mx-auto px-4 py-5 space-y-4">
@@ -349,7 +361,7 @@
           <datalist id="scannerMemberSuggestions"></datalist>
           <div id="skyParsedPreview" class="hidden text-[12.5px] bg-[#F0F9FF] border border-[#BAE6FD] rounded-[8px] px-3 py-2 text-[#0C4A6E] space-y-0.5"></div>
           <div id="skyBlockedBox" class="hidden bg-[#FEF2F2] border border-[#FECACA] rounded-[8px] p-3.5 space-y-2.5 text-[12.5px]">
-            <div class="font-semibold text-[#B91C1C]">Blocked — Unpaid Fines / Overdue Books</div>
+            <div class="font-semibold text-[#B91C1C]">Account hold · unpaid charges</div>
             <div id="skyBlockedLogs" class="space-y-1 text-[#7F1D1D]"></div>
             <div class="grid grid-cols-2 gap-2 pt-1">
               <div>
@@ -361,37 +373,37 @@
               </div>
             </div>
             <button type="button" id="skyPayAndBorrowBtn" class="w-full min-h-[44px] rounded-[8px] bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold">
-              Pay Fine &amp; Borrow Book
+              Settle Charge &amp; Check Out Item
             </button>
           </div>
           <button type="submit" id="skyConfirmBorrowBtn" class="w-full min-h-[46px] rounded-[8px] bg-[#0284C7] hover:bg-[#0369A1] text-white text-[14px] font-semibold transition-colors">
-            Confirm Borrow
+            Confirm Check-Out
           </button>
         </form>
       </div>
     </div>
   </section>
 
-  <!-- Edit Saved Barcode Modal -->
+  <!-- Edit Resource Tag Modal -->
   <div id="editBarcodeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="editBarcodeTitle">
     <div class="bg-white rounded-[12px] border border-[#E2E8F0] shadow-xl w-full max-w-[400px] p-5">
       <div class="flex items-center justify-between pb-3 border-b-4 border-[#CF1D24] border-[#EEF2EF]">
-        <h3 id="editBarcodeTitle" class="text-[15px] font-semibold text-[#111827]">Edit Saved Barcode</h3>
+        <h3 id="editBarcodeTitle" class="text-[15px] font-semibold text-[#111827]">Edit Resource Tag</h3>
         <button type="button" id="closeEditBarcodeBtn" class="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-[8px] text-[#6B7280] hover:bg-[#F4F6FA]" aria-label="Close">&times;</button>
       </div>
       <form id="editBarcodeForm" class="mt-4 space-y-3 text-[13px]">
         <input type="hidden" id="editBookId" />
         <div>
-          <label for="editBookTitle" class="block font-medium text-[#374151] mb-1">Book Title</label>
+          <label for="editBookTitle" class="block font-medium text-[#374151] mb-1">Resource Name</label>
           <input id="editBookTitle" type="text" required class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3 focus:outline-none focus:border-[#0B244C]" />
         </div>
         <div>
-          <label for="editBookAuthor" class="block font-medium text-[#374151] mb-1">Author</label>
+          <label for="editBookAuthor" class="block font-medium text-[#374151] mb-1">Subject / Course</label>
           <input id="editBookAuthor" type="text" placeholder="e.g. Robert C. Martin" class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3 focus:outline-none focus:border-[#0B244C]" />
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label for="editBookIsbn" class="block font-medium text-[#374151] mb-1">ISBN / Barcode</label>
+            <label for="editBookIsbn" class="block font-medium text-[#374151] mb-1">Resource Code</label>
             <input id="editBookIsbn" type="text" required class="w-full h-[40px] border border-[#CBD5E1] rounded-[8px] px-3 tabular-nums focus:outline-none focus:border-[#0B244C]" />
           </div>
           <div>
@@ -411,12 +423,12 @@
     </div>
   </div>
 
-  <!-- Delete Saved Barcode Confirmation Modal -->
+  <!-- Delete Saved Resource Tag Confirmation Modal -->
   <div id="deleteConfirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmTitle">
     <div class="bg-white rounded-[12px] border border-[#E2E8F0] shadow-xl w-full max-w-[360px] p-5 space-y-3">
-      <h3 id="deleteConfirmTitle" class="text-[15px] font-semibold text-[#111827]">Delete Saved Barcode?</h3>
+      <h3 id="deleteConfirmTitle" class="text-[15px] font-semibold text-[#111827]">Delete Saved Resource Tag?</h3>
       <p class="text-[13px] text-[#4B5563]">
-        Are you sure you want to delete <strong id="deleteTargetName" class="text-[#111827]"></strong> (<span id="deleteTargetIsbn" class="tabular-nums"></span>)? This removes it from the scanner database and library catalog.
+        Are you sure you want to delete <strong id="deleteTargetName" class="text-[#111827]"></strong> (<span id="deleteTargetIsbn" class="tabular-nums"></span>)? This removes the resource and its tags from the system.
       </p>
       <div class="pt-2 flex justify-end gap-2">
         <button type="button" id="cancelDeleteBarcodeBtn" class="min-h-[40px] px-4 rounded-[8px] border border-[#CBD5E1] text-[#374151] font-medium hover:bg-[#F4F6FA]">Cancel</button>
@@ -997,7 +1009,7 @@
             if (thumb) { thumb.src = ''; thumb.classList.add('hidden'); }
             document.getElementById('scannerCoverStatus').textContent = 'No cover photo';
             openCoverCapturePanel(code);
-            showToast('New barcode — capture 9:16 book cover');
+            showToast('New resource tag — add a resource photo');
           } else if (data.status === 'available') {
             openSkyIdPanel(data.book);
           } else if (data.status === 'mixed') {
@@ -1020,7 +1032,7 @@
         document.getElementById('mixedBookTitle').textContent = book.title;
         document.getElementById('mixedAvailTag').textContent = `${book.available}/${book.copies} available · ${activeLoans.length} borrowed`;
         const borrowBtn = document.getElementById('mixedBorrowBtn');
-        borrowBtn.textContent = `Borrow Available Copy (${book.available} left)`;
+        borrowBtn.textContent = `Check Out Available Item (${book.available} left)`;
         borrowBtn.onclick = () => {
           hideActionPanels();
           openSkyIdPanel(book);
@@ -1438,7 +1450,7 @@
           const cropped = cropSourceTo9x16(coverVideo);
           if (cropped) {
             pendingCoverUrl = cropped;
-            showToast('Captured 9:16 book cover');
+            showToast('Resource photo captured');
             closeCoverCapturePanel(true);
           }
         });
@@ -1448,7 +1460,7 @@
           if (!file) return;
           try {
             pendingCoverUrl = await compressImageFile(file);
-            showToast('Cropped 9:16 book cover');
+            showToast('Resource photo cropped');
             closeCoverCapturePanel(true);
           } catch (_) {
             showToast('Could not crop cover photo');
@@ -1504,7 +1516,7 @@
             }),
           });
           const data = await res.json();
-          if (!res.ok || !data.ok) { showToast(data.error || 'Could not save book'); return; }
+          if (!res.ok || !data.ok) { showToast(data.error || 'Could not save resource'); return; }
           if (data.book) syncBookToSupabase('upsert', data.book);
           if (existingBookInput) existingBookInput.value = '';
           const idEl = document.getElementById('regExistingBookId');
@@ -1561,13 +1573,13 @@
           const data = await res.json();
           if (res.status === 409 && data.blocked) {
             await previewAndCheckId(rawId);
-            showToast('Blocked: settle overdue fine first');
+            showToast('Blocked: settle the outstanding charge first');
             return;
           }
-          if (!res.ok || !data.ok) { showToast(data.error || 'Borrow failed'); return; }
+          if (!res.ok || !data.ok) { showToast(data.error || 'Check-out failed'); return; }
           closeSkyIdPanel();
           loadSavedBarcodes();
-          showToast(`Borrowed "${data.book.title}" → ${data.borrower}`);
+          showToast(`Checked out "${data.book.title}" → ${data.borrower}`);
         }
 
         document.getElementById('skyBorrowForm').addEventListener('submit', (e) => {
@@ -1583,7 +1595,7 @@
             body: JSON.stringify({ code: activeReturnCode, loanId: activeReturnLoanId, payFine: false }),
           });
           const data = await res.json();
-          if (!res.ok || !data.ok) { showToast(data.error || 'Return failed'); return; }
+          if (!res.ok || !data.ok) { showToast(data.error || 'Check-in failed'); return; }
           hideActionPanels();
           loadSavedBarcodes();
           showToast(`Returned "${data.book.title}" (Cleared)`);
@@ -1596,7 +1608,7 @@
             body: JSON.stringify({ code: activeReturnCode, loanId: activeReturnLoanId, payFine: false }),
           });
           const data = await res.json();
-          if (!res.ok || !data.ok) { showToast(data.error || 'Return failed'); return; }
+          if (!res.ok || !data.ok) { showToast(data.error || 'Check-in failed'); return; }
           hideActionPanels();
           loadSavedBarcodes();
           showToast(`Returned & logged unpaid ₱${Number(data.fine_amount).toFixed(2)} fine`);
@@ -1628,10 +1640,10 @@
         if (initialCode) {
           setTimeout(() => handleScannedCode(initialCode, false), 150);
         } else if (initialAction === 'return') {
-          showToast('Scan the book barcode to open Return & Clearance');
+          showToast('Scan the resource tag to open Check-In & Account Status');
           document.getElementById('manualCodeInput')?.focus();
         } else if (initialAction === 'borrow') {
-          showToast('Scan the book barcode to issue reservation');
+          showToast('Scan the resource tag to issue a reservation');
           document.getElementById('manualCodeInput')?.focus();
         }
       });

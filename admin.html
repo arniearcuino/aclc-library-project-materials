@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ACLC College of Ormoc · Library Admin Desk</title>
+  <title>ACLC Student Resource Hub · Staff Desk</title>
   <link rel="icon" type="image/png" href="/aclc-logo-no-rim.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,11 +12,11 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --navy-primary: #0B244C;
-      --navy-deep: #071936;
-      --crimson: #CF1D24;
-      --gold: #F3C12E;
-      --bg: #F4F6FA;
+      --navy-primary: #5B4BDB;
+      --navy-deep: #30246D;
+      --crimson: #0F9D8A;
+      --gold: #FFC078;
+      --bg: #F6F5FF;
       --card: #FFFFFF;
       --border: #E2E8F0;
       --text: #0F172A;
@@ -38,7 +38,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 3px solid var(--crimson);
+      border-bottom: 4px solid var(--gold);
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand img { height: 36px; width: auto; }
@@ -102,6 +102,15 @@
     .queue-approve { display: grid; min-width: 175px; gap: 5px; }
     .queue-approve input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: 11px; }
     .queue-approve button:disabled { cursor: not-allowed; opacity: 0.55; }
+    .danger-zone { border: 1px solid #E7A3A3; border-left: 5px solid #B4233A; background: #FFF7F7; border-radius: 14px; padding: 20px; }
+    .danger-zone h3 { color: #8F1D32; margin-bottom: 8px; }
+    .danger-zone p, .danger-zone li { color: #5F2932; font-size: 13px; line-height: 1.55; }
+    .danger-zone ul { margin: 12px 0 16px 20px; }
+    .danger-controls { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-top: 18px; }
+    .danger-controls input { min-width: 240px; padding: 10px 12px; border: 1px solid #D9A2AA; border-radius: 8px; font: inherit; }
+    .btn-danger { background: #A51E35; color: white; border: 0; padding: 11px 16px; border-radius: 8px; font-weight: 800; cursor: pointer; }
+    .btn-danger:disabled { opacity: .45; cursor: not-allowed; }
+    .scan-hint { background: #F1EEFF; border: 1px solid #DDD7FF; border-radius: 10px; color: #393076; padding: 12px 14px; margin: 0 0 14px; font-size: 13px; line-height: 1.5; }
     footer { text-align: center; padding: 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); background: #fff; }
   </style>
 </head>
@@ -110,13 +119,13 @@
     <div class="brand">
       <img src="/aclc-logo-no-rim.png" alt="ACLC Logo">
       <div>
-        <div class="brand-title">ACLC College of Ormoc · Library Desk</div>
-        <div class="brand-sub">Supabase-Protected Admin &amp; Circulation</div>
+        <div class="brand-title">ACLC Student Resource Hub</div>
+        <div class="brand-sub">Student Services &amp; Resource Management</div>
       </div>
     </div>
     <div class="top-links">
-      <a href="/scan" class="top-btn">Mobile Scanner</a>
-      <a href="/dashboard#catalog" class="top-btn">Catalog</a>
+      <a href="/scan" class="top-btn">Resource Check-In</a>
+      <a href="/dashboard#catalog" class="top-btn">Resources</a>
       <a href="/dashboard" class="top-btn">Student Portal</a>
       <button type="button" id="adminLogoutBtn" class="top-btn" style="display:none;background:var(--crimson);border-color:var(--crimson);">Sign Out</button>
     </div>
@@ -124,12 +133,12 @@
 
   <!-- Dedicated Supabase Admin Login Gate -->
   <section id="adminLoginGate" class="auth-card">
-    <h2 class="panel-title">Librarian Admin Sign-In</h2>
+    <h2 class="panel-title">Staff Sign-In</h2>
     <p style="font-size:12.5px;color:var(--muted);margin-bottom:16px;">Only admin accounts registered in Supabase can access this desk.</p>
     <form id="adminLoginForm" style="display:grid;gap:12px;">
       <div class="field">
         <label for="adminEmail">Admin Email (Supabase)</label>
-        <input id="adminEmail" type="email" required placeholder="librarian@aclc.edu.ph">
+        <input id="adminEmail" type="email" required placeholder="Staff email">
       </div>
       <div class="field">
         <label for="adminPassword">Password</label>
@@ -143,95 +152,97 @@
   <main id="adminMainApp" class="container" style="display:none;">
     <div class="tabs" role="tablist">
       <button type="button" class="tab-btn active" data-tab="queue">Reservation Queue</button>
-      <button type="button" class="tab-btn" data-tab="fines">Fine Payment Desk</button>
-      <button type="button" class="tab-btn" data-tab="scanner">Scanner Borrow &amp; Return</button>
-      <button type="button" class="tab-btn" data-tab="history">Loan &amp; History</button>
-      <button type="button" class="tab-btn" data-tab="books">Catalog Books</button>
-      <button type="button" class="tab-btn" data-tab="roster">Student Excel Roster</button>
+      <button type="button" class="tab-btn" data-tab="fines">Overdue Charges</button>
+      <button type="button" class="tab-btn" data-tab="scanner">Resource Check-Out / In</button>
+      <button type="button" class="tab-btn" data-tab="history">Activity History</button>
+      <button type="button" class="tab-btn" data-tab="books">Learning Resources</button>
+      <button type="button" class="tab-btn" data-tab="roster">Student Roster</button>
+      <button type="button" class="tab-btn" data-tab="danger">Danger Zone</button>
     </div>
 
     <!-- 1. Reservation Queue (First-Come First-Served) -->
     <section id="tab-queue" class="panel active">
       <h2 class="panel-title">Reservation Queue (First-Come, First-Served)</h2>
-      <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">Verify the student's ID card. If they are first in line and have ₱0.00 unpaid fines, approve to issue the book.</p>
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">Verify the student ID. If they are first in line and have no unpaid charges, approve the resource checkout.</p>
       <table>
-        <thead><tr><th>Queue #</th><th>Book</th><th>Student</th><th>Status</th><th>Action</th></tr></thead>
+        <thead><tr><th>Queue #</th><th>Resource</th><th>Student</th><th>Status</th><th>Action</th></tr></thead>
         <tbody id="queueTableBody"></tbody>
       </table>
     </section>
 
-    <!-- 2. Fine Payment Desk -->
+    <!-- 2. Overdue Charges -->
     <section id="tab-fines" class="panel">
-      <h2 class="panel-title">Student Fine Payment &amp; Clearance</h2>
+      <h2 class="panel-title">Student Charges &amp; Account Status</h2>
       <div class="row">
         <div class="field">
-          <label for="payStudentId">Student ID or Library Barcode</label>
+          <label for="payStudentId">Student ID</label>
           <input id="payStudentId" type="text" placeholder="e.g. 2024-00142 or ACLC-LIB-2024-00142">
         </div>
         <button type="button" class="btn-primary" id="checkClearanceBtn">Check Clearance</button>
-        <button type="button" class="btn-gold" id="settleFinesBtn">Pay / Settle All Fines</button>
+        <button type="button" class="btn-gold" id="settleFinesBtn">Settle Outstanding Charges</button>
       </div>
-      <div id="clearanceResult" class="status-box">Enter a Student ID to inspect unpaid fines and clearance status.</div>
+      <div id="clearanceResult" class="status-box">Enter a student ID to check outstanding charges and account status.</div>
     </section>
 
     <!-- 3. Scanner Borrow & Return -->
     <section id="tab-scanner" class="panel">
-      <h2 class="panel-title">Barcode Borrow &amp; Return</h2>
+      <h2 class="panel-title">Resource Check-Out &amp; Check-In</h2>
+      <p class="scan-hint">Hardware scanner ready: scan a student ID, then scan the resource tag to check it out. To check an item in, scan its active resource tag. Scanners that send Enter are handled automatically.</p>
       <div class="row">
-        <div class="field"><label for="scanStudentId">Student ID</label><input id="scanStudentId" type="text" placeholder="e.g. 2024-00142"></div>
-        <div class="field"><label for="scanBookBarcode">Book Barcode / ISBN</label><input id="scanBookBarcode" type="text" placeholder="Scan or type barcode"></div>
-        <button type="button" class="btn-primary" id="scanBorrowBtn">Approve &amp; Borrow</button>
-        <button type="button" class="btn-crimson" id="scanReturnBtn">Return Book</button>
+        <div class="field"><label for="scanStudentId">Student ID (scan first for check-out)</label><input id="scanStudentId" type="text" autocomplete="off" placeholder="Scan student ID"></div>
+        <div class="field"><label for="scanBookBarcode">Resource Tag / Barcode</label><input id="scanBookBarcode" type="text" autocomplete="off" autocapitalize="off" placeholder="Scan resource tag"></div>
+        <button type="button" class="btn-primary" id="scanBorrowBtn">Check Out Scanned Item</button>
+        <button type="button" class="btn-crimson" id="scanReturnBtn">Check In Scanned Item</button>
       </div>
-      <div id="scanActionResult" class="status-box">Ready for barcode input.</div>
+      <div id="scanActionResult" class="status-box" role="status" aria-live="polite">Ready for scanner input. Focus either field, then scan.</div>
     </section>
 
     <!-- 4. Loan & History (Add Damages / Charges) -->
     <section id="tab-history" class="panel">
-      <h2 class="panel-title">Loan &amp; History (Add Damages / Charges)</h2>
+      <h2 class="panel-title">Activity History (Add Damages / Charges)</h2>
       <div class="row">
-        <div class="field"><label>Book Title</label><input id="histTitle" type="text" placeholder="Book title"></div>
+        <div class="field"><label>Resource Name</label><input id="histTitle" type="text" placeholder="Resource name"></div>
         <div class="field"><label>Student ID</label><input id="histStudent" type="text" placeholder="2024-00142"></div>
         <div class="field"><label>Due Date</label><input id="histDue" type="date"></div>
         <div class="field">
           <label>Status</label>
           <select id="histStatus">
-            <option value="Borrowed">Borrowed</option>
+            <option value="Borrowed">Checked out</option>
             <option value="Returned">Returned</option>
             <option value="Late">Late</option>
             <option value="Damaged">Damaged</option>
           </select>
         </div>
-        <div class="field"><label>Fine / Damage (₱)</label><input id="histFine" type="number" min="0" step="10" value="0"></div>
+        <div class="field"><label>Charge (₱)</label><input id="histFine" type="number" min="0" step="10" value="0"></div>
         <button type="button" class="btn-primary" id="addHistBtn">Add Record</button>
       </div>
       <table>
-        <thead><tr><th>Book</th><th>Student ID</th><th>Due Date</th><th>Status</th><th>Fine</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Resource</th><th>Student ID</th><th>Due Date</th><th>Status</th><th>Charge</th><th>Actions</th></tr></thead>
         <tbody id="histTableBody"></tbody>
       </table>
     </section>
 
-    <!-- 5. Catalog Books -->
+    <!-- 5. Learning Resources -->
     <section id="tab-books" class="panel">
-      <h2 class="panel-title">Catalog Books &amp; Barcodes</h2>
+      <h2 class="panel-title">Learning Resources &amp; Tags</h2>
       <div class="row">
-        <div class="field"><label>Title</label><input id="bkTitle" type="text" placeholder="Book title"></div>
-        <div class="field"><label>Author</label><input id="bkAuthor" type="text" placeholder="Author"></div>
+        <div class="field"><label>Resource Name</label><input id="bkTitle" type="text" placeholder="Resource name"></div>
+        <div class="field"><label>Instructor / Creator</label><input id="bkAuthor" type="text" placeholder="Instructor or creator"></div>
         <div class="field"><label>Category</label><input id="bkCategory" type="text" value="BSIT / CS"></div>
-        <div class="field"><label>ISBN / Barcode</label><input id="bkIsbn" type="text" placeholder="978-..."></div>
+        <div class="field"><label>Resource Code</label><input id="bkIsbn" type="text" placeholder="978-..."></div>
         <div class="field"><label>Copies</label><input id="bkCopies" type="number" min="1" value="1"></div>
-        <button type="button" class="btn-primary" id="addBookBtn">Add Book</button>
+        <button type="button" class="btn-primary" id="addBookBtn">Add Resource</button>
       </div>
       <table>
-        <thead><tr><th>Title</th><th>Author</th><th>Category</th><th>ISBN</th><th>Available</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Resource</th><th>Instructor / Creator</th><th>Subject</th><th>Resource Code</th><th>Available</th><th>Actions</th></tr></thead>
         <tbody id="booksTableBody"></tbody>
       </table>
     </section>
 
     <!-- 6. Student Excel Roster Import -->
     <section id="tab-roster" class="panel">
-      <h2 class="panel-title">Import Student ID &amp; Password Roster (Excel / CSV)</h2>
-      <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">Upload an Excel file (`.xlsx`, `.xls`, `.csv`) with columns: <strong>Student ID, Full Name, Email, Course, Password</strong>. Students must match this roster to sign in/up.</p>
+      <h2 class="panel-title">Student Roster (Excel / CSV)</h2>
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">Upload columns: <strong>Student ID, Full Name, Email, Course</strong>. The roster is saved in Supabase. This does not create Auth accounts. Password columns in old files are ignored; use Supabase Auth signup or invitations for accounts.</p>
       <div class="row">
         <div class="field">
           <label for="rosterFileInput">Excel / CSV File</label>
@@ -241,13 +252,36 @@
       </div>
       <div id="rosterStatus" class="status-box">No roster imported yet.</div>
       <table>
-        <thead><tr><th>Student ID</th><th>Full Name</th><th>Email</th><th>Course</th><th>Assigned Password</th></tr></thead>
+        <thead><tr><th>Student ID</th><th>Full Name</th><th>Email</th><th>Course</th></tr></thead>
         <tbody id="rosterTableBody"></tbody>
       </table>
     </section>
+
+    <section id="tab-danger" class="panel">
+      <h2 class="panel-title">Danger Zone</h2>
+      <div class="danger-zone">
+        <h3>Reset all student resource data</h3>
+        <p>This permanently clears operational records from the configured Supabase database.</p>
+        <ul>
+          <li>Resources, copy tags, checkout records, and reservation queues</li>
+          <li>Student member records, charges, and fine payment history</li>
+          <li>Calendar events, scan history, and the imported student roster</li>
+        </ul>
+        <p><strong>Admin accounts, Supabase Auth accounts, and service settings are preserved.</strong> This action cannot be undone. Export anything you need before continuing.</p>
+        <p style="margin-top:8px;">Reset access is limited to staff emails listed in the server <code>ADMIN_EMAIL</code> or <code>ADMIN_EMAILS</code> setting.</p>
+        <div class="danger-controls">
+          <div class="field">
+            <label for="resetConfirmInput">Type RESET ALL DATA to enable the reset</label>
+            <input id="resetConfirmInput" type="text" autocomplete="off" spellcheck="false" placeholder="RESET ALL DATA">
+          </div>
+          <button type="button" id="resetLibraryDataBtn" class="btn-danger" disabled>Reset all data</button>
+        </div>
+        <div id="resetDataStatus" class="status-box" role="status" aria-live="polite">No data has been reset.</div>
+      </div>
+    </section>
   </main>
 
-  <footer>ACLC College of Ormoc · Library Management Desk</footer>
+  <footer>ACLC Student Resource Hub</footer>
 
   <script>
     const ADMIN_SESSION_KEY = 'aclc_supabase_admin_session';
@@ -301,7 +335,10 @@
             errEl.textContent = d.error || 'Invalid admin credentials.';
           }
         }
-        if (ok) showAdminApp(true);
+        if (ok) {
+          showAdminApp(true);
+          if (typeof loadRoster === 'function') loadRoster().catch(err => { document.getElementById('rosterStatus').textContent = err.message || 'Could not load roster.'; });
+        }
         else errEl.style.display = 'block';
       } catch (err) {
         errEl.textContent = 'Connection error verifying Supabase admin account.';
@@ -404,7 +441,7 @@
       loadBooks();
     });
 
-    // 2. Fine Payment Desk
+    // 2. Overdue Charges
     async function refreshClearance(sid) {
       const box = document.getElementById('clearanceResult');
       const response = await fetch(`/api/members/clearance?studentId=${encodeURIComponent(sid)}`);
@@ -451,11 +488,15 @@
     });
 
     // 3. Scanner Borrow & Return
+    const scanStudentInput = document.getElementById('scanStudentId');
+    const scanCodeInput = document.getElementById('scanBookBarcode');
+    const scanResultBox = document.getElementById('scanActionResult');
+    let scannerActionBusy = false;
     async function runScanAction(endpoint) {
       const studentId = normalizeSid(document.getElementById('scanStudentId').value);
       const barcode = document.getElementById('scanBookBarcode').value.trim();
       const box = document.getElementById('scanActionResult');
-      if (!barcode) { box.textContent = 'Please enter or scan a book barcode.'; return; }
+      if (!barcode) { box.textContent = 'Please scan or enter a resource tag.'; return; }
       try {
         const res = await fetch(endpoint, {
           method: 'POST',
@@ -467,13 +508,59 @@
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || 'Action failed.');
         box.innerHTML = `<span class="badge badge-ok">Success</span> ${escapeHtml(data.message || data.book?.title || 'Scan recorded.')}`;
+        document.getElementById('scanBookBarcode').value = '';
         await Promise.all([renderQueue(), loadBooks()]);
+        document.getElementById('scanBookBarcode').focus();
       } catch (e) {
         box.innerHTML = `<span class="badge badge-err">Error</span> ${escapeHtml(e.message || 'Network error running scan action.')}`;
       }
     }
     document.getElementById('scanBorrowBtn').addEventListener('click', () => runScanAction('/api/scan/borrow'));
     document.getElementById('scanReturnBtn').addEventListener('click', () => runScanAction('/api/scan/return'));
+    async function processScannedResourceCode() {
+      const code = scanCodeInput.value.trim();
+      const studentId = normalizeSid(scanStudentInput.value);
+      if (!code || scannerActionBusy) return;
+      scannerActionBusy = true;
+      scanResultBox.textContent = 'Reading resource tag…';
+      try {
+        const response = await fetch(`/api/scan/lookup?code=${encodeURIComponent(code)}`);
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.error || 'Could not read this tag.');
+        if (data.status === 'borrowed') {
+          await runScanAction('/api/scan/return');
+        } else if (data.status === 'available' || data.status === 'mixed') {
+          if (!studentId) {
+            scanResultBox.textContent = 'Resource is available. Scan the student ID now to complete check-out.';
+            scanStudentInput.focus();
+          } else {
+            await runScanAction('/api/scan/borrow');
+          }
+        } else if (data.status === 'new') {
+          scanResultBox.textContent = 'No resource matches this tag. Add the item in Learning Resources or use Resource Check-In to register it.';
+        } else {
+          scanResultBox.textContent = 'No active resource found for this scan.';
+        }
+      } catch (error) {
+        scanResultBox.textContent = error.message || 'Could not read this tag.';
+      } finally {
+        scannerActionBusy = false;
+      }
+    }
+    scanStudentInput.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      if (scanCodeInput.value.trim()) processScannedResourceCode();
+      else scanCodeInput.focus();
+    });
+    scanCodeInput.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      processScannedResourceCode();
+    });
+    document.querySelector('[data-tab="scanner"]').addEventListener('click', () => {
+      window.setTimeout(() => scanCodeInput.focus(), 0);
+    });
 
     // 4. Loan & History
     const HIST_KEY = 'aclc_admin_history_records';
@@ -513,7 +600,7 @@
     });
     renderHistoryTable();
 
-    // 5. Catalog Books
+    // 5. Learning Resources
     async function loadBooks() {
       const tbody = document.getElementById('booksTableBody');
       try {
@@ -556,32 +643,100 @@
 
     // 6. Student Excel Roster Import
     const ROSTER_KEY = 'aclc_student_roster';
-    let roster = JSON.parse(localStorage.getItem(ROSTER_KEY) || '[]');
+    // Remove legacy browser-stored rosters, which included plaintext passwords.
+    localStorage.removeItem(ROSTER_KEY);
+    let roster = [];
+    function rosterAuthHeaders() {
+      let token = '';
+      try { token = JSON.parse(localStorage.getItem(ADMIN_SESSION_KEY) || '{}').token || ''; } catch (_) {}
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    }
     function renderRoster() {
       const tbody = document.getElementById('rosterTableBody');
       const st = document.getElementById('rosterStatus');
-      st.textContent = roster.length ? `Loaded ${roster.length} student(s) from Excel roster.` : 'No roster imported yet.';
+      st.textContent = roster.length ? `${roster.length} student(s) stored in Supabase.` : 'No students in the Supabase roster yet.';
       tbody.innerHTML = roster.map(r => `
-        <tr><td><strong>${r.studentId}</strong></td><td>${r.fullName}</td><td>${r.email}</td><td>${r.course}</td><td><code>${r.password}</code></td></tr>
+        <tr><td><strong>${escapeHtml(r.student_id || r.studentId || '')}</strong></td><td>${escapeHtml(r.full_name || r.fullName || '')}</td><td>${escapeHtml(r.email || '')}</td><td>${escapeHtml(r.course || '')}</td></tr>
       `).join('');
+    }
+    async function loadRoster() {
+      const st = document.getElementById('rosterStatus');
+      st.textContent = 'Loading roster from Supabase…';
+      const response = await fetch('/api/admin/roster', { headers: rosterAuthHeaders() });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Could not load the Supabase roster.');
+      roster = Array.isArray(data.students) ? data.students : [];
+      renderRoster();
     }
     document.getElementById('importRosterBtn').addEventListener('click', async () => {
       const file = document.getElementById('rosterFileInput').files[0];
       if (!file) return;
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: 'array' });
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
-      roster = rows.map(r => ({
-        studentId: String(r['Student ID'] || r['studentId'] || r['ID'] || '').trim(),
-        fullName: String(r['Full Name'] || r['Name'] || r['fullName'] || '').trim(),
-        email: String(r['Email'] || r['Student Email'] || r['email'] || '').trim(),
-        course: String(r['Course'] || r['Course / Year'] || '').trim(),
-        password: String(r['Password'] || r['password'] || '').trim()
-      })).filter(r => r.studentId);
-      localStorage.setItem(ROSTER_KEY, JSON.stringify(roster));
-      renderRoster();
+      const st = document.getElementById('rosterStatus');
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+        const students = rows.map(r => ({
+          studentId: String(r['Student ID'] || r['studentId'] || r['ID'] || '').trim(),
+          fullName: String(r['Full Name'] || r['Name'] || r['fullName'] || '').trim(),
+          email: String(r['Email'] || r['Student Email'] || r['email'] || '').trim(),
+          course: String(r['Course'] || r['Course / Year'] || '').trim()
+        })).filter(r => r.studentId && r.fullName);
+        if (!students.length) throw new Error('No usable rows found. Include Student ID and Full Name columns.');
+        const response = await fetch('/api/admin/roster/import', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...rosterAuthHeaders() },
+          body: JSON.stringify({ students })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.error || 'Roster import failed.');
+        roster = Array.isArray(data.students) ? data.students : [];
+        st.textContent = `Imported or updated ${data.imported} student(s) in Supabase. Password columns were ignored.`;
+        document.getElementById('rosterTableBody').innerHTML = roster.map(r => `
+          <tr><td><strong>${escapeHtml(r.student_id || '')}</strong></td><td>${escapeHtml(r.full_name || '')}</td><td>${escapeHtml(r.email || '')}</td><td>${escapeHtml(r.course || '')}</td></tr>
+        `).join('');
+      } catch (err) {
+        st.textContent = err.message || 'Roster import failed.';
+      }
     });
-    renderRoster();
+    const resetConfirmInput = document.getElementById('resetConfirmInput');
+    const resetDataButton = document.getElementById('resetLibraryDataBtn');
+    const resetDataStatus = document.getElementById('resetDataStatus');
+    resetConfirmInput.addEventListener('input', () => {
+      resetDataButton.disabled = resetConfirmInput.value !== 'RESET ALL DATA';
+    });
+    resetDataButton.addEventListener('click', async () => {
+      if (resetConfirmInput.value !== 'RESET ALL DATA') return;
+      resetDataButton.disabled = true;
+      resetDataButton.textContent = 'Resetting…';
+      resetDataStatus.textContent = 'Clearing resource and student records…';
+      try {
+        const response = await fetch('/api/admin/reset-data', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...rosterAuthHeaders() },
+          body: JSON.stringify({ confirmation: resetConfirmInput.value })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.error || 'Database reset failed.');
+        localStorage.removeItem('aclc_admin_history_records');
+        roster = [];
+        document.getElementById('rosterTableBody').innerHTML = '';
+        document.getElementById('histTableBody').innerHTML = '';
+        await Promise.all([renderQueue(), loadBooks()]);
+        resetConfirmInput.value = '';
+        resetDataStatus.textContent = data.message || 'All resource and student data was cleared.';
+      } catch (err) {
+        resetDataStatus.textContent = err.message || 'Database reset failed.';
+      } finally {
+        resetDataButton.textContent = 'Reset all data';
+        resetDataButton.disabled = resetConfirmInput.value !== 'RESET ALL DATA';
+      }
+    });
+    if (localStorage.getItem(ADMIN_SESSION_KEY)) {
+      loadRoster().catch(err => { document.getElementById('rosterStatus').textContent = err.message || 'Could not load roster.'; });
+    } else {
+      document.getElementById('rosterStatus').textContent = 'Sign in as an authorized admin to load the Supabase roster.';
+    }
   </script>
 </body>
 </html>

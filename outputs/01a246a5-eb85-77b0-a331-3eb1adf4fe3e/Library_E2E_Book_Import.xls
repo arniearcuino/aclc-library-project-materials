@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Worksheet ss:Name="Books"><Table><Row><Cell><Data ss:Type="String">Title</Data></Cell><Cell><Data ss:Type="String">Author</Data></Cell><Cell><Data ss:Type="String">ISBN</Data></Cell><Cell><Data ss:Type="String">Category</Data></Cell><Cell><Data ss:Type="String">Copies</Data></Cell><Cell><Data ss:Type="String">Available</Data></Cell><Cell><Data ss:Type="String">Updated At</Data></Cell></Row>
+<Row><Cell><Data ss:Type="String">E2E TEST BOOK - DELETE AFTER TEST</Data></Cell><Cell><Data ss:Type="String">Test Author</Data></Cell><Cell><Data ss:Type="String">E2E-20261206-001</Data></Cell><Cell><Data ss:Type="String">Integration Test</Data></Cell><Cell><Data ss:Type="Number">1</Data></Cell><Cell><Data ss:Type="Number">1</Data></Cell><Cell><Data ss:Type="String">2026-12-06</Data></Cell></Row>
+</Table></Worksheet>
+</Workbook>

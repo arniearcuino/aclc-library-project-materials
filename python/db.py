@@ -10,6 +10,7 @@ import secrets
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
@@ -123,6 +124,65 @@ class LibraryDB:
             raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required")
         self._lock = threading.Lock()
         self._conn = SupabaseSqlConnection(supabase_url, supabase_service_role_key)
+
+    def list_student_roster(self) -> List[Dict[str, Any]]:
+        return self._request_student_roster("GET")
+
+    def upsert_student_roster(self, rows: List[Dict[str, str]]) -> int:
+        now = datetime.now().astimezone().isoformat()
+        payload = [
+            {
+                "student_id": row["student_id"],
+                "full_name": row["full_name"],
+                "email": row["email"],
+                "course": row["course"],
+                "updated_at": now,
+            }
+            for row in rows
+        ]
+        self._request_student_roster("POST", payload)
+        return len(rows)
+
+    def reset_library_data(self) -> None:
+        """Clear operational student-resource records while preserving admin access and settings."""
+        with self._lock:
+            self._conn.execute(
+                "TRUNCATE TABLE public.fines, public.fine_logs, public.reservations, public.loans, "
+                "public.book_copies, public.books, public.members, public.calendar_events, "
+                "public.notifications, public.scan_events, public.student_roster "
+                "RESTART IDENTITY CASCADE"
+            )
+            self._conn.commit()
+
+    def _request_student_roster(self, method: str, payload: Optional[List[Dict[str, str]]] = None) -> List[Dict[str, Any]]:
+        columns = "student_id,full_name,email,course,created_at,updated_at"
+        query = urllib.parse.urlencode({"select": columns, "order": "student_id.asc"})
+        url = f"{self._conn.url}/rest/v1/student_roster?{query}"
+        body = json.dumps(payload).encode("utf-8") if payload is not None else None
+        headers = {
+            "apikey": self._conn.service_role_key,
+            "Authorization": f"Bearer {self._conn.service_role_key}",
+            "Accept": "application/json",
+        }
+        if payload is not None:
+            url += "&on_conflict=student_id"
+            headers["Content-Type"] = "application/json"
+            headers["Prefer"] = "resolution=merge-duplicates,return=representation"
+        request = urllib.request.Request(url, data=body, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(request, timeout=15.0) as response:
+                result = json.loads(response.read().decode("utf-8"))
+        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError) as exc:
+            detail = ""
+            if isinstance(exc, urllib.error.HTTPError):
+                try:
+                    detail = exc.read().decode("utf-8", errors="replace")
+                except OSError:
+                    pass
+            raise RuntimeError(f"Supabase roster request failed: {detail or exc}") from exc
+        if not isinstance(result, list):
+            raise RuntimeError("Supabase returned an invalid roster response.")
+        return result
 
     def ensure_admin(self, email: str, password: str) -> None:
         clean_email = str(email or "").strip().lower()

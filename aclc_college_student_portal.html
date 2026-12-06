@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/png" href="assets/aclc-favicon.png" />
-  <title>ACLC College of Ormoc · Student Portal</title>
+  <title>ACLC Student Resource Hub · Sign In</title>
 
   <!-- Google Fonts: Plus Jakarta Sans & Montserrat -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,11 +19,11 @@
        CSS DESIGN TOKENS & BASE RESET
        ========================================================= */
     :root {
-      --navy-primary: #0d224a;
-      --navy-hover: #142f63;
-      --crimson-accent: #d11e31;
-      --gold-highlight: #f4c429;
-      --text-navy: #0d224a;
+      --navy-primary: #5142C5;
+      --navy-hover: #30246D;
+      --crimson-accent: #0F9D8A;
+      --gold-highlight: #FFC078;
+      --text-navy: #5142C5;
       --text-muted: #6b7a90;
       --input-border: #d1d8e3;
       --right-bg: #ffffff;
@@ -448,7 +448,7 @@
       width: 108px;
       height: 4px;
       border-radius: 2px;
-      background: linear-gradient(90deg, #0d224a 50%, #d11e31 50%);
+      background: linear-gradient(90deg, #5142C5 50%, #0F9D8A 50%);
       margin-bottom: 24px;
     }
 
@@ -892,17 +892,17 @@
          ========================================================= -->
     <main class="split-body">
       <!-- LEFT HERO PANEL (62.5%) -->
-      <section class="hero-panel" aria-label="ACLC College Campus Library Overview">
+      <section class="hero-panel" aria-label="ACLC Student Resource Hub Overview">
         <div class="hero-content">
           <h1 class="hero-headline">
-            Your campus library,<br />
+            Your learning resources,<br />
             <span class="highlight-gold">ready</span> when you are.
           </h1>
 
           <div class="hero-red-bar" aria-hidden="true"></div>
 
           <p class="hero-subheadline">
-            Search textbooks, reserve quiet study tables, and keep track of your active book loans at ACLC College of Ormoc.
+            Find course materials, reserve shared learning resources, and track items checked out to you.
           </p>
 
           <!-- Three Glassmorphic Stat Cards -->
@@ -915,7 +915,7 @@
               </svg>
               <div class="stat-body">
                 <div class="stat-value-lg" id="statVolumesCount">—</div>
-                <div class="stat-label">Volumes in catalog</div>
+                <div class="stat-label">Resources available</div>
               </div>
             </div>
 
@@ -926,8 +926,8 @@
                 <polyline points="12 7 12 12 15.5 14"></polyline>
               </svg>
               <div class="stat-body">
-                <div class="stat-value-hours">08:00 AM – 06:00 PM</div>
-                <div class="stat-label">Mon – Sat desk hours</div>
+                <div class="stat-value-hours">Reserve online</div>
+                <div class="stat-label">Join a pickup queue</div>
               </div>
             </div>
 
@@ -949,7 +949,7 @@
                   <span class="stat-value-lg" id="statCsItCount">—</span>
                   <span class="stat-badge">New</span>
                 </div>
-                <div class="stat-label">CS &amp; IT arrivals</div>
+                <div class="stat-label">Tech resources</div>
               </div>
             </div>
           </div>
@@ -1086,9 +1086,9 @@
         <!-- Bottom-Right Decorative Diagonal Ribbons -->
         <svg class="corner-ribbons" viewBox="0 0 500 95" preserveAspectRatio="none" aria-hidden="true">
           <!-- Thin crimson red diagonal stripe -->
-          <polygon points="175,95 500,12 500,28 215,95" fill="#D11E31" />
+          <polygon points="175,95 500,12 500,28 215,95" fill="#0F9D8A" />
           <!-- Deep navy triangular wedge directly underneath -->
-          <polygon points="215,95 500,28 500,95" fill="#0D224A" />
+          <polygon points="215,95 500,28 500,95" fill="#5142C5" />
         </svg>
       </section>
     </main>
@@ -1100,14 +1100,12 @@
   <!-- Help Modal (Hidden by default) -->
   <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
     <div class="modal-card">
-      <h3 class="modal-title" id="helpModalTitle">Library Portal Help</h3>
+      <h3 class="modal-title" id="helpModalTitle">Student Resource Hub Help</h3>
       <p class="modal-text">
-        Use your official ACLC College of Ormoc Student ID and portal password to manage book loans and access digital references. Need help? Call (053) 560 8000 or visit 3 Kananga-Ormoc Road, Ormoc.
+        Use your student account to browse course resources, place reservations, and manage checked-out items. For account help, contact your course coordinator.
       </p>
       <ul class="modal-list">
-        <li><strong>Desk Hours:</strong> Monday – Saturday, 08:00 AM – 06:00 PM</li>
-        <li><strong>Location:</strong> Main Campus Library, 2nd Floor</li>
-        <li><strong>Support:</strong> library@aclc.edu.ph</li>
+
       </ul>
       <button type="button" class="modal-close-btn" data-close-modal="helpModal">Close</button>
     </div>
@@ -1116,11 +1114,11 @@
   <!-- Guest Preview Modal (Hidden by default) -->
   <div class="modal-backdrop" id="guestModal" role="dialog" aria-modal="true" aria-labelledby="guestModalTitle">
     <div class="modal-card">
-      <h3 class="modal-title" id="guestModalTitle">Guest Catalog Preview</h3>
+      <h3 class="modal-title" id="guestModalTitle">Guest Resource Preview</h3>
       <p class="modal-text">
-        You are entering the ACLC College of Ormoc Library Catalog in read-only guest mode. Guests can search <span id="guestVolumesCount">—</span> volumes and view availability, including <span id="guestCsItCount">—</span> CS &amp; IT arrivals.
+        You are viewing the ACLC Student Resource Hub in guest mode. Guests can browse <span id="guestVolumesCount">—</span> resources and view availability, including <span id="guestCsItCount">—</span> CS &amp; IT arrivals.
       </p>
-      <button type="button" class="modal-close-btn" id="continueGuestBtn" data-close-modal="guestModal">Continue to Catalog</button>
+      <button type="button" class="modal-close-btn" id="continueGuestBtn" data-close-modal="guestModal">Continue to Resources</button>
     </div>
   </div>
 
@@ -1393,11 +1391,11 @@
             signInBtn: 'Mag-sign In',
             guestBtn: 'Mag-browse bilang Bisita'
           } : {
-            headline: 'Your campus library,<br><span class="highlight-gold">ready</span> when you are.',
-            sub: 'Search textbooks, reserve quiet study tables, and keep track of your active book loans at ACLC College of Ormoc.',
-            stat1: 'Volumes in catalog',
+            headline: 'Your learning resources,<br><span class="highlight-gold">ready</span> when you are.',
+            sub: 'Find course materials, reserve shared learning resources, and track items checked out to you.',
+            stat1: 'Resources available',
             stat2: 'Mon – Sat desk hours',
-            stat3: 'CS & IT arrivals',
+            stat3: 'Tech resources',
             portalTitle: 'Student Portal',
             tabIn: 'Sign in',
             tabUp: 'Sign up',

@@ -218,6 +218,15 @@ def create_handler(
     gmail_test_allowed_email = (
         os.environ.get("GMAIL_TEST_ALLOWED_EMAIL") or source_env.get("GMAIL_TEST_ALLOWED_EMAIL", "")
     ).strip().lower()
+    roster_admin_emails = {
+        email.strip().lower()
+        for email in (
+            (os.environ.get("ADMIN_EMAILS") or source_env.get("ADMIN_EMAILS", ""))
+            + ","
+            + (os.environ.get("ADMIN_EMAIL") or source_env.get("ADMIN_EMAIL", ""))
+        ).split(",")
+        if email.strip()
+    }
     for key in PUBLIC_ENV_ALLOWLIST:
         val = os.environ.get(key)
         if val is None:
@@ -380,6 +389,24 @@ def create_handler(
             return db.get_session(token)
 
         def _require_auth(self) -> bool:
+            return True
+
+        def _require_roster_admin(self) -> bool:
+            session = self._current_session()
+            if not session:
+                self._send_json({"ok": False, "error": "Sign in required."}, status=401)
+                return False
+            admin = session.get("admin") or {}
+            email = str(admin.get("email") or "").strip().lower()
+            if use_supabase_auth and email not in roster_admin_emails:
+                self._send_json(
+                    {"ok": False, "error": "This Supabase account is not listed in the server ADMIN_EMAIL allowlist."},
+                    status=403,
+                )
+                return False
+            if not use_supabase_auth and str(admin.get("role") or "").lower() != "admin":
+                self._send_json({"ok": False, "error": "Administrator access required."}, status=403)
+                return False
             return True
 
         def handle(self):
@@ -556,6 +583,16 @@ def create_handler(
                     }
                 )
 
+            if path == "/api/admin/roster":
+                if not self._require_roster_admin():
+                    return
+                if not db:
+                    return self._send_json({"ok": False, "error": "Database unavailable."}, status=503)
+                try:
+                    return self._send_json({"ok": True, "students": db.list_student_roster()})
+                except RuntimeError as exc:
+                    return self._send_json({"ok": False, "error": str(exc)}, status=503)
+
             if path == "/api/integrations/gmail/status":
                 session = self._current_session()
                 session_email = str((session.get("admin") or {}).get("email") or "").strip().lower() if session else ""
@@ -722,6 +759,59 @@ def create_handler(
             path = parsed.path
             if not self._is_lan_allowed(path):
                 return self._send_json({"ok": False, "error": "Forbidden"}, status=403)
+
+            if path == "/api/admin/roster/import":
+                if not self._require_roster_admin():
+                    return
+                if not db:
+                    return self._send_json({"ok": False, "error": "Database unavailable."}, status=503)
+                try:
+                    body = self._read_json_body()
+                except (ValueError, UnicodeDecodeError):
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                raw_rows = body.get("students")
+                if not isinstance(raw_rows, list) or not raw_rows or len(raw_rows) > 5000:
+                    return self._send_json({"ok": False, "error": "Provide between 1 and 5000 roster rows."}, status=400)
+                students = []
+                seen_ids = set()
+                for raw in raw_rows:
+                    if not isinstance(raw, dict):
+                        return self._send_json({"ok": False, "error": "Each roster row must be an object."}, status=400)
+                    # Ignore legacy Password columns; student credentials belong in Supabase Auth.
+                    student_id = str(raw.get("studentId") or "").strip()[:32]
+                    full_name = str(raw.get("fullName") or "").strip()[:255]
+                    email = str(raw.get("email") or "").strip()[:320]
+                    course = str(raw.get("course") or "").strip()[:128]
+                    if not student_id or not full_name:
+                        return self._send_json({"ok": False, "error": "Every row needs a Student ID and Full Name."}, status=400)
+                    key = student_id.casefold()
+                    if key in seen_ids:
+                        return self._send_json({"ok": False, "error": f"Duplicate Student ID in upload: {student_id}."}, status=400)
+                    seen_ids.add(key)
+                    students.append({"student_id": student_id, "full_name": full_name, "email": email, "course": course})
+                try:
+                    count = db.upsert_student_roster(students)
+                    return self._send_json({"ok": True, "imported": count, "students": db.list_student_roster()})
+                except RuntimeError as exc:
+                    return self._send_json({"ok": False, "error": str(exc)}, status=503)
+
+            if path == "/api/admin/reset-data":
+                if not self._require_roster_admin():
+                    return
+                if not db:
+                    return self._send_json({"ok": False, "error": "Database unavailable."}, status=503)
+                try:
+                    body = self._read_json_body()
+                except (ValueError, UnicodeDecodeError):
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                if str(body.get("confirmation") or "") != "RESET ALL DATA":
+                    return self._send_json({"ok": False, "error": "Type RESET ALL DATA to confirm."}, status=400)
+                try:
+                    db.reset_library_data()
+                    broker.push(code="*", target="syncClearAll", source="admin")
+                    return self._send_json({"ok": True, "message": "Resource records, student roster, and activity data were cleared. Admin access and settings were preserved."})
+                except RuntimeError as exc:
+                    return self._send_json({"ok": False, "error": str(exc)}, status=503)
 
             if path == "/api/integrations/gmail/test":
                 session = self._current_session()
@@ -934,9 +1024,15 @@ def create_handler(
                 except (ValueError, UnicodeDecodeError):
                     return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
                 action = str(body.get("action") or "").strip()
-                res = db.sync_client_mutation(action, body.get("data") or {})
                 if action == "clearAll":
+                    if not self._require_roster_admin():
+                        return
+                    if str(body.get("confirmation") or "") != "RESET ALL DATA":
+                        return self._send_json({"ok": False, "error": "Type RESET ALL DATA to confirm."}, status=400)
+                    db.reset_library_data()
                     broker.push(code="*", target="syncClearAll", source="admin")
+                    return self._send_json({"ok": True})
+                res = db.sync_client_mutation(action, body.get("data") or {})
                 return self._send_json(res)
 
             if path == "/api/scan/register-book":

@@ -1,7 +1,7 @@
-# ACLC College of Ormoc — Library System AI Handoff Guide
+# ACLC College of Ormoc — Student Resource Hub AI Handoff Guide
 
 > **READ THIS FIRST BEFORE MAKING ANY EDITS.**
-> This file prevents future AI sessions from editing the wrong repository, restoring legacy pages, or breaking the student/admin/scanner architecture.
+> This project is presented as a student-focused resource hub, not a library management product. It keeps the existing catalog, reservations, checkout/check-in, student history, and barcode workflows. Existing database/API names such as `books`, `loans`, and `reservations` remain internal compatibility details; user-facing labels should say resources, items, and check-out/check-in.
 
 ---
 
@@ -17,11 +17,11 @@
 ## 2. Page Routing (`python/server.py`) — DO NOT REVERT
 | URL Route | Served File | Purpose |
 | :--- | :--- | :--- |
-| `/`, `/dashboard` | `index.html` | **Student Portal** (Learning AMA Navy/Crimson/Gold UI). **Never** make admin the frontpage. |
+| `/`, `/dashboard` | `index.html` | **Student Resource Hub**. **Never** make admin the frontpage. |
 | `/login` | `aclc_college_student_portal.html` | **Student Login / Signup** (locks Student ID on signup). |
-| `/admin`, `/admin/` | `admin.html` | **Simplified Admin Desk** (Fine Payment, Scanner Borrow/Return, Loan & History CRUD, Catalog Books CRUD). **Do NOT** revert `/admin` back to `aclc_college_ormoc_city_library_management_system.html`. |
-| `/scan`, `/scan/return` | `scanner.html` | **Mobile Barcode Scanner** (restyled to Learning AMA Navy/Crimson/Gold). |
-| `/card` | `library_card.html` | Standalone card route (note: the primary Digital Library Card is rendered **inside the modal in `index.html`** with `card-bg.jpg` and `window.print()`). |
+| `/admin`, `/admin/` | `admin.html` | **Student Resource Staff Desk** (queue, charges, scanner check-out/check-in, history, resources, roster, danger-zone reset). **Do NOT** revert `/admin` back to `aclc_college_ormoc_city_library_management_system.html`. |
+| `/scan`, `/scan/return` | `scanner.html` | **Student Resource Check-In** (mobile camera and barcode workflow). |
+| `/card` | `library_card.html` | Standalone Student Resource Pass route (the primary pass is rendered inside `index.html`). |
 
 - **Auth Policy:** `_require_auth()` in `python/server.py` returns `True` so `/scan` and `/admin` work immediately after student login without a separate admin login gate. Do **not** re-enable the `#scannerAuthGate` in `scanner.html`.
 
@@ -34,11 +34,12 @@
 ---
 
 ## 3. Design System & Assets
-- **Palette:** Navy `#0B244C` (`--navy-primary`), Deep Navy `#071936`, Crimson `#CF1D24`, Gold `#F3C12E`, Background `#F4F6FA`.
-- **Book Covers (`covers/book-1.jpg` – `covers/book-12.jpg`):**
-  - Cropped from the 12-book grid and mapped via `ROOT_COVERS` in `index.html`.
-  - Both Dashboard (`books`) and Catalog (`fullCatalogBooks`) share the same covers and stay synced via `syncHoldAcrossLists()`.
-- **Digital Library Card (`#printableLibraryCard` in `index.html`):**
+- **Staff and scanner palette:** Violet `#5B4BDB`, Deep Violet `#30246D`, Teal `#0F9D8A`, Warm Accent `#FFC078`, Background `#F6F5FF`.
+- Keep student-facing copy oriented around course resources and student access; avoid library-specific branding and unused library hours/location details.
+- **Resource Photos (`covers/book-1.jpg` – `covers/book-12.jpg`):**
+  - Existing images remain mapped via `ROOT_COVERS` in `index.html`.
+  - Dashboard resources and the full Resources panel stay synced via `syncHoldAcrossLists()`.
+- **Student Resource Pass (`#printableLibraryCard` in `index.html`):**
   - Uses `/card-bg.jpg` (`2582 × 1632`) with `aspect-ratio: 2582 / 1632` and `container-type: inline-size` (`cqw` units) so fields stay locked to the printed `NAME`, `STUDENT ID`, and `VALID THRU` labels at any screen size.
   - Modal width is `max-width: 574px; width: 90vw;` with diagonal glint animation (`@keyframes aclcCardGlint`).
 
