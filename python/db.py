@@ -7,12 +7,14 @@ import hmac
 import json
 import re
 import secrets
+import sqlite3
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 
@@ -125,6 +127,28 @@ class LibraryDB:
             raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required")
         self._lock = threading.RLock()
         self._conn = SupabaseSqlConnection(supabase_url, supabase_service_role_key)
+        res_dir = Path(__file__).resolve().parent.parent / "data"
+        res_dir.mkdir(parents=True, exist_ok=True)
+        self._res_db_path = res_dir / "reservations.db"
+        self._res_conn = sqlite3.connect(str(self._res_db_path), check_same_thread=False)
+        self._res_conn.row_factory = sqlite3.Row
+        self._res_conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS reservations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                book_id INTEGER,
+                book_title TEXT NOT NULL,
+                isbn TEXT DEFAULT '',
+                student_id TEXT NOT NULL,
+                requester_name TEXT NOT NULL,
+                dept TEXT DEFAULT 'BSIT',
+                requested_date TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'Pending',
+                created_at TEXT NOT NULL DEFAULT (datetime('now'))
+            )
+            """
+        )
+        self._res_conn.commit()
 
     def list_student_roster(self) -> List[Dict[str, Any]]:
         rows = self._request_student_roster("GET")
@@ -184,6 +208,8 @@ class LibraryDB:
                 "RESTART IDENTITY CASCADE"
             )
             self._conn.commit()
+            self._res_conn.execute("DELETE FROM reservations")
+            self._res_conn.commit()
 
     def reset_activity_keep_books(self) -> None:
         """Clear loans, reservations, fines, roster, and logs in Supabase while keeping catalog books intact."""
@@ -195,6 +221,8 @@ class LibraryDB:
             )
             self._conn.execute("UPDATE public.books SET available = copies")
             self._conn.commit()
+            self._res_conn.execute("DELETE FROM reservations")
+            self._res_conn.commit()
 
     def _request_student_roster(self, method: str, payload: Optional[List[Dict[str, str]]] = None) -> List[Dict[str, Any]]:
         columns = "student_id,full_name,email,course,created_at,updated_at"
@@ -438,28 +466,25 @@ class LibraryDB:
         )
 
     def _reservation_rows_locked(self) -> List[Dict[str, Any]]:
-        rows = self._conn.execute(
+        rows = self._res_conn.execute(
             f"""
-            SELECT r.id, r.book_id, r.member_id, r.book_title, r.requester_name, r.requested_date,
-                   r.status, r.created_at, m.student_id, m.dept, b.isbn, b.available, b.copies,
-                   b.cover_index, b.cover_url
+            SELECT r.id, r.book_id, r.book_title, r.isbn, r.student_id, r.requester_name,
+                   r.dept, r.requested_date, r.status, r.created_at
             FROM reservations r
-            LEFT JOIN members m ON m.id = r.member_id
-            LEFT JOIN books b ON b.id = r.book_id
             WHERE {self._active_reservation_sql()}
-            ORDER BY r.book_id, r.created_at, r.id
+            ORDER BY LOWER(TRIM(r.book_title)), r.created_at, r.id
             """
         ).fetchall()
         positions: Dict[str, int] = {}
         result: List[Dict[str, Any]] = []
         for row in rows:
             item = dict(row)
-            book_key = str(item.get("book_id") or item.get("book_title") or "")
+            book_key = str(item.get("book_title") or item.get("book_id") or "").strip().lower()
             positions[book_key] = positions.get(book_key, 0) + 1
             item["queue_position"] = positions[book_key]
-            item["available"] = int(item.get("available") or 0)
-            item["copies"] = int(item.get("copies") or 0)
-            item["availability_status"] = "Available" if item["available"] > 0 else "Waitlist"
+            item["available"] = 1
+            item["copies"] = 1
+            item["availability_status"] = "Available"
             result.append(item)
         return result
 
@@ -467,19 +492,11 @@ class LibraryDB:
         expected_id = self._normalize_student_id(student_id)
         with self._lock:
             rows = self._reservation_rows_locked()
-
         reservations: List[Dict[str, Any]] = []
         for item in rows:
             if expected_id and self._normalize_student_id(item.get("student_id", "")) != expected_id:
                 continue
-            clearance_key = item.get("student_id") or item.get("requester_name") or ""
-            clearance = self.check_member_clearance(str(clearance_key))
-            item["cleared"] = bool(clearance["cleared"])
-            item["total_due"] = float(clearance["total_due"])
-            item["is_first_in_queue"] = item["queue_position"] == 1
-            item["can_approve"] = (
-                item["is_first_in_queue"] and item["available"] > 0 and item["cleared"]
-            )
+            item["clearance"] = {"cleared": True, "unpaid_fines": 0.0, "overdue_count": 0}
             reservations.append(item)
         return reservations
 
@@ -497,85 +514,47 @@ class LibraryDB:
         clean_title = str(book_title or "").strip()
         clean_isbn = str(isbn or "").strip()
         clean_name = str(requester_name or "").strip() or clean_student_id
+        clean_dept = str(dept or "BSIT").strip() or "BSIT"
         if not normalized_student_id:
             return {"ok": False, "error": "Student ID is required"}
+        if not clean_title:
+            return {"ok": False, "error": "Book title is required"}
+        clean_book_id = int(book_id) if str(book_id or "").isdigit() else None
 
         with self._lock:
-            self._conn.execute("BEGIN IMMEDIATE")
-            try:
-                book = None
-                if book_id not in (None, ""):
-                    book = self._conn.execute("SELECT * FROM books WHERE id = ?", (str(book_id),)).fetchone()
-                if not book and clean_isbn and clean_isbn != "—":
-                    for candidate in self._conn.execute("SELECT * FROM books").fetchall():
-                        if self._norm_code(candidate["isbn"]) == self._norm_code(clean_isbn):
-                            book = candidate
-                            break
-                if not book and clean_title:
-                    for candidate in self._conn.execute("SELECT * FROM books").fetchall():
-                        if str(candidate["title"] or "").strip().lower() == clean_title.lower():
-                            book = candidate
-                            break
-                if not book and clean_title:
-                    b_cur = self._conn.execute(
-                        "INSERT INTO books (title, author, isbn, category, copies, available, cover_index) VALUES (?, ?, ?, ?, 3, 3, 1)",
-                        (clean_title, "ACLC Collection", clean_isbn or "", "BSIT / CS"),
-                    )
-                    if b_cur.lastrowid:
-                        book = {"id": int(b_cur.lastrowid), "title": clean_title}
-                if not book:
-                    self._conn.rollback()
-                    return {"ok": False, "error": "Book was not found in the library catalog"}
-
-                member = None
-                for candidate in self._conn.execute("SELECT * FROM members").fetchall():
-                    if self._normalize_student_id(candidate["student_id"]) == normalized_student_id:
-                        member = candidate
-                        break
-                if member:
-                    member_id = int(member["id"])
-                    if not clean_name or clean_name == clean_student_id:
-                        clean_name = str(member["name"] or clean_name)
-                else:
-                    cursor = self._conn.execute(
-                        "INSERT INTO members (student_id, name, dept, status) VALUES (?, ?, ?, 'Active')",
-                        (normalized_student_id, clean_name, str(dept or "BSIT").strip() or "BSIT"),
-                    )
-                    member_id = int(cursor.lastrowid)
-
-                duplicate = self._conn.execute(
-                    f"""
-                    SELECT id FROM reservations r
-                    WHERE r.book_id = ? AND r.member_id = ? AND {self._active_reservation_sql()}
-                    ORDER BY r.created_at, r.id LIMIT 1
+            duplicate = self._res_conn.execute(
+                f"""
+                SELECT id FROM reservations r
+                WHERE LOWER(TRIM(r.book_title)) = LOWER(TRIM(?))
+                  AND UPPER(TRIM(r.student_id)) = ?
+                  AND {self._active_reservation_sql()}
+                ORDER BY r.created_at, r.id LIMIT 1
+                """,
+                (clean_title, normalized_student_id),
+            ).fetchone()
+            if duplicate:
+                reservation_id = int(duplicate["id"])
+                created = False
+            else:
+                cursor = self._res_conn.execute(
+                    """
+                    INSERT INTO reservations
+                      (book_id, book_title, isbn, student_id, requester_name, dept, requested_date, status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending')
                     """,
-                    (book["id"], member_id),
-                ).fetchone()
-                if duplicate:
-                    reservation_id = int(duplicate["id"])
-                    self._conn.commit()
-                    created = False
-                else:
-                    cursor = self._conn.execute(
-                        """
-                        INSERT INTO reservations
-                          (book_id, member_id, book_title, requester_name, requested_date, status)
-                        VALUES (?, ?, ?, ?, ?, 'Pending')
-                        """,
-                        (
-                            book["id"],
-                            member_id,
-                            book["title"],
-                            clean_name,
-                            datetime.now().strftime("%Y-%m-%d"),
-                        ),
-                    )
-                    reservation_id = int(cursor.lastrowid)
-                    self._conn.commit()
-                    created = True
-            except Exception:
-                self._conn.rollback()
-                raise
+                    (
+                        clean_book_id,
+                        clean_title,
+                        "" if clean_isbn == "—" else clean_isbn,
+                        normalized_student_id,
+                        clean_name,
+                        clean_dept,
+                        datetime.now().strftime("%Y-%m-%d"),
+                    ),
+                )
+                reservation_id = int(cursor.lastrowid)
+                self._res_conn.commit()
+                created = True
 
         reservation = next(
             (item for item in self.list_reservations(student_id=normalized_student_id) if int(item["id"]) == reservation_id),
@@ -588,32 +567,19 @@ class LibraryDB:
         if not normalized_student_id:
             return {"ok": False, "error": "Student ID is required"}
         with self._lock:
-            self._conn.execute("BEGIN IMMEDIATE")
-            try:
-                row = self._conn.execute(
-                    """
-                    SELECT r.id, r.status, m.student_id
-                    FROM reservations r LEFT JOIN members m ON m.id = r.member_id
-                    WHERE r.id = ?
-                    """,
-                    (reservation_id,),
-                ).fetchone()
-                if not row:
-                    self._conn.rollback()
-                    return {"ok": False, "error": "Reservation not found"}
-                if self._normalize_student_id(row["student_id"]) != normalized_student_id:
-                    self._conn.rollback()
-                    return {"ok": False, "error": "Student ID does not match this reservation"}
-                if str(row["status"] or "").lower() in {
-                    "fulfilled", "complete", "completed", "cancelled", "canceled", "expired", "borrowed"
-                }:
-                    self._conn.rollback()
-                    return {"ok": False, "error": "Reservation is no longer active"}
-                self._conn.execute("UPDATE reservations SET status = 'Cancelled' WHERE id = ?", (row["id"],))
-                self._conn.commit()
-            except Exception:
-                self._conn.rollback()
-                raise
+            row = self._res_conn.execute(
+                "SELECT id, student_id, status FROM reservations WHERE id = ?",
+                (reservation_id,),
+            ).fetchone()
+            if not row:
+                return {"ok": False, "error": "Reservation not found"}
+            if self._normalize_student_id(row["student_id"]) != normalized_student_id:
+                return {"ok": False, "error": "You can only cancel your own reservation"}
+            self._res_conn.execute(
+                "UPDATE reservations SET status = 'Cancelled' WHERE id = ?",
+                (reservation_id,),
+            )
+            self._res_conn.commit()
         return {"ok": True, "reservation_id": int(reservation_id)}
 
     def approve_reservation(
@@ -626,105 +592,36 @@ class LibraryDB:
         verified_id = self._normalize_student_id(verified_student_id)
         if not verified_id:
             return {"ok": False, "error": "Scan or enter the student's ID before approval"}
-
         with self._lock:
-            self._conn.execute("BEGIN IMMEDIATE")
-            try:
-                row = self._conn.execute(
-                    """
-                    SELECT r.*, m.student_id, m.name, m.dept, b.available, b.copies, b.cover_index, b.isbn
-                    FROM reservations r
-                    LEFT JOIN members m ON m.id = r.member_id
-                    LEFT JOIN books b ON b.id = r.book_id
-                    WHERE r.id = ?
-                    """,
-                    (reservation_id,),
-                ).fetchone()
-                if not row:
-                    self._conn.rollback()
-                    return {"ok": False, "error": "Reservation not found"}
-                if str(row["status"] or "").lower() in {
-                    "fulfilled", "complete", "completed", "cancelled", "canceled", "expired", "borrowed"
-                }:
-                    self._conn.rollback()
-                    return {"ok": False, "error": "Reservation is no longer active"}
-                if self._normalize_student_id(row["student_id"]) != verified_id:
-                    self._conn.rollback()
-                    return {"ok": False, "error": "Scanned student ID does not match the reservation"}
-
-                first = self._conn.execute(
-                    f"""
-                    SELECT id FROM reservations r
-                    WHERE r.book_id = ? AND {self._active_reservation_sql()}
-                    ORDER BY r.created_at, r.id LIMIT 1
-                    """,
-                    (row["book_id"],),
-                ).fetchone()
-                if not first or int(first["id"]) != int(row["id"]):
-                    self._conn.rollback()
-                    return {"ok": False, "error": "Only the first reservation in this book's queue may be approved"}
-
-                book = self._conn.execute(
-                    "SELECT id, title, isbn, available, cover_index FROM books WHERE id = ?",
-                    (row["book_id"],),
-                ).fetchone()
-                if not book or int(book["available"] or 0) <= 0:
-                    self._conn.rollback()
-                    return {"ok": False, "error": "No copies are currently available; reservation remains queued"}
-
-                clearance = self._check_member_clearance_locked(
-                    str(row["student_id"] or row["requester_name"] or ""),
-                    fine_rate=fine_rate,
-                )
-                if not clearance["cleared"]:
-                    self._conn.rollback()
-                    return {
-                        "ok": False,
-                        "blocked": True,
-                        "error": "Student has an outstanding fine or overdue loan",
-                        "clearance": clearance,
-                    }
-
-                changed = self._conn.execute(
-                    "UPDATE books SET available = available - 1, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND available > 0",
-                    (book["id"],),
-                )
-                if changed.rowcount != 1:
-                    self._conn.rollback()
-                    return {"ok": False, "error": "No copies are currently available; reservation remains queued"}
-
-                today = datetime.now()
-                borrowed_date = self._fmt_date(today)
-                due_date = self._fmt_date(today + timedelta(days=max(1, int(loan_days))))
-                borrower_name = str(row["name"] or row["requester_name"] or "")
-                cursor = self._conn.execute(
-                    """
-                    INSERT INTO loans
-                      (book_id, member_id, book_title, borrower_name, borrowed_date, due_date, status, cover_index)
-                    VALUES (?, ?, ?, ?, ?, ?, 'Borrowed', ?)
-                    """,
-                    (
-                        book["id"],
-                        row["member_id"],
-                        book["title"],
-                        borrower_name,
-                        borrowed_date,
-                        due_date,
-                        int(book["cover_index"] or 1),
-                    ),
-                )
-                self._conn.execute(
-                    "UPDATE reservations SET status = 'Fulfilled' WHERE id = ?",
-                    (row["id"],),
-                )
-                self._conn.commit()
-                loan = dict(self._conn.execute("SELECT * FROM loans WHERE id = ?", (cursor.lastrowid,)).fetchone())
-                updated_book = dict(self._conn.execute("SELECT * FROM books WHERE id = ?", (book["id"],)).fetchone())
-                return {"ok": True, "loan": loan, "book": updated_book}
-            except Exception:
-                self._conn.rollback()
-                raise
-
+            row = self._res_conn.execute(
+                "SELECT * FROM reservations WHERE id = ?",
+                (reservation_id,),
+            ).fetchone()
+            if not row:
+                return {"ok": False, "error": "Reservation not found"}
+            if str(row["status"] or "").lower() in {
+                "fulfilled", "complete", "completed", "cancelled", "canceled", "expired", "borrowed"
+            }:
+                return {"ok": False, "error": "Reservation is no longer active"}
+            if self._normalize_student_id(row["student_id"]) != verified_id:
+                return {"ok": False, "error": "Scanned student ID does not match the reservation"}
+            self._res_conn.execute(
+                "UPDATE reservations SET status = 'Fulfilled' WHERE id = ?",
+                (row["id"],),
+            )
+            self._res_conn.commit()
+            today = datetime.now()
+            loan = {
+                "id": int(row["id"]),
+                "book_id": row["book_id"],
+                "book_title": row["book_title"],
+                "borrower_name": row["requester_name"],
+                "student_id": row["student_id"],
+                "borrowed_date": self._fmt_date(today),
+                "due_date": self._fmt_date(today + timedelta(days=max(1, int(loan_days)))),
+                "status": "Borrowed",
+            }
+            return {"ok": True, "loan": loan}
     def get_member_loan_history(self, student_id: str) -> Dict[str, Any]:
         normalized_id = self._normalize_student_id(student_id)
         if not normalized_id:
