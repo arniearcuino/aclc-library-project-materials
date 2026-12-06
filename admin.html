@@ -957,6 +957,7 @@
     .panel-subbar { display: none; padding: 12px 24px; background: #F8FAFC; border-bottom: 1px solid #DDE4ED; font-size: 13.5px; color: #475569; }
     .panel-subbar.open { display: block; }
     .ledger-table td[colspan] { text-align: center !important; padding: 32px 16px !important; color: #64748B !important; }
+    .topbar-crumb, .breadcrumb, #activePanelLabel { display: none !important; }
   </style>
 </head>
 <body>
@@ -1582,17 +1583,24 @@
 
     // ==================== NAVIGATION & KPI LEDGER ====================
     function switchPanel(key) {
-      const _lbl = titles[panelName] || panelName;
+      const fallbackMap = {
+        reservations: 'Reservation Queue',
+        fines: 'Fine Payment Desk',
+        scanner: 'Scanner Borrow & Return',
+        loans: 'Loan & History',
+        catalog: 'Catalog Books',
+        roster: 'Student Roster',
+        settings: 'Settings'
+      };
+      const _lbl = (typeof panelNames !== 'undefined' && panelNames[key]) || fallbackMap[key] || key;
       const _h1 = document.getElementById('adminPageHeading'); if (_h1) _h1.textContent = _lbl;
-      const _apl = document.getElementById('activePanelLabel'); if (_apl) _apl.textContent = _lbl;
-      const _kl = document.querySelector('.kpi-ledger'); if (_kl) _kl.style.display = panelName === 'fines' ? 'flex' : 'none';
+      const _kl = document.querySelector('.kpi-ledger'); if (_kl) _kl.style.display = key === 'fines' ? 'flex' : 'none';
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.panel === key);
       });
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       const target = document.getElementById('panel-' + key);
       if (target) target.classList.add('active');
-      document.getElementById('activePanelLabel').textContent = panelNames[key] || '';
       toggleSidebar(false);
     }
 
