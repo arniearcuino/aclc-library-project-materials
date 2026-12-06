@@ -1112,6 +1112,9 @@
         </button>
       </nav>
 
+      <button type="button" id="adminSignOutNavBtn" class="nav-btn" style="margin-top:auto;color:#FCA5A5;border-top:1px solid rgba(255,255,255,0.12);" onclick="localStorage.removeItem('aclc_supabase_admin_session');document.getElementById('adminLoginGate').style.display='flex';">
+        <span class="nav-btn-left"><span>Sign Out</span></span>
+      </button>
       <div class="sidebar-footer">Ormoc City Campus &bull; SY 2026&ndash;2027</div>
     </aside>
 
@@ -1204,7 +1207,7 @@
                 <div style="display:flex;gap:6px;"><input id="fineStudentInput" class="tabular" type="text" placeholder="e.g. 2024-00142 or ACLC-LIB-2024-00142" style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault();checkClearance();}" /><button type="button" class="btn" onclick="openAdminCameraScan('fineStudentInput', true)">Scan ID</button></div>
               </div>
               <button type="button" class="btn btn-primary" onclick="checkClearance()">Check Clearance</button>
-              <button type="button" id="settleFinesDynamicBtn" class="btn btn-crimson" style="display:none;" onclick="settleAllFines()">Settle ₱0.00</button>
+              <button type="button" id="settleFinesDynamicBtn" class="btn" style="display:none;background:#166534;border-color:#166534;color:#ffffff;" onclick="settleAllFines()">Settle ₱0.00</button>
             </div>
 
             <div id="fineStatusBox" class="status-box" style="display:none;"></div>
@@ -2240,6 +2243,24 @@
         } catch (ex) { err.textContent = 'Connection error.'; err.style.display = 'block'; }
       });
       // Sync catalog from /api/books if available
+      const DEFAULT_ACLC_CATALOG = [
+        { id: 101, title: 'Database Systems', author: 'Abraham Silberschatz', category: 'BSIT / CS', isbn: '978-0-07-802215-9', copies: 3, available: 3 },
+        { id: 102, title: 'Clean Code', author: 'Robert C. Martin', category: 'Software Eng', isbn: '978-0-13-235088-4', copies: 2, available: 2 },
+        { id: 103, title: 'Computer Networking', author: 'James F. Kurose', category: 'Networking', isbn: '978-0-13-668155-7', copies: 1, available: 0 },
+        { id: 104, title: 'Operating Systems', author: 'Abraham Silberschatz', category: 'BSIT / CS', isbn: '978-1-119-45633-9', copies: 2, available: 2 },
+        { id: 105, title: 'Discrete Math', author: 'Kenneth H. Rosen', category: 'Math', isbn: '978-1-259-67651-2', copies: 1, available: 1 },
+        { id: 106, title: 'José Rizal: Life & Works', author: 'Gregorio F. Zaide', category: 'Filipiniana', isbn: '978-971-642-070-8', copies: 5, available: 5 },
+        { id: 107, title: 'Introduction to Algorithms', author: 'Thomas H. Cormen', category: 'BSIT / CS', isbn: '978-0-262-04630-5', copies: 2, available: 2 },
+        { id: 108, title: 'Modern Web Development', author: 'Jon Duckett', category: 'Software Eng', isbn: '978-1-118-00818-8', copies: 3, available: 3 },
+        { id: 109, title: 'Cybersecurity Essentials', author: 'William Stallings', category: 'Networking', isbn: '978-0-13-444428-4', copies: 2, available: 2 },
+        { id: 110, title: 'Software Engineering', author: 'Ian Sommerville', category: 'Software Eng', isbn: '978-0-13-394303-0', copies: 1, available: 1 },
+        { id: 111, title: 'Noli Me Tángere', author: 'José Rizal', category: 'Filipiniana', isbn: '978-971-542-001-3', copies: 4, available: 4 },
+        { id: 112, title: 'Linear Algebra', author: 'Gilbert Strang', category: 'Math', isbn: '978-0-9802327-7-6', copies: 2, available: 2 }
+      ];
+      if (typeof state !== 'undefined' && (!state.catalog || !state.catalog.length)) {
+        state.catalog = DEFAULT_ACLC_CATALOG.slice();
+        if (typeof renderAll === 'function') renderAll();
+      }
       fetch('/api/books').then(r => r.ok ? r.json() : null).then(d => {
         if (d && Array.isArray(d.books) && d.books.length && typeof state !== 'undefined') {
           state.catalog = d.books.map(b => ({
@@ -2247,47 +2268,7 @@
             category: b.category || 'BSIT / CS', isbn: b.isbn || '—',
             copies: Number(b.copies ?? 1), available: Number(b.available ?? b.copies ?? 1)
           }));
-          if (typeof renderCatalog === 'function') renderCatalog();
-      // Hydrate Reservation Queue from /api/reservations + localStorage aclc_reserve_cart
-      (async function hydrateAdminReservations() {
-        let loaded = [];
-        try {
-          const res = await fetch('/api/reservations');
-          if (res.ok) {
-            const d = await res.json();
-            if (Array.isArray(d.reservations)) {
-              loaded = d.reservations.filter(rv => !['fulfilled','cancelled','canceled','expired','completed'].includes(String(rv.status || '').toLowerCase())).map(rv => ({
-                id: 'RES-' + rv.id,
-                serverId: rv.id,
-                book: rv.book_title || 'Book',
-                isbn: rv.isbn || '',
-                studentId: rv.student_id || '—',
-                studentName: rv.student_name || 'Student'
-              }));
-            }
-          }
-        } catch (e) {}
-        try {
-          const cart = JSON.parse(localStorage.getItem('aclc_reserve_cart') || '[]');
-          const sess = JSON.parse(localStorage.getItem('aclc_student_session') || '{}');
-          cart.forEach((c, idx) => {
-            if (!loaded.some(x => x.book.toLowerCase() === String(c.bookTitle || '').toLowerCase())) {
-              loaded.push({
-                id: 'CART-' + idx,
-                book: c.bookTitle,
-                isbn: c.isbn || '',
-                studentId: sess.studentId || '2024-00142',
-                studentName: sess.fullName || 'Student'
-              });
-            }
-          });
-        } catch (e) {}
-        if (loaded.length && typeof state !== 'undefined') {
-          state.reservations = loaded;
           if (typeof renderAll === 'function') renderAll();
-        }
-      })();
-
         }
       }).catch(() => {});
     })();
