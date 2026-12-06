@@ -1321,7 +1321,7 @@
           <div class="panel-body">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:14px;color:#334155;">
               <span>Columns: Student ID, Full Name, Email, Course, Password</span>
-              <a href="javascript:void(0)" onclick="downloadRosterTemplate()" style="color:#0D1F38;font-weight:600;text-decoration:underline;">Download CSV template</a>
+              <a href="javascript:void(0)" onclick="downloadRosterTemplate()" style="color:#0D1F38;font-weight:600;text-decoration:underline;">Download Excel template</a>
             </div>
             <div class="roster-dropzone">
               <div style="display:inline-flex;align-items:center;gap:12px;">
@@ -2061,20 +2061,18 @@
     }
 
     function downloadRosterTemplate() {
-      const csv = [
-        'Student ID,Full Name,Email,Course,Password',
-        '2024-00142,Juan Dela Cruz,j.delacruz@aclcormoc.edu.ph,BSIT,ACLC-2024-142',
-        '2024-00188,Elena Villanueva,e.villanueva@aclcormoc.edu.ph,BSCS,ACLC-2024-188'
-      ].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'ACLC_Ormoc_Student_Roster_Template.csv';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      if (window.XLSX && XLSX.utils) {
+        const ws = XLSX.utils.aoa_to_sheet([
+          ['Student ID', 'Full Name', 'Email', 'Course', 'Password'],
+          ['2024-00142', 'Juan Dela Cruz', 'j.delacruz@aclcormoc.edu.ph', 'BSIT', 'ACLC-2024-142'],
+          ['2024-00188', 'Elena Villanueva', 'e.villanueva@aclcormoc.edu.ph', 'BSCS', 'ACLC-2024-188']
+        ]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Student Roster');
+        XLSX.writeFile(wb, 'ACLC_Ormoc_Student_Roster_Template.xlsx');
+        return;
+      }
+      alert('Excel library not loaded.');
     }
 
     // ==================== MODAL HELPERS ====================
