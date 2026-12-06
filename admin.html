@@ -2985,7 +2985,13 @@
         return;
       }
       box.className = 'status-box';
-      box.textContent = 'Clearing Supabase activity data (keeping catalog books)...';
+      let dotCount = 0;
+      const baseMsg = 'Clearing Supabase activity data (keeping catalog books)';
+      box.textContent = baseMsg;
+      const dotTimer = setInterval(() => {
+        dotCount = (dotCount + 1) % 4;
+        box.textContent = baseMsg + '.'.repeat(dotCount);
+      }, 350);
       try {
         const res = await fetch('/api/admin/reset-data', {
           method: 'POST',
@@ -3007,6 +3013,8 @@
       } catch (err) {
         box.className = 'status-box err';
         box.textContent = 'Network error: ' + (err.message || err);
+      } finally {
+        clearInterval(dotTimer);
       }
     };
   </script>
