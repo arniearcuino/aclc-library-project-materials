@@ -1359,11 +1359,11 @@
 
         <!-- ==================== PANEL 7: SETTINGS & DANGER ZONE ==================== -->
         <section id="panel-settings" class="panel">
-          <div class="panel-head">
-            <span class="panel-title" style="color:#B91C1C !important;">Danger Zone</span>
+          <div class="panel-head" onclick="const b=document.getElementById('dangerZoneBody');b.style.display=b.style.display==='none'?'block':'none';">
+            <span class="panel-title" style="color:#B91C1C !important;">Danger Zone (Click to expand)</span>
           </div>
           <div class="panel-subbar">Deletes all loans, reservations, fines, and student roster in Supabase while keeping your Catalog Books intact.</div>
-          <div class="panel-body">
+          <div id="dangerZoneBody" class="panel-body" style="display:none;">
             <p style="font-size:14px;color:#334155;margin-bottom:16px;">Clear all Supabase activity data (loans, reservations, fines, scan logs, and student roster) while <strong>keeping all Catalog Books</strong>.</p>
             <div class="form-grid-inline">
               <div class="form-field" style="flex:1;min-width:240px;max-width:340px;">

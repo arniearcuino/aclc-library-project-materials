@@ -819,9 +819,14 @@ def create_handler(
                 if str(body.get("confirmation") or "") != "RESET ALL DATA":
                     return self._send_json({"ok": False, "error": "Type RESET ALL DATA to confirm."}, status=400)
                 try:
-                    db.reset_library_data()
+                    if bool(body.get("keep_books")):
+                        db.reset_activity_keep_books()
+                        msg = "Loans, reservations, fines, and student roster cleared in Supabase. Catalog books were preserved."
+                    else:
+                        db.reset_library_data()
+                        msg = "Resource records, student roster, and activity data were cleared. Admin access and settings were preserved."
                     broker.push(code="*", target="syncClearAll", source="admin")
-                    return self._send_json({"ok": True, "message": "Resource records, student roster, and activity data were cleared. Admin access and settings were preserved."})
+                    return self._send_json({"ok": True, "message": msg})
                 except RuntimeError as exc:
                     return self._send_json({"ok": False, "error": str(exc)}, status=503)
 
