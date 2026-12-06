@@ -951,6 +951,10 @@
       margin: 16px 0;
       background: #FFFFFF;
     }
+    .panel-head { cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+    .panel-head::after { content: '?'; width: 20px; height: 20px; border-radius: 50%; border: 1px solid #CBD5E1; color: #64748B; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+    .panel-subbar { display: none; padding: 12px 24px; background: #F8FAFC; border-bottom: 1px solid #DDE4ED; font-size: 13.5px; color: #475569; }
+    .panel-subbar.open { display: block; }
   </style>
 </head>
 <body>
@@ -2181,6 +2185,14 @@
         status.textContent = 'Camera access denied or unavailable: ' + (err.message || err);
       }
     };
+  </script>
+  <script>
+    document.querySelectorAll('.panel-head').forEach(head => {
+      head.addEventListener('click', () => {
+        const sub = head.nextElementSibling;
+        if (sub && sub.classList.contains('panel-subbar')) sub.classList.toggle('open');
+      });
+    });
   </script>
 </body>
 </html>
