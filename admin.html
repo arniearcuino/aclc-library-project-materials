@@ -1409,13 +1409,13 @@
                 </div>
                 <div class="form-field" style="min-width:160px;flex:1.2;">
                   <label for="manName">Full Name</label>
-                  <input id="manName" type="text" placeholder="Lawrence Cortes" required />
+                  <input id="manName" type="text" placeholder="Lawrence Cortes" />
                 </div>
                 <div class="form-field" style="min-width:180px;flex:1.4;">
                   <label for="manEmail">Email</label>
-                  <input id="manEmail" type="email" placeholder="student@aclcormoc.edu.ph" required />
+                  <input id="manEmail" type="email" placeholder="student@aclcormoc.edu.ph" />
                 </div>
-                <button type="submit" class="btn btn-primary">Add Student</button>
+                <button type="submit" class="btn btn-primary">Save</button>
               </form>
             </div>
             <div class="table-wrap table-wrap-boxed" style="margin-top:8px;">
@@ -2145,11 +2145,48 @@
       }
     }
 
+    async function deleteRosterStudentOnServer(studentId) {
+      localStorage.setItem('aclc_student_roster', JSON.stringify(state.roster));
+      const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
+      try {
+        const res = await fetch('/api/admin/roster/delete', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
+          body: JSON.stringify({ studentId })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          showAdminToast(err.error || 'Failed to delete student from Supabase.', true);
+        }
+      } catch (err) {
+        showAdminToast('Network error deleting student from Supabase.', true);
+      }
+    }
+
     function addManualRosterStudent(e) {
       e.preventDefault();
       let studentId = document.getElementById('manSid').value.trim();
-      const fullName = document.getElementById('manName').value.trim();
+      const fullNameInput = document.getElementById('manName').value.trim();
+      const emailInput = document.getElementById('manEmail').value.trim().toLowerCase();
+
+      // If Student ID is provided and both Name & Email are blank -> delete that student
+      if (studentId && !fullNameInput && !emailInput) {
+        const sidKey = studentId.toLowerCase();
+        const beforeLen = state.roster.length;
+        state.roster = state.roster.filter(r => String(r.studentId || '').trim().toLowerCase() !== sidKey);
+        renderRoster();
+        deleteRosterStudentOnServer(studentId);
+        e.target.reset();
+        showAdminToast(state.roster.length < beforeLen ? `Deleted ${studentId} from roster.` : `Removed ${studentId} from Supabase roster.`);
+        return;
+      }
+
       if (!studentId) {
+        if (!fullNameInput || !emailInput) {
+          showAdminToast('Enter Full Name and Email to add, or enter an existing Student ID with blank Name & Email to delete.', true);
+          return;
+        }
         const yr = new Date().getFullYear();
         let maxSeq = 100;
         (state.roster || []).forEach(r => {
@@ -2158,16 +2195,22 @@
         });
         studentId = `${yr}-${String(maxSeq + 1).padStart(5, '0')}`;
       }
-      const email = document.getElementById('manEmail').value.trim().toLowerCase();
-      if (!studentId || !fullName || !email) return;
-      const existingIdx = state.roster.findIndex(r => r.studentId === studentId || r.email.toLowerCase() === email);
+
+      const sidKey = studentId.toLowerCase();
+      const existing = state.roster.find(r => String(r.studentId || '').trim().toLowerCase() === sidKey);
+      const fullName = fullNameInput || (existing ? existing.fullName : '');
+      const email = emailInput || (existing ? String(existing.email || '').toLowerCase() : '');
+      if (!fullName || !email) {
+        showAdminToast('Full Name and Email are required for a new Student ID.', true);
+        return;
+      }
       const entry = { studentId, fullName, email };
-      if (existingIdx >= 0) state.roster[existingIdx] = entry;
-      else state.roster.unshift(entry);
+      state.roster = state.roster.filter(r => String(r.studentId || '').trim().toLowerCase() !== sidKey);
+      state.roster.unshift(entry);
       syncRosterStorageAndServer();
       renderRoster();
       e.target.reset();
-      showAdminToast(`Saved ${fullName} (${studentId}) to roster.`);
+      showAdminToast(`${existing ? "Updated" : "Saved"} ${fullName} (${studentId}) in roster.`);
     }
 
     function askDeleteRosterStudent(idx) {
@@ -2186,7 +2229,7 @@
       if (m) m.style.display = 'none';
       if (idx === undefined || idx === null || !state.roster[idx]) return;
       const removed = state.roster.splice(idx, 1)[0];
-      syncRosterStorageAndServer();
+      deleteRosterStudentOnServer(removed.studentId);
       renderRoster();
       showAdminToast(`Removed ${removed.fullName} (${removed.studentId}) from roster.`);
     }

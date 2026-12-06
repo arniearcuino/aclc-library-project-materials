@@ -126,22 +126,52 @@ class LibraryDB:
         self._conn = SupabaseSqlConnection(supabase_url, supabase_service_role_key)
 
     def list_student_roster(self) -> List[Dict[str, Any]]:
-        return self._request_student_roster("GET")
+        rows = self._request_student_roster("GET")
+        deduped: Dict[str, Dict[str, Any]] = {}
+        for row in rows:
+            sid_key = str(row.get("student_id") or "").strip().casefold()
+            if sid_key:
+                deduped[sid_key] = row
+        return list(deduped.values())
 
     def upsert_student_roster(self, rows: List[Dict[str, str]]) -> int:
         now = datetime.now().astimezone().isoformat()
-        payload = [
-            {
-                "student_id": row["student_id"],
-                "full_name": row["full_name"],
+        deduped: Dict[str, Dict[str, str]] = {}
+        for row in rows:
+            sid = str(row.get("student_id") or "").strip()
+            if not sid:
+                continue
+            deduped[sid.casefold()] = {
+                "student_id": sid,
+                "full_name": str(row.get("full_name") or "").strip(),
                 "email": str(row.get("email") or "").strip().lower(),
-                "course": row["course"],
+                "course": str(row.get("course") or "").strip(),
                 "updated_at": now,
             }
-            for row in rows
-        ]
-        self._request_student_roster("POST", payload)
-        return len(rows)
+        payload = list(deduped.values())
+        if payload:
+            self._request_student_roster("POST", payload)
+        return len(payload)
+
+    def delete_student_roster(self, student_id: str) -> None:
+        sid = str(student_id or "").strip()
+        if not sid:
+            return
+        query = urllib.parse.urlencode({"student_id": f"eq.{sid}"})
+        url = f"{self._conn.url}/rest/v1/student_roster?{query}"
+        req = urllib.request.Request(
+            url,
+            headers={
+                "apikey": self._conn.service_role_key,
+                "Authorization": f"Bearer {self._conn.service_role_key}",
+                "Prefer": "return=minimal",
+            },
+            method="DELETE",
+        )
+        try:
+            urllib.request.urlopen(req, timeout=10.0).close()
+        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError) as exc:
+            raise RuntimeError(f"Supabase roster delete failed: {exc}") from exc
 
     def reset_library_data(self) -> None:
         """Clear operational student-resource records while preserving admin access and settings."""

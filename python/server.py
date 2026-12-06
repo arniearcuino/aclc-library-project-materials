@@ -807,6 +807,24 @@ def create_handler(
                 except RuntimeError as exc:
                     return self._send_json({"ok": False, "error": str(exc)}, status=503)
 
+            if path == "/api/admin/roster/delete":
+                if not self._require_roster_admin():
+                    return
+                if not db:
+                    return self._send_json({"ok": False, "error": "Database unavailable."}, status=503)
+                try:
+                    body = self._read_json_body()
+                except (ValueError, UnicodeDecodeError):
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                sid = str(body.get("studentId") or "").strip()
+                if not sid:
+                    return self._send_json({"ok": False, "error": "Student ID is required."}, status=400)
+                try:
+                    db.delete_student_roster(sid)
+                    return self._send_json({"ok": True, "deleted": sid, "students": db.list_student_roster()})
+                except RuntimeError as exc:
+                    return self._send_json({"ok": False, "error": str(exc)}, status=503)
+
             if path == "/api/admin/reset-data":
                 if not self._require_roster_admin():
                     return
