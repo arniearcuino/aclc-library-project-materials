@@ -807,30 +807,51 @@
     }
 
     .auth-tabs {
-      display: inline-flex;
-      gap: 4px;
-      padding: 3px;
-      background: #f1f5f9;
-      border-radius: 8px;
-      margin-bottom: 14px;
+      display: flex;
+      gap: 6px;
+      padding: 0;
+      background: transparent;
+      border-radius: 0;
+      margin-bottom: 0;
     }
     .auth-tab {
-      border: none;
-      background: transparent;
-      padding: 6px 14px;
-      border-radius: 6px;
-      font-size: 12.5px;
+      flex: 1;
+      border: 1.5px solid #cbd5e1;
+      border-bottom: none;
+      background: #e2e8f0;
+      padding: 10px 16px;
+      border-radius: 10px 10px 0 0;
+      font-size: 13.5px;
       font-weight: 700;
-      color: #64748b;
+      color: #334155;
       cursor: pointer;
+      position: relative;
+      top: 1.5px;
+      transition: background-color 0.15s ease, color 0.15s ease;
     }
     .auth-tab.active {
-      background: #ffffff;
-      color: var(--navy-primary);
-      box-shadow: 0 1px 3px rgba(11, 36, 76, 0.12);
+      background: var(--navy-primary);
+      color: #ffffff;
+      border-color: var(--navy-primary);
+      z-index: 2;
     }
+    #loginForm {
+      border: 1.5px solid var(--navy-primary);
+      border-radius: 0 0 12px 12px;
+      padding: 14px 16px 16px;
+      background: #ffffff;
+      box-shadow: 0 6px 18px rgba(13, 34, 74, 0.08);
+    }
+    .login-panel, .right-panel { padding: 16px 28px !important; overflow-y: auto; }
+    .login-card, .portal-card { padding: 0 !important; }
+    .brand-logo-wrap, .portal-brand { margin-bottom: 8px !important; }
+    .portal-heading, .portal-title { margin-bottom: 6px !important; }
+    .portal-divider, .portal-underline { margin-bottom: 12px !important; }
+    .form-group { margin-bottom: 10px !important; }
+    .form-input { height: 38px !important; }
+    .btn-submit, .btn-guest { height: 40px !important; }
     .signup-extra[hidden] { display: none; }
-    .signup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .signup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   </style>
   <script src="config/env.js" onerror="void 0"></script>
   <script src="/env.js" onerror="void 0"></script>
