@@ -6,6 +6,7 @@
   <title>ACLC College of Ormoc — Library Admin Desk</title>
   <link rel="icon" type="image/png" href="/aclc-logo-no-rim.png" />
   <script src="/env.js" onerror="void 0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
   <!-- SheetJS for .xlsx / .xls / .csv parsing with native CSV fallback -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.full.min.js"></script>
   <style>
@@ -1083,7 +1084,7 @@
             <div class="form-grid-inline">
               <div class="form-field" style="flex: 1; min-width: 260px; max-width: 420px;">
                 <label for="fineStudentInput">Student ID or Library Barcode</label>
-                <input id="fineStudentInput" class="tabular" type="text" placeholder="e.g. 2024-00142 or ACLC-LIB-2024-00142" onkeydown="if(event.key==='Enter'){event.preventDefault();checkClearance();}" />
+                <div style="display:flex;gap:6px;"><input id="fineStudentInput" class="tabular" type="text" placeholder="e.g. 2024-00142 or ACLC-LIB-2024-00142" style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault();checkClearance();}" /><button type="button" class="btn" onclick="openAdminCameraScan('fineStudentInput', true)">Scan ID</button></div>
               </div>
               <button type="button" class="btn btn-primary" onclick="checkClearance()">Check Clearance</button>
               <button type="button" class="btn btn-crimson" onclick="settleAllFines()">Pay / Settle All Fines</button>
@@ -1118,11 +1119,11 @@
             <form id="scannerForm" class="form-grid-inline" onsubmit="event.preventDefault(); handleScannerBorrow();">
               <div class="form-field" style="flex: 1; min-width: 200px; max-width: 280px;">
                 <label for="scanStudentId">Student ID</label>
-                <input id="scanStudentId" class="tabular" type="text" placeholder="e.g. 2024-00142" />
+                <div style="display:flex;gap:6px;"><input id="scanStudentId" class="tabular" type="text" placeholder="e.g. 2024-00142" style="flex:1;" /><button type="button" class="btn" onclick="openAdminCameraScan('scanStudentId', true)">Scan ID</button></div>
               </div>
               <div class="form-field" style="flex: 1; min-width: 220px; max-width: 320px;">
                 <label for="scanBookBarcode">Book Barcode / ISBN</label>
-                <input id="scanBookBarcode" class="tabular" type="text" placeholder="Scan or type barcode" />
+                <div style="display:flex;gap:6px;"><input id="scanBookBarcode" class="tabular" type="text" placeholder="Scan or type barcode" style="flex:1;" /><button type="button" class="btn" onclick="openAdminCameraScan('scanBookBarcode', false)">Scan Book</button></div>
               </div>
               <button type="submit" class="btn btn-primary">Approve &amp; Borrow</button>
               <button type="button" class="btn" onclick="handleScannerReturn()">Return Book</button>
@@ -2083,6 +2084,56 @@
         }
       }).catch(() => {});
     })();
+  </script>
+  <!-- Admin Camera Barcode Scanner Modal -->
+  <div id="adminCamModal" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(13,31,56,0.72);align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:440px;background:#fff;border:1px solid #C8D2DE;border-top:4px solid #B91C1C;padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong id="adminCamTitle" style="color:#0D1F38;font-size:15px;">Scan Barcode</strong>
+        <button type="button" class="btn btn-sm" onclick="closeAdminCameraScan()">Close</button>
+      </div>
+      <video id="adminCamVideo" autoplay playsinline muted style="width:100%;height:260px;background:#0F172A;object-fit:cover;display:block;"></video>
+      <div id="adminCamStatus" style="margin-top:8px;font-size:12.5px;color:#5B6B7F;">Point camera at barcode...</div>
+    </div>
+  </div>
+  <script>
+    let _camReader = null;
+    let _camStream = null;
+    window.closeAdminCameraScan = function() {
+      try { if (_camReader) _camReader.reset(); } catch (e) {}
+      try { if (_camStream) _camStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      _camReader = null; _camStream = null;
+      document.getElementById('adminCamModal').style.display = 'none';
+    };
+    window.openAdminCameraScan = async function(targetInputId, stripLibPrefix) {
+      const modal = document.getElementById('adminCamModal');
+      const video = document.getElementById('adminCamVideo');
+      const status = document.getElementById('adminCamStatus');
+      document.getElementById('adminCamTitle').textContent = stripLibPrefix ? 'Scan Student Library Card' : 'Scan Book Barcode / ISBN';
+      status.textContent = 'Starting camera...';
+      modal.style.display = 'flex';
+      try {
+        if (window.ZXing && ZXing.BrowserMultiFormatReader) {
+          _camReader = new ZXing.BrowserMultiFormatReader();
+          status.textContent = 'Point camera at barcode...';
+          _camReader.decodeFromVideoDevice(null, video, (result) => {
+            if (result && result.getText) {
+              let val = String(result.getText()).trim();
+              if (stripLibPrefix) val = val.replace(/^ACLC-LIB-/i, '');
+              const inp = document.getElementById(targetInputId);
+              if (inp) { inp.value = val; inp.focus(); }
+              closeAdminCameraScan();
+            }
+          });
+        } else {
+          _camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          video.srcObject = _camStream;
+          status.textContent = 'Camera active. (ZXing unavailable — type barcode if needed.)';
+        }
+      } catch (err) {
+        status.textContent = 'Camera access denied or unavailable: ' + (err.message || err);
+      }
+    };
   </script>
 </body>
 </html>
