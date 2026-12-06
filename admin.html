@@ -1405,7 +1405,7 @@
               <form id="manualRosterForm" class="form-grid-inline" onsubmit="addManualRosterStudent(event)" style="margin-bottom:16px;">
                 <div class="form-field" style="min-width:130px;flex:1;">
                   <label for="manSid">Student ID</label>
-                  <input id="manSid" type="text" placeholder="2026-00101" required />
+                  <input id="manSid" type="text" placeholder="Auto-generated if blank" />
                 </div>
                 <div class="form-field" style="min-width:160px;flex:1.2;">
                   <label for="manName">Full Name</label>
@@ -2142,8 +2142,17 @@
 
     function addManualRosterStudent(e) {
       e.preventDefault();
-      const studentId = document.getElementById('manSid').value.trim();
+      let studentId = document.getElementById('manSid').value.trim();
       const fullName = document.getElementById('manName').value.trim();
+      if (!studentId) {
+        const yr = new Date().getFullYear();
+        let maxSeq = 100;
+        (state.roster || []).forEach(r => {
+          const m = String(r.studentId || '').match(/(\d+)$/);
+          if (m) maxSeq = Math.max(maxSeq, Number(m[1]));
+        });
+        studentId = `${yr}-${String(maxSeq + 1).padStart(5, '0')}`;
+      }
       const email = document.getElementById('manEmail').value.trim().toLowerCase();
       const course = document.getElementById('manCourse').value.trim();
       if (!studentId || !fullName || !email) return;
