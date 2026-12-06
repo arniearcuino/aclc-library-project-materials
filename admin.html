@@ -2517,5 +2517,36 @@
       </div>
     </div>
   </div>
+  <script>
+    (function(){
+      try {
+        const lr = JSON.parse(localStorage.getItem('aclc_student_roster') || '[]');
+        if (Array.isArray(lr) && lr.length && typeof state !== 'undefined') {
+          state.roster = lr;
+          if (typeof renderRoster === 'function') renderRoster();
+        }
+      } catch (e) {}
+      (async function hydrateAdminRoster() {
+        try {
+          const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
+          const res = await fetch('/api/admin/roster', {
+            headers: sess.token ? { Authorization: 'Bearer ' + sess.token } : {}
+          });
+          if (!res.ok) return;
+          const d = await res.json();
+          if (d && Array.isArray(d.students) && typeof state !== 'undefined') {
+            state.roster = d.students.map(st => ({
+              studentId: st.student_id || '',
+              fullName: st.full_name || '',
+              email: st.email || '',
+              course: st.course || ''
+            }));
+            localStorage.setItem('aclc_student_roster', JSON.stringify(state.roster));
+            if (typeof renderRoster === 'function') renderRoster();
+          }
+        } catch (e) {}
+      })();
+    })();
+  </script>
 </body>
 </html>
