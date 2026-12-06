@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <base href="/" />
-  <title>Resource Check-In | Student Resource Hub</title>
+  <title>Smart Barcode Scanner — ACLC Library</title>
   <link rel="icon" type="image/png" href="/aclc-logo-no-rim.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -63,6 +63,40 @@
     #newBookPanel input, #newBookPanel select, #manualCodeInput { border-radius: 12px !important; }
     #newBookPanel h2 { color: #071936 !important; }
     .tactile-btn { box-shadow: 0 4px 0 #342784; }
+    .site-footer {
+      background: #ffffff;
+      border-top: 1px solid #E2E8F0;
+      padding: 18px 24px;
+      position: relative;
+      overflow: hidden;
+      margin-top: auto;
+    }
+    .footer-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 2;
+    }
+    .footer-left { display: flex; align-items: center; gap: 10px; }
+    .footer-wordmark { font-weight: 800; color: #0B244C; font-size: 14px; letter-spacing: 0.04em; }
+    .footer-divider { color: #CBD5E1; }
+    .footer-sub { font-size: 12.5px; color: #64748B; font-weight: 500; }
+    .footer-links { display: flex; gap: 16px; }
+    .footer-link { background: none; border: none; color: #64748B; font-size: 12.5px; cursor: pointer; font-weight: 500; }
+    .footer-corner-ribbon {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 220px;
+      height: 54px;
+      pointer-events: none;
+      z-index: 1;
+    }
   </style>
 </head>
 <body class="font-sans bg-[#F4F6FA] text-[#111827] antialiased min-h-screen flex flex-col overflow-x-hidden">
@@ -70,7 +104,7 @@
     <div class="flex items-center gap-2.5 min-w-0">
       <img src="/aclc-logo-no-rim.png" alt="ACLC" width="32" height="32" class="w-8 h-8 rounded-full object-cover shrink-0" />
       <div class="min-w-0">
-        <h1 class="text-[15px] font-bold leading-tight truncate">Resource Check-In</h1>
+        <h1 class="text-[15px] font-bold leading-tight truncate">Smart Barcode Scanner</h1>
         <p class="text-[11.5px] text-[#F3C12E] truncate">Register · Check out · Check in</p>
       </div>
     </div>
@@ -1649,5 +1683,29 @@
       });
     })();
   </script>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-left">
+        <svg width="22" height="22" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M32 4L14 38L20.5 38L32 16.5L43.5 38L50 38L32 4Z" fill="#0B244C"></path>
+          <path d="M32 23L43 41.5L32 59L21 41.5L32 23Z" fill="#CF1D24"></path>
+          <path d="M16.5 29L7 40.5L17.5 47L16.5 29Z" fill="#CF1D24"></path>
+          <path d="M47.5 29L57 40.5L46.5 47L47.5 29Z" fill="#CF1D24"></path>
+        </svg>
+        <span class="footer-wordmark">ACLC</span>
+        <span class="footer-divider" aria-hidden="true">|</span>
+        <span class="footer-sub">Learning Commons</span>
+      </div>
+      <div class="footer-links">
+        <a href="/dashboard" class="footer-link" style="text-decoration:none;">Dashboard</a>
+        <a href="/dashboard#catalog" class="footer-link" style="text-decoration:none;">Catalog</a>
+        <a href="/admin" class="footer-link" style="text-decoration:none;">Admin</a>
+      </div>
+    </div>
+    <svg class="footer-corner-ribbon" viewBox="0 0 220 54" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points="78,54 220,0 220,16 112,54" fill="#CF1D24"></polygon>
+      <polygon points="112,54 220,16 220,54" fill="#0B244C"></polygon>
+    </svg>
+  </footer>
 </body>
 </html>
