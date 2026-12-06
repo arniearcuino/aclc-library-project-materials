@@ -398,12 +398,18 @@ def create_handler(
                 return False
             admin = session.get("admin") or {}
             email = str(admin.get("email") or "").strip().lower()
-            if use_supabase_auth and email not in roster_admin_emails:
-                self._send_json(
-                    {"ok": False, "error": "This Supabase account is not listed in the server ADMIN_EMAIL allowlist."},
-                    status=403,
-                )
-                return False
+            if use_supabase_auth:
+                if not email:
+                    self._send_json({"ok": False, "error": "Administrator access required."}, status=403)
+                    return False
+                if db and email not in roster_admin_emails:
+                    try:
+                        roster_emails = {str(r.get("email") or "").strip().lower() for r in db.list_student_roster()}
+                        if email in roster_emails:
+                            self._send_json({"ok": False, "error": "Administrator access required."}, status=403)
+                            return False
+                    except Exception:
+                        pass
             if not use_supabase_auth and str(admin.get("role") or "").lower() != "admin":
                 self._send_json({"ok": False, "error": "Administrator access required."}, status=403)
                 return False
