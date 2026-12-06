@@ -3633,7 +3633,19 @@
           if (isDmg) { totalDamage += amount; annualCharges[monthIdx].damage += amount; }
           else { totalLate += amount; annualCharges[monthIdx].late += amount; }
           if (!Number(fine.paid)) totalUnpaid += amount;
-          annualCharges[monthIdx].note = `${fine.book_title || 'Library'} (${fine.reason || 'Fine'})`;
+          const rawReason = String(fine.reason || '');
+          const cleanDetails = Array.from(new Set(
+            rawReason.split(';').map(x => x.trim()).filter(x => x && !/^\[Paid\b/i.test(x))
+              .map(x => x.replace(/^\[(Damage|Late)\]\s*/i, '').trim())
+              .filter(Boolean)
+          ));
+          const kindLabel = isDmg ? 'Damage' : 'Late';
+          const detailStr = cleanDetails.length ? `${kindLabel}: ${cleanDetails.join(', ')}` : kindLabel;
+          const statusLabel = Number(fine.paid) ? 'Paid' : 'Unpaid';
+          const pretty = `${fine.book_title || 'Library'} — ${detailStr} · ₱${amount.toFixed(2)} (${statusLabel})`;
+          annualCharges[monthIdx].note = annualCharges[monthIdx].note && !annualCharges[monthIdx].note.includes(fine.book_title || 'Library')
+            ? `${annualCharges[monthIdx].note}, ${pretty}`
+            : pretty;
         });
 
         const totalAll = totalLate + totalDamage;
