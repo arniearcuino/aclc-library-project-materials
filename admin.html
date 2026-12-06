@@ -968,7 +968,7 @@
     .bento-span-4 { grid-column: span 4; }
     .bento-span-3 { grid-column: span 3; }
     @media (max-width: 1024px) {
-      .bento-span-5, .bento-span-4, .bento-span-3 { grid-column: span 12; }
+      .bento-span-7, .bento-span-5, .bento-span-4, .bento-span-3 { grid-column: span 12 !important; }
     }
     .report-month-wrap {
       display: inline-flex;
@@ -1551,35 +1551,16 @@
             </div>
           </div>
 
-          <!-- Middle Bento Analytics Row (5 / 4 / 3) -->
-          <div class="reports-bento-grid">
+          <!-- Primary Analytics Row (2 Cards: Circle Donut + Demand) -->
+          <div class="reports-bento-grid" style="margin-bottom:14px;">
             <div class="bento-span-5" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Monthly Loan Activity</h3>
-                <span style="font-size:11px;font-weight:600;color:#2563EB;background:#EFF6FF;padding:2px 8px;border-radius:999px;">2026</span>
-              </div>
-              <div id="repMonthlyLineChart" style="flex:1;min-height:170px;display:flex;align-items:center;justify-content:center;"></div>
-            </div>
-
-            <div class="bento-span-4" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                 <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Loan Status Overview</h3>
               </div>
               <div id="repLoanDonutChart" style="flex:1;min-height:170px;display:flex;flex-direction:column;justify-content:center;"></div>
             </div>
 
-            <div class="bento-span-3" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
-                <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Top 5 Students with Most Fines</h3>
-                <span style="font-size:11px;font-weight:700;color:#B91C1C;background:#FEE2E2;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0;">Unpaid Fines</span>
-              </div>
-              <div id="reportTopFinesChart" style="flex:1;"></div>
-            </div>
-          </div>
-
-          <!-- Bottom Bento Row (5 / 4 / 3) -->
-          <div class="reports-bento-grid" style="margin-bottom:18px;">
-            <div class="bento-span-5" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
+            <div class="bento-span-7" style="grid-column:span 7;background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
                 <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Most Borrowed &amp; Reserved Books</h3>
                 <span style="font-size:11px;font-weight:700;color:#1D4ED8;background:#DBEAFE;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0;">Demand</span>
@@ -1587,25 +1568,48 @@
               <div id="reportTopBooksChart" style="flex:1;"></div>
               <a href="javascript:void(0)" onclick="document.getElementById('repHistorySection').scrollIntoView({behavior:'smooth'})" style="display:inline-block;margin-top:12px;font-size:12px;font-weight:600;color:#2563EB;text-decoration:none;">View full report &rsaquo;</a>
             </div>
-
-            <div class="bento-span-4" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
-                <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Most Damaged Books</h3>
-                <span style="font-size:11px;font-weight:700;color:#92400E;background:#FEF3C7;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0;">Damage Incidents</span>
-              </div>
-              <div id="reportDamagedBooksChart" style="flex:1;"></div>
-              <a href="javascript:void(0)" onclick="document.getElementById('repHistorySection').scrollIntoView({behavior:'smooth'})" style="display:inline-block;margin-top:12px;font-size:12px;font-weight:600;color:#2563EB;text-decoration:none;">View full report &rsaquo;</a>
-            </div>
-
-            <div class="bento-span-3" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Quick Summary</h3>
-              </div>
-              <div id="repQuickSummary" style="flex:1;display:flex;flex-direction:column;gap:10px;"></div>
-              <a href="javascript:void(0)" onclick="switchPanel('loans')" style="display:inline-block;margin-top:12px;font-size:12px;font-weight:600;color:#2563EB;text-decoration:none;">View loan ledger &rsaquo;</a>
-            </div>
           </div>
 
+          <!-- Collapsible Horizontal-Scroll More Analytics -->
+          <div style="margin-bottom:16px;">
+            <button type="button" id="toggleMoreAnalyticsBtn" onclick="const w=document.getElementById('moreAnalyticsWrap');const open=w.style.display==='none';w.style.display=open?'flex':'none';this.querySelector('span').textContent=open?'Hide More Analytics':'Show More Analytics (4)';this.querySelector('svg').style.transform=open?'rotate(180deg)':'rotate(0deg)';" style="display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #CBD5E1;border-radius:8px;padding:7px 14px;font-size:12.5px;font-weight:700;color:#0D1F38;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,0.04);">
+              <span>Show More Analytics (4)</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="transition:transform 0.2s;"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div id="moreAnalyticsWrap" style="display:none;overflow-x:auto;gap:14px;padding:12px 2px 10px;scroll-snap-type:x mandatory;">
+              <div style="flex:0 0 320px;min-width:300px;scroll-snap-align:start;background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+                  <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Top 5 Students with Most Fines</h3>
+                  <span style="font-size:11px;font-weight:700;color:#B91C1C;background:#FEE2E2;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0;">Unpaid Fines</span>
+                </div>
+                <div id="reportTopFinesChart" style="flex:1;"></div>
+              </div>
+
+              <div style="flex:0 0 320px;min-width:300px;scroll-snap-align:start;background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+                  <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Most Damaged Books</h3>
+                  <span style="font-size:11px;font-weight:700;color:#92400E;background:#FEF3C7;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0;">Damage Incidents</span>
+                </div>
+                <div id="reportDamagedBooksChart" style="flex:1;"></div>
+              </div>
+
+              <div style="flex:0 0 340px;min-width:310px;scroll-snap-align:start;background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                  <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Monthly Loan Activity</h3>
+                  <span style="font-size:11px;font-weight:600;color:#2563EB;background:#EFF6FF;padding:2px 8px;border-radius:999px;">2026</span>
+                </div>
+                <div id="repMonthlyLineChart" style="flex:1;min-height:170px;display:flex;align-items:center;justify-content:center;"></div>
+              </div>
+
+              <div style="flex:0 0 300px;min-width:280px;scroll-snap-align:start;background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                  <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Quick Summary</h3>
+                </div>
+                <div id="repQuickSummary" style="flex:1;display:flex;flex-direction:column;gap:10px;"></div>
+                <a href="javascript:void(0)" onclick="switchPanel('loans')" style="display:inline-block;margin-top:12px;font-size:12px;font-weight:600;color:#2563EB;text-decoration:none;">View loan ledger &rsaquo;</a>
+              </div>
+            </div>
+          </div>
           <div id="repHistorySection" class="panel" style="display:block;margin:0;border-radius:10px;border:1px solid #E2E8F0;overflow:hidden;">
             <div class="panel-head"><span class="panel-title">Returned &amp; Settled Loan History (Read-Only)</span></div>
             <div class="panel-body" style="padding:0;">
