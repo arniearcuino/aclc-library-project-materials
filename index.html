@@ -2250,6 +2250,7 @@
           <button type="button" class="filter-pill history-pill active" data-hist-filter="all">All</button>
           <button type="button" class="filter-pill history-pill" data-hist-filter="clean">Returned</button>
           <button type="button" class="filter-pill history-pill" data-hist-filter="charge">Charges</button>
+          <button type="button" id="clearHistoryLink" style="background:none;border:none;color:#64748b;font-size:12.5px;font-weight:600;text-decoration:underline;cursor:pointer;margin-left:8px;padding:4px 6px;">Clear History</button>
         </div>
       </div>
 
@@ -3718,11 +3719,22 @@
           if (!historyRows.length) {
             historyLedger.innerHTML = '<p style="font-size:13px;color:var(--text-muted);padding:12px 0;text-align:center;">No activity recorded yet.</p>';
           } else {
+            const fmtShortDate = (v) => {
+              if (!v || v === '—') return '—';
+              if (/^\d{4}-\d{2}-\d{2}T/.test(String(v))) {
+                const dt = new Date(v);
+                if (!isNaN(dt.getTime())) return dt.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+              }
+              return String(v);
+            };
             historyLedger.innerHTML = historyRows.map((row) => {
               const hasCharge = Number(row.fine || 0) > 0;
+              const isPaidFine = row.status === 'Fine Paid';
+              const badgeStyle = isPaidFine ? 'background:#dcfce7;color:#166534;border-color:#bbf7d0;' : '';
+              const badgeCls = isPaidFine ? '' : (hasCharge ? 'has-charge' : '');
               return `
                 <details class="history-row" data-status="${hasCharge ? 'charge' : 'clean'}">
-                  <summary><span class="history-row-title">${escapeHtml(row.title)}</span><span class="history-row-date">${escapeHtml(row.date || '—')}</span><span class="history-row-badge ${hasCharge ? 'has-charge' : ''}">${escapeHtml(row.status)}${hasCharge ? ` · ₱${Number(row.fine).toFixed(2)}` : ''}</span></summary>
+                  <summary><span class="history-row-title">${escapeHtml(row.title)}</span><span class="history-row-date">${escapeHtml(fmtShortDate(row.date))}</span><span class="history-row-badge ${badgeCls}" style="${badgeStyle}">${escapeHtml(row.status)}${hasCharge ? ` · ₱${Number(row.fine).toFixed(2)}` : ''}</span></summary>
                   <div class="history-row-detail"><span>Student ID: ${escapeHtml(row.studentId)}</span><span>${escapeHtml(row.detail)}</span></div>
                 </details>
               `;
@@ -3731,6 +3743,29 @@
         }
       }
       renderOwedChartAndHistory();
+
+      document.getElementById('clearHistoryLink')?.addEventListener('click', () => {
+        openModal('Clear Activity History', `
+          <p style="font-size:13.5px;color:var(--text-secondary);line-height:1.5;margin:0 0 16px;">Are you sure you want to clear your returned and paid activity history? Active borrowed books and unpaid fines will not be removed.</p>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="btn-outline" id="cancelClearHistBtn" style="padding:8px 14px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;">Cancel</button>
+            <button type="button" id="confirmClearHistBtn" style="padding:8px 14px;border-radius:6px;border:none;background:#b91c1c;color:#fff;font-weight:700;cursor:pointer;">Yes, Clear History</button>
+          </div>
+        `);
+        document.getElementById('cancelClearHistBtn')?.addEventListener('click', closeModal);
+        document.getElementById('confirmClearHistBtn')?.addEventListener('click', async () => {
+          closeModal();
+          try {
+            await libraryApi('/api/members/clear-history', {
+              method: 'POST',
+              body: JSON.stringify({ studentId: activeStudent.studentId })
+            });
+          } catch (err) {}
+          try { localStorage.removeItem('aclc_loan_history'); } catch (e) {}
+          await refreshLibraryState();
+          showToast('Activity history cleared.');
+        });
+      });
 
       document.querySelectorAll('.history-pill').forEach((pill) => {
         pill.addEventListener('click', () => {

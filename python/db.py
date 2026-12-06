@@ -763,8 +763,10 @@ class LibraryDB:
                 "damage_fee": fee,
                 "damage_note": note,
             })
+            paid_matches = re.findall(r"\[Paid\s*₱([0-9]+(?:\.[0-9]+)?)([^\]]*)\]", note)
+            paid_sum = sum(float(m[0]) for m in paid_matches)
+            is_late = "[late]" in note.lower() or "late" in note.lower() or "overdue" in note.lower()
             if fee > 0:
-                is_late = "[late]" in note.lower() or "late" in note.lower() or "overdue" in note.lower()
                 fine_logs.append({
                     "id": f"loan-fine-{row['id']}",
                     "loan_id": int(row["id"]),
@@ -773,6 +775,18 @@ class LibraryDB:
                     "kind": "late" if is_late else "damage",
                     "amount": fee,
                     "paid": 0,
+                    "created_at": str(row.get("due_date") or ""),
+                })
+            elif paid_sum > 0:
+                fine_logs.append({
+                    "id": f"loan-fine-paid-{row['id']}",
+                    "loan_id": int(row["id"]),
+                    "book_title": str(row.get("book_title") or ""),
+                    "reason": note or "Fine Paid",
+                    "kind": "late" if is_late else "damage",
+                    "amount": round(paid_sum, 2),
+                    "paid": 1,
+                    "paid_at": self._fmt_date(datetime.now()),
                     "created_at": str(row.get("due_date") or ""),
                 })
         return {"loans": loans, "fine_logs": fine_logs, "fine_rate_per_day": 10.0}
@@ -854,7 +868,7 @@ class LibraryDB:
         sid = self._normalize_student_id(student_id)
         if not sid:
             return {"ok": False, "error": "Student ID is required"}
-        rows = self._rest_table("loans", "GET", {"select": "id,external_id,damage_fee,members(student_id)", "order": "id.asc"})
+        rows = self._rest_table("loans", "GET", {"select": "id,external_id,damage_fee,damage_note,members(student_id)", "order": "id.asc"})
         matching = []
         for row in (rows if isinstance(rows, list) else []):
             m_obj = row.get("members") if isinstance(row.get("members"), dict) else {}
@@ -865,6 +879,7 @@ class LibraryDB:
         remaining_pay = float(amount_paid) if amount_paid is not None else sum(float(r.get("damage_fee") or 0) for r in matching)
         applied = 0.0
         remaining_balance = 0.0
+        today_str = self._fmt_date(datetime.now())
         for row in matching:
             fee = float(row.get("damage_fee") or 0)
             deduct = min(fee, max(0.0, remaining_pay))
@@ -873,8 +888,27 @@ class LibraryDB:
             applied = round(applied + deduct, 2)
             remaining_balance = round(remaining_balance + new_fee, 2)
             if deduct > 0:
-                self._rest_table("loans", "PATCH", {"id": f"eq.{row['id']}"}, {"damage_fee": new_fee}, prefer="return=minimal")
+                prev_note = str(row.get("damage_note") or "").strip()
+                paid_tag = f"[Paid ₱{deduct:.2f} on {today_str}]"
+                new_note = f"{prev_note}; {paid_tag}" if prev_note else paid_tag
+                self._rest_table("loans", "PATCH", {"id": f"eq.{row['id']}"}, {"damage_fee": new_fee, "damage_note": new_note[:500]}, prefer="return=minimal")
         return {"ok": True, "applied": applied, "remaining": remaining_balance}
+
+    def clear_student_history(self, student_id: str) -> Dict[str, Any]:
+        sid = self._normalize_student_id(student_id)
+        if not sid:
+            return {"ok": False, "error": "Student ID is required"}
+        rows = self._rest_table("loans", "GET", {"select": "id,external_id,status,returned_at,damage_fee,members(student_id)"})
+        deleted = 0
+        for row in (rows if isinstance(rows, list) else []):
+            m_obj = row.get("members") if isinstance(row.get("members"), dict) else {}
+            ext = str(row.get("external_id") or "")
+            r_sid = self._normalize_student_id(str(m_obj.get("student_id") or (ext.split("::", 1)[0] if "::" in ext else "")))
+            is_returned = bool(row.get("returned_at")) or str(row.get("status") or "").strip().lower() == "returned"
+            if r_sid == sid and is_returned and float(row.get("damage_fee") or 0) <= 0:
+                self._rest_table("loans", "DELETE", {"id": f"eq.{row['id']}"}, prefer="return=minimal")
+                deleted += 1
+        return {"ok": True, "deleted": deleted}
 
     def delete_loan_by_id(self, loan_id: Any) -> Dict[str, Any]:
         self._rest_table("loans", "DELETE", {"id": f"eq.{loan_id}"}, prefer="return=minimal")
