@@ -45,7 +45,7 @@ class SupabaseSqlConnection:
         "loans": ("id", "book_id", "member_id", "book_title", "borrower_name", "borrowed_date", "due_date", "status", "cover_index", "returned_at", "created_at", "receipt_no", "copy_barcode", "renewed_count", "condition", "damage_fee", "damage_note", "updated_at"),
     }
 
-    def __init__(self, url: str, service_role_key: str, timeout: float = 15.0) -> None:
+    def __init__(self, url: str, service_role_key: str, timeout: float = 8.0) -> None:
         self.url = url.rstrip("/")
         self.service_role_key = service_role_key
         self.timeout = timeout
@@ -122,7 +122,7 @@ class LibraryDB:
     ) -> None:
         if not supabase_url or not supabase_service_role_key:
             raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required")
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._conn = SupabaseSqlConnection(supabase_url, supabase_service_role_key)
 
     def list_student_roster(self) -> List[Dict[str, Any]]:
