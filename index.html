@@ -3034,7 +3034,14 @@
       }
 
       async function refreshLibraryState() {
-        const bookResult = await libraryApi('/api/books');
+        const sid = (!isGuestMode && activeStudent.studentId) ? encodeURIComponent(activeStudent.studentId) : '';
+        if (sid) { try { await importLegacyReservations(); } catch (e) {} }
+        const [bookSettled, resSettled, histSettled] = await Promise.allSettled([
+          libraryApi('/api/books'),
+          sid ? libraryApi(`/api/reservations?studentId=${sid}`) : Promise.resolve(null),
+          sid ? libraryApi(`/api/members/loan-history?studentId=${sid}`) : Promise.resolve(null)
+        ]);
+        const bookResult = bookSettled.status === 'fulfilled' ? bookSettled.value : {};
         const dbBooks = Array.isArray(bookResult.books) ? bookResult.books : [];
         if (dbBooks.length) {
           fullCatalogBooks = dbBooks.map((book) => ({
@@ -3066,12 +3073,8 @@
         }
 
         if (!isGuestMode && activeStudent.studentId) {
-          await importLegacyReservations();
-          const sid = encodeURIComponent(activeStudent.studentId);
-          const [reservationResult, historyResult] = await Promise.all([
-            libraryApi(`/api/reservations?studentId=${sid}`),
-            libraryApi(`/api/members/loan-history?studentId=${sid}`)
-          ]);
+          const reservationResult = resSettled.status === 'fulfilled' && resSettled.value ? resSettled.value : { reservations: studentReservations };
+          const historyResult = histSettled.status === 'fulfilled' && histSettled.value ? histSettled.value : { loans: serverLoanHistory, fine_logs: serverFineLogs, fine_rate_per_day: fineRatePerDay };
           studentReservations = (reservationResult.reservations || []).filter(
             (reservation) => !['fulfilled', 'cancelled', 'canceled', 'expired', 'completed'].includes(
               String(reservation.status || '').toLowerCase()
@@ -3398,6 +3401,11 @@
             const reserveBtn = document.getElementById('reserveSelectedBtn');
             if (reserveBtn) {
               reserveBtn.addEventListener('click', async () => {
+                const owed = getStudentBalanceOwed();
+                if (owed > 0) {
+                  showFineReceiptModal(owed);
+                  return;
+                }
                 const chosen = borrowedCart.filter(i => i.selected !== false);
                 if (!chosen.length) return;
                 reserveBtn.disabled = true;
@@ -3620,10 +3628,11 @@
           if (amount <= 0) return;
           const date = new Date(fine.created_at || fine.paid_at || '');
           const monthIdx = isNaN(date.getTime()) ? curMonthIdx : date.getMonth();
-          totalLate += amount;
+          const isDmg = String(fine.kind || '').toLowerCase() === 'damage' || String(fine.reason || '').toLowerCase().includes('[damage]');
+          if (isDmg) { totalDamage += amount; annualCharges[monthIdx].damage += amount; }
+          else { totalLate += amount; annualCharges[monthIdx].late += amount; }
           if (!Number(fine.paid)) totalUnpaid += amount;
-          annualCharges[monthIdx].late += amount;
-          annualCharges[monthIdx].note = `${fine.book_title} (Fine)`;
+          annualCharges[monthIdx].note = `${fine.book_title || 'Library'} (${fine.reason || 'Fine'})`;
         });
 
         const totalAll = totalLate + totalDamage;
