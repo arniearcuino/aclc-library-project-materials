@@ -126,6 +126,7 @@ class LibraryDB:
         if not supabase_url or not supabase_service_role_key:
             raise RuntimeError("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required")
         self._lock = threading.RLock()
+        self._res_lock = threading.RLock()
         self._conn = SupabaseSqlConnection(supabase_url, supabase_service_role_key)
         res_dir = Path(__file__).resolve().parent.parent / "data"
         res_dir.mkdir(parents=True, exist_ok=True)
@@ -490,7 +491,7 @@ class LibraryDB:
 
     def list_reservations(self, student_id: str = "") -> List[Dict[str, Any]]:
         expected_id = self._normalize_student_id(student_id)
-        with self._lock:
+        with self._res_lock:
             rows = self._reservation_rows_locked()
         reservations: List[Dict[str, Any]] = []
         for item in rows:
@@ -521,7 +522,7 @@ class LibraryDB:
             return {"ok": False, "error": "Book title is required"}
         clean_book_id = int(book_id) if str(book_id or "").isdigit() else None
 
-        with self._lock:
+        with self._res_lock:
             duplicate = self._res_conn.execute(
                 f"""
                 SELECT id FROM reservations r
@@ -566,7 +567,7 @@ class LibraryDB:
         normalized_student_id = self._normalize_student_id(student_id)
         if not normalized_student_id:
             return {"ok": False, "error": "Student ID is required"}
-        with self._lock:
+        with self._res_lock:
             row = self._res_conn.execute(
                 "SELECT id, student_id, status FROM reservations WHERE id = ?",
                 (reservation_id,),
@@ -592,7 +593,7 @@ class LibraryDB:
         verified_id = self._normalize_student_id(verified_student_id)
         if not verified_id:
             return {"ok": False, "error": "Scan or enter the student's ID before approval"}
-        with self._lock:
+        with self._res_lock:
             row = self._res_conn.execute(
                 "SELECT * FROM reservations WHERE id = ?",
                 (reservation_id,),
