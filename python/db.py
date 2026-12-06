@@ -220,7 +220,7 @@ class LibraryDB:
                 "public.members, public.calendar_events, public.notifications, public.scan_events, "
                 "public.student_roster RESTART IDENTITY CASCADE"
             )
-            self._conn.execute("UPDATE public.books SET available = copies")
+            self._conn.execute("UPDATE public.books SET available = copies WHERE id IS NOT NULL")
             self._conn.commit()
             self._res_conn.execute("DELETE FROM reservations")
             self._res_conn.commit()
