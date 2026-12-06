@@ -1878,6 +1878,19 @@
       }
       .no-print-card { display: none !important; }
     }
+    @media (max-width: 640px) {
+      .navbar-inner { padding: 0 12px; gap: 6px; }
+      .brand-wordmark { font-size: 14px; }
+      .nav-right { gap: 6px; }
+      .btn-cart { padding: 6px 9px; font-size: 11.5px; white-space: nowrap; gap: 5px; }
+      .student-trigger { padding: 5px 8px; font-size: 12px; gap: 5px; }
+      .btn-signout { padding: 7px 9px; }
+      .btn-signout span { display: none; }
+      .hero-banner { padding: 24px 18px; }
+      .hero-headline { font-size: 24px; }
+      .search-form { flex-direction: column; gap: 8px; }
+      .search-form .btn-search { width: 100%; margin-left: 0 !important; }
+    }
   </style>
   <script src="config/env.js" onerror="void 0"></script>
 </head>
@@ -2011,7 +2024,7 @@
             />
           </div>
           <button type="submit" class="btn-search">Search Resources</button>
-          <button type="button" id="dashScanBtn" class="btn-search" style="background:transparent;color:#fff;border:1.5px solid #fff;margin-left:8px;">Scan Resource</button>
+          <button type="button" id="dashScanBtn" class="btn-search" style="background:transparent;color:#fff;border:1.5px solid #fff;">Scan Resource</button>
         </form>
       </div>
 
