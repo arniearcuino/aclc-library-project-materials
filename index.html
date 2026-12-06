@@ -3289,7 +3289,7 @@
         const finesKpiVal = document.getElementById('finesKpiVal');
         const receiptFinesVal = document.getElementById('receiptFinesVal');
 
-        if (cartBadge) { const cnt = Number(pickupTotal || 0); cartBadge.textContent = String(cnt); cartBadge.hidden = cnt === 0; cartBadge.style.display = cnt === 0 ? 'none' : ''; }
+        if (cartBadge) { const cnt = Number(borrowedCart.length || 0); cartBadge.textContent = String(cnt); cartBadge.hidden = cnt === 0; cartBadge.style.display = cnt === 0 ? 'none' : ''; }
         if (borrowedKpiVal) borrowedKpiVal.textContent = String(activeLoans.length);
         const sidebarLoanList = document.getElementById('sidebarLoanList');
         if (sidebarLoanList) {
@@ -3467,17 +3467,10 @@
           }
         }
         if (previewList) {
-          const previewItems = [
-            ...activeReservations.map((reservation) => ({
-              title: reservation.book_title,
-              reservationId: reservation.id,
-              queuePosition: reservation.queue_position
-            })),
-            ...borrowedCart.map((item, index) => ({
-              title: item.bookTitle,
-              cartIndex: index
-            }))
-          ];
+          const previewItems = borrowedCart.map((item, index) => ({
+            title: item.bookTitle,
+            cartIndex: index
+          }));
           if (previewItems.length === 0) {
             previewList.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:6px 0;">Reserve cart is empty.</div>';
           } else {
