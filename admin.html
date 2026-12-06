@@ -904,6 +904,53 @@
     th { font-size: 12px; }
     /* Decluttered top-to-bottom hierarchy */
     .panel-note, .panel-desc, .panel-sub { display: none !important; }
+    /* Restrained Senior UI/UX Overrides (8px grid, no shouting headers, red for meaning only) */
+    .sidebar { border-right: 1px solid #1E293B !important; }
+    .inst-banner { display: none !important; }
+    .kpi-ledger {
+      display: flex !important;
+      flex-wrap: wrap;
+      gap: 24px;
+      padding: 8px 0 16px !important;
+      margin-bottom: 16px !important;
+      background: transparent !important;
+      border: none !important;
+      border-bottom: 1px solid #DDE4ED !important;
+      box-shadow: none !important;
+    }
+    .kpi-cell {
+      background: transparent !important;
+      border: none !important;
+      padding: 0 !important;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .kpi-label { font-size: 13px !important; font-weight: 500 !important; color: #64748B !important; text-transform: none !important; letter-spacing: 0 !important; }
+    .kpi-val { font-size: 14px !important; font-weight: 600 !important; color: #0F172A !important; }
+    #adminPageHeading { font-size: 24px; font-weight: 700; color: #0F172A; margin: 0 0 16px 0; line-height: 1.25; }
+    .panel { border: 1px solid #DDE4ED !important; border-radius: 6px !important; box-shadow: none !important; background: #FFFFFF !important; }
+    .panel-head {
+      background: #FFFFFF !important;
+      color: #0F172A !important;
+      border-bottom: 1px solid #DDE4ED !important;
+      padding: 16px 24px !important;
+    }
+    .panel-title { font-size: 16px !important; font-weight: 600 !important; color: #0F172A !important; }
+    .panel-body { padding: 24px !important; }
+    .form-field label, label { font-size: 13px !important; font-weight: 500 !important; color: #64748B !important; text-transform: none !important; letter-spacing: 0 !important; }
+    .ledger-table th { font-size: 13px !important; font-weight: 500 !important; color: #64748B !important; text-transform: none !important; letter-spacing: 0 !important; background: #F8FAFC !important; padding: 12px 16px !important; }
+    .ledger-table td { font-size: 14px !important; font-weight: 400 !important; padding: 12px 16px !important; }
+    input, select { font-size: 14px !important; font-weight: 400 !important; border-radius: 6px !important; border: 1px solid #CBD5E1 !important; }
+    .btn, button[type="submit"] { font-size: 14px !important; font-weight: 600 !important; border-radius: 6px !important; padding: 8px 16px !important; }
+    .roster-dropzone {
+      border: 1.5px dashed #CBD5E1;
+      border-radius: 6px;
+      padding: 24px;
+      text-align: center;
+      margin: 16px 0;
+      background: #FFFFFF;
+    }
   </style>
 </head>
 <body>
@@ -1032,6 +1079,7 @@
         </section>
 
         <!-- UNIFIED 4-COLUMN FLAT BORDERED SUMMARY LEDGER BAR -->
+        <h1 id="adminPageHeading">Reservation Queue</h1>
         <section class="kpi-ledger" aria-label="Library Summary Ledger">
           <div class="kpi-cell">
             <span class="kpi-label">Total Books</span>
@@ -1087,7 +1135,7 @@
                 <div style="display:flex;gap:6px;"><input id="fineStudentInput" class="tabular" type="text" placeholder="e.g. 2024-00142 or ACLC-LIB-2024-00142" style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault();checkClearance();}" /><button type="button" class="btn" onclick="openAdminCameraScan('fineStudentInput', true)">Scan ID</button></div>
               </div>
               <button type="button" class="btn btn-primary" onclick="checkClearance()">Check Clearance</button>
-              <button type="button" class="btn btn-crimson" onclick="settleAllFines()">Pay / Settle All Fines</button>
+              <button type="button" id="settleFinesDynamicBtn" class="btn btn-crimson" style="display:none;" onclick="settleAllFines()">Settle ₱0.00</button>
             </div>
 
             <div id="fineStatusBox" class="status-box">
@@ -1260,38 +1308,38 @@
         <!-- ==================== PANEL 6: STUDENT EXCEL ROSTER ==================== -->
         <section id="panel-roster" class="panel">
           <div class="panel-head">
-            <span class="panel-title">Import Student ID &amp; Password Roster (Excel / CSV)</span>
-          </div>
-          <div class="panel-subbar">
-            Upload an Excel file (<code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>) with columns: Student ID, Full Name, Email, Course, Password. Students must match this roster to sign in/up.
+            <span class="panel-title">Import student roster</span>
+            <p style="font-size:14px;color:#64748B;margin-top:4px;font-weight:400;">Students can only sign up or sign in if they're on this list.</p>
           </div>
           <div class="panel-body">
-            <div class="form-grid-inline">
-              <div class="form-field" style="flex: 1; min-width: 240px; max-width: 380px;">
-                <label for="rosterFile">Excel / CSV File</label>
-                <input id="rosterFile" type="file" accept=".xlsx,.xls,.csv" />
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:14px;color:#334155;">
+              <span>Columns: Student ID, Full Name, Email, Course, Password</span>
+              <a href="javascript:void(0)" onclick="downloadRosterTemplate()" style="color:#0D1F38;font-weight:600;text-decoration:underline;">Download CSV template</a>
+            </div>
+            <div class="roster-dropzone">
+              <div style="display:inline-flex;align-items:center;gap:12px;">
+                <label for="rosterFileInput" class="btn" style="cursor:pointer;background:#FFFFFF;border:1px solid #CBD5E1;color:#0F172A;margin:0;">Choose file</label>
+                <span id="rosterFileNameLabel" style="font-size:14px;color:#64748B;">No file chosen</span>
+                <input id="rosterFileInput" type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="const l=document.getElementById('rosterFileNameLabel');const b=document.getElementById('importRosterBtn');if(this.files[0]){l.textContent=this.files[0].name;b.disabled=false;b.style.background='#0D1F38';}else{l.textContent='No file chosen';b.disabled=true;b.style.background='#94A3B8';}" />
               </div>
-              <button type="button" class="btn btn-primary" onclick="importRosterFile()">Import Roster</button>
-              <button type="button" class="btn" onclick="downloadRosterTemplate()">Download CSV Template</button>
+              <div style="font-size:13px;color:#64748B;margin-top:12px;">Excel or CSV (.xlsx, .xls, .csv)</div>
             </div>
-
-            <div id="rosterStatusBox" class="status-box">
-              No roster imported yet.
+            <div style="display:flex;justify-content:flex-end;">
+              <button type="button" id="importRosterBtn" class="btn btn-primary" disabled style="background:#94A3B8;border:none;color:#FFFFFF;" onclick="importRosterFile()">Import roster</button>
             </div>
-          </div>
-          <div class="table-wrap">
-            <table class="ledger-table">
-              <thead>
-                <tr>
-                  <th>Student ID</th>
-                  <th>Full Name</th>
-                  <th>Email</th>
-                  <th>Course</th>
-                  <th>Assigned Password</th>
-                </tr>
-              </thead>
-              <tbody id="rosterTableBody"></tbody>
-            </table>
+            <div class="table-wrap table-wrap-boxed" style="margin-top:24px;">
+              <table class="ledger-table">
+                <thead>
+                  <tr>
+                    <th>Student ID</th>
+                    <th>Full name</th>
+                    <th>Email</th>
+                    <th>Course</th>
+                  </tr>
+                </thead>
+                <tbody id="rosterTableBody"></tbody>
+              </table>
+            </div>
           </div>
         </section>
       </div>
@@ -1931,21 +1979,20 @@
     // ==================== PANEL 6: STUDENT EXCEL ROSTER ====================
     function renderRoster() {
       const tbody = document.getElementById('rosterTableBody');
+      if (!tbody) return;
       if (!state.roster.length) {
-        tbody.innerHTML = `<tr class="empty-row"><td colspan="5">No roster imported yet.</td></tr>`;
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:32px 16px;color:#64748B;"><strong style="display:block;color:#0F172A;font-size:14px;margin-bottom:4px;">No students yet</strong>Import a roster to see them here.</td></tr>';
         return;
       }
-      tbody.innerHTML = state.roster.map(s => `
+      tbody.innerHTML = state.roster.map(r => `
         <tr>
-          <td class="tabular" style="font-weight: 600;">${escapeHtml(s.studentId)}</td>
-          <td>${escapeHtml(s.fullName)}</td>
-          <td>${escapeHtml(s.email)}</td>
-          <td>${escapeHtml(s.course)}</td>
-          <td class="tabular" style="font-family: monospace;">${escapeHtml(s.password)}</td>
+          <td class="tabular"><strong>${escapeHtml(r.studentId)}</strong></td>
+          <td>${escapeHtml(r.fullName)}</td>
+          <td>${escapeHtml(r.email)}</td>
+          <td>${escapeHtml(r.course)}</td>
         </tr>
       `).join('');
     }
-
     function mapRosterRows(rows) {
       if (!rows || !rows.length) return [];
       const first = rows[0].map(c => String(c || '').trim().toLowerCase());
