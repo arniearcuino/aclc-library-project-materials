@@ -2959,25 +2959,30 @@
       }
 
       async function reserveLocalCart(items) {
-        const submitted = [];
-        for (const item of items) {
-          await postStudentReservation({
-            dbId: item.dbId || item.book_id,
-            title: item.bookTitle,
-            isbn: item.isbn || ''
+        const results = await Promise.allSettled(
+          items.map((item) =>
+            postStudentReservation({
+              dbId: item.dbId || item.book_id,
+              title: item.bookTitle,
+              isbn: item.isbn || ''
+            }).then(() => item)
+          )
+        );
+        const submitted = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+        const firstErr = results.find((r) => r.status === 'rejected');
+        if (submitted.length) {
+          borrowedCart = borrowedCart.filter((item) => !submitted.includes(item));
+          saveReserveCart();
+          updateReservationDisplays();
+          renderCartAndClearance();
+          showToast(`Reserved ${submitted.length} book(s) in the shared queue.`);
+          refreshLibraryState().catch((error) => {
+            console.error('Reservations were saved, but the catalog refresh failed.', error);
           });
-          submitted.push(item);
         }
-        borrowedCart = borrowedCart.filter((item) => !submitted.includes(item));
-        saveReserveCart();
-        try {
-          await refreshLibraryState();
-        } catch (error) {
-          console.error('Reservations were saved, but the catalog refresh failed.', error);
-          showToast(`Reservations saved, but live status could not refresh: ${error.message || 'service unavailable'}`);
-          return;
+        if (firstErr) {
+          throw firstErr.reason || new Error('Could not reserve one or more books.');
         }
-        showToast(`Reserved ${submitted.length} book(s) in the shared queue.`);
       }
 
       async function refreshLibraryState() {
@@ -3190,16 +3195,28 @@
 
       document.getElementById('previewLockReserveBtn')?.addEventListener('click', async (e) => {
         e.stopPropagation();
+        const btn = document.getElementById('previewLockReserveBtn');
+        if (btn && btn.dataset.busy === "1") return;
         if (!borrowedCart.length) { showToast('Your Reserve Cart is empty.'); return; }
         const unlocked = borrowedCart.filter((item) => {
           const status = String(item.status || '').trim().toLowerCase();
           return status !== 'locked & reserved' && status !== 'reserved';
         });
         if (!unlocked.length) { showToast('All books in this cart are already reserved.'); return; }
+        if (btn) {
+          btn.dataset.busy = "1";
+          btn.disabled = true;
+          btn.textContent = 'Reserving...';
+        }
         try {
           await reserveLocalCart(unlocked);
         } catch (error) {
           showToast(error.message || 'Could not reserve the selected books.');
+        } finally {
+          if (btn) {
+            delete btn.dataset.busy;
+            renderCartAndClearance();
+          }
         }
       });
 
