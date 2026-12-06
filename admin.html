@@ -993,6 +993,69 @@
       cursor: pointer;
       width: auto !important;
     }
+    @keyframes repFadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes repBarGrow {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    @keyframes repDonutSpinIn {
+      from { opacity: 0; transform: scale(0.86) rotate(-35deg); }
+      to { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    @keyframes repDrawerSlide {
+      from { opacity: 0; transform: translateX(18px) scale(0.98); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    #panel-reports.active .rep-kpi-card {
+      animation: repFadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    #panel-reports.active .rep-kpi-card:nth-child(2) { animation-delay: 0.05s; }
+    #panel-reports.active .rep-kpi-card:nth-child(3) { animation-delay: 0.10s; }
+    #panel-reports.active .rep-kpi-card:nth-child(4) { animation-delay: 0.15s; }
+    #panel-reports.active .rep-kpi-card:hover, .rep-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(13, 31, 56, 0.08) !important;
+    }
+    .rep-card {
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    #repLoanDonutChart svg {
+      animation: repDonutSpinIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .rep-bar-fill {
+      transform-origin: left center;
+      animation: repBarGrow 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .more-analytics-drawer {
+      display: flex;
+      overflow-x: auto;
+      gap: 14px;
+      scroll-snap-type: x mandatory;
+      max-height: 0;
+      opacity: 0;
+      padding: 0 2px;
+      overflow-y: hidden;
+      pointer-events: none;
+      transition: max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, padding 0.3s ease;
+      scrollbar-width: thin;
+      scrollbar-color: #CBD5E1 transparent;
+    }
+    .more-analytics-drawer.is-open {
+      max-height: 360px;
+      opacity: 1;
+      padding: 12px 2px 10px;
+      pointer-events: auto;
+    }
+    .more-analytics-drawer.is-open > div {
+      animation: repDrawerSlide 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .more-analytics-drawer.is-open > div:nth-child(2) { animation-delay: 0.06s; }
+    .more-analytics-drawer.is-open > div:nth-child(3) { animation-delay: 0.12s; }
+    .more-analytics-drawer.is-open > div:nth-child(4) { animation-delay: 0.18s; }
   </style>
 </head>
 <body>
@@ -1500,7 +1563,7 @@
 
           <!-- 4 KPI Cards Row -->
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:16px;">
-            <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(15,23,42,0.03);">
+            <div class="rep-kpi-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(15,23,42,0.03);">
               <div style="display:flex;align-items:center;gap:12px;">
                 <div style="width:40px;height:40px;border-radius:50%;background:#DCFCE7;color:#166534;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
@@ -1513,7 +1576,7 @@
               <div style="font-size:11.5px;color:#94A3B8;margin-top:10px;">Total collected for the selected period</div>
             </div>
 
-            <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(15,23,42,0.03);">
+            <div class="rep-kpi-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(15,23,42,0.03);">
               <div style="display:flex;align-items:center;gap:12px;">
                 <div style="width:40px;height:40px;border-radius:50%;background:#FEE2E2;color:#B91C1C;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;font-size:16px;">₱</div>
                 <div>
@@ -1524,7 +1587,7 @@
               <div style="font-size:11.5px;color:#94A3B8;margin-top:10px;">Total unpaid fines for the selected period</div>
             </div>
 
-            <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(15,23,42,0.03);">
+            <div class="rep-kpi-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(15,23,42,0.03);">
               <div style="display:flex;align-items:center;gap:12px;">
                 <div style="width:40px;height:40px;border-radius:50%;background:#DBEAFE;color:#1E3A8A;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
@@ -1537,7 +1600,7 @@
               <div style="font-size:11.5px;color:#94A3B8;margin-top:10px;">Total returned for the selected period</div>
             </div>
 
-            <div style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(15,23,42,0.03);">
+            <div class="rep-kpi-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(15,23,42,0.03);">
               <div style="display:flex;align-items:center;gap:12px;">
                 <div style="width:40px;height:40px;border-radius:50%;background:#FEF3C7;color:#D97706;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -1553,14 +1616,14 @@
 
           <!-- Primary Analytics Row (2 Cards: Circle Donut + Demand) -->
           <div class="reports-bento-grid" style="margin-bottom:14px;">
-            <div class="bento-span-5" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
+            <div class="bento-span-5 rep-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                 <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Loan Status Overview</h3>
               </div>
               <div id="repLoanDonutChart" style="flex:1;min-height:170px;display:flex;flex-direction:column;justify-content:center;"></div>
             </div>
 
-            <div class="bento-span-7" style="grid-column:span 7;background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
+            <div class="bento-span-7 rep-card" style="grid-column:span 7;background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
                 <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Most Borrowed &amp; Reserved Books</h3>
                 <span style="font-size:11px;font-weight:700;color:#1D4ED8;background:#DBEAFE;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0;">Demand</span>
@@ -1572,11 +1635,11 @@
 
           <!-- Collapsible Horizontal-Scroll More Analytics -->
           <div style="margin-bottom:16px;">
-            <button type="button" id="toggleMoreAnalyticsBtn" onclick="const w=document.getElementById('moreAnalyticsWrap');const open=w.style.display==='none';w.style.display=open?'flex':'none';this.querySelector('span').textContent=open?'Hide More Analytics':'Show More Analytics (4)';this.querySelector('svg').style.transform=open?'rotate(180deg)':'rotate(0deg)';" style="display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #CBD5E1;border-radius:8px;padding:7px 14px;font-size:12.5px;font-weight:700;color:#0D1F38;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,0.04);">
+            <button type="button" id="toggleMoreAnalyticsBtn" onclick="const w=document.getElementById('moreAnalyticsWrap');const open=w.classList.toggle('is-open');this.querySelector('span').textContent=open?'Hide More Analytics':'Show More Analytics (4)';this.querySelector('svg').style.transform=open?'rotate(180deg)':'rotate(0deg)';" style="display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #CBD5E1;border-radius:8px;padding:7px 14px;font-size:12.5px;font-weight:700;color:#0D1F38;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,0.04);">
               <span>Show More Analytics (4)</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="transition:transform 0.2s;"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
-            <div id="moreAnalyticsWrap" style="display:none;overflow-x:auto;gap:14px;padding:12px 2px 10px;scroll-snap-type:x mandatory;">
+            <div id="moreAnalyticsWrap" class="more-analytics-drawer">
               <div style="flex:0 0 320px;min-width:300px;scroll-snap-align:start;background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,0.03);display:flex;flex-direction:column;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
                   <h3 style="font-size:14.5px;font-weight:700;color:#0D1F38;margin:0;">Top 5 Students with Most Fines</h3>
@@ -2914,7 +2977,7 @@
               <span class="tabular" style="font-weight:700;color:${r.color};flex-shrink:0;">${escapeHtml(r.badge)}</span>
             </div>
             <div style="height:9px;background:#F1F5F9;border-radius:999px;overflow:hidden;">
-              <div style="height:100%;width:${Math.max(6, Math.round((r.val / maxVal) * 100))}%;background:${r.color};border-radius:999px;transition:width 0.3s ease;"></div>
+              <div class="rep-bar-fill" style="height:100%;width:${Math.max(6, Math.round((r.val / maxVal) * 100))}%;background:${r.color};border-radius:999px;transition:width 0.3s ease;"></div>
             </div>
             ${r.sub ? `<div style="font-size:11px;color:#64748B;margin-top:3px;">${escapeHtml(r.sub)}</div>` : ''}
           </div>
