@@ -494,7 +494,9 @@ def create_handler(
 
             if path in ("/card", "/card/", "/library_card.html"):
                 self.path = "/library_card.html"
-                if path == "/api/admin/loans":
+                return super().do_GET()
+
+            if path == "/api/admin/loans":
                 if not self._require_roster_admin():
                     return
                 if not db:
@@ -503,8 +505,6 @@ def create_handler(
                     return self._send_json({"ok": True, "loans": db.list_all_loans()})
                 except RuntimeError as exc:
                     return self._send_json({"ok": False, "error": str(exc)}, status=503)
-
-            return super().do_GET()
 
             if path in ("/admin", "/admin/"):
                 self.path = "/admin.html"
