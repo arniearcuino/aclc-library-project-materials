@@ -134,7 +134,7 @@ class LibraryDB:
             {
                 "student_id": row["student_id"],
                 "full_name": row["full_name"],
-                "email": row["email"],
+                "email": str(row.get("email") or "").strip().lower(),
                 "course": row["course"],
                 "updated_at": now,
             }
@@ -339,7 +339,13 @@ class LibraryDB:
         except Exception as exc:
             return {"ok": False, "error": f"Roster lookup failed: {exc}"}
         if not rows:
-            return {"ok": False, "error": "Email not found in Admin Excel Roster. Contact the Library Admin."}
+            try:
+                all_rows = self.list_student_roster()
+                rows = [r for r in all_rows if str(r.get("email") or "").strip().lower() == clean_email][:1]
+            except Exception:
+                rows = []
+        if not rows:
+            return {"ok": False, "error": f"Email ({clean_email}) not found in Admin Excel Roster. Make sure it is saved in Admin -> Student Excel Roster."}
         row_d = rows[0]
         sid = str(row_d.get("student_id") or "")
         name = str(full_name or row_d.get("full_name") or clean_email.split("@")[0])

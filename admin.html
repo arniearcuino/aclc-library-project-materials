@@ -2125,14 +2125,24 @@
     }
 
     // ==================== PANEL 6: STUDENT EXCEL ROSTER ====================
-    function syncRosterStorageAndServer() {
+    async function syncRosterStorageAndServer() {
       localStorage.setItem('aclc_student_roster', JSON.stringify(state.roster));
+      if (!state.roster.length) return;
       const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
-      fetch('/api/admin/roster/import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
-        body: JSON.stringify({ students: state.roster })
-      }).catch(() => {});
+      try {
+        const res = await fetch('/api/admin/roster/import', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
+          body: JSON.stringify({ students: state.roster })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          showAdminToast(err.error || 'Failed to sync roster to Supabase.', true);
+        }
+      } catch (err) {
+        showAdminToast('Network error syncing roster to Supabase.', true);
+      }
     }
 
     function addManualRosterStudent(e) {
