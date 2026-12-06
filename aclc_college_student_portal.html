@@ -1508,12 +1508,14 @@
           langBtn.setAttribute('aria-expanded', 'false');
         }
       });
-      // Hydrate live catalog counts from /api/books (admin DB) or Supabase
+      // Hydrate live catalog title counts from /api/books only (fallback to 12 / 5)
       function applyCatalogStats(books) {
         if (!Array.isArray(books)) return;
-        const totalVolumes = books.reduce((sum, b) => sum + Math.max(1, Number(b.copies || 1)), 0);
-        const csItCount = books.filter((b) => /cs|it|bsit|net|web|soft|prog|data/i.test(String(b.category || ''))).length;
-        const volText = totalVolumes.toLocaleString();
+        const totalTitles = books.length > 0 ? books.length : 12;
+        const csItCount = books.length > 0
+          ? books.filter((b) => /cs|it|bsit|net|web|soft|prog|data/i.test(String(b.category || ''))).length
+          : 5;
+        const volText = totalTitles.toLocaleString();
         const csText = String(csItCount);
         ['statVolumesCount', 'guestVolumesCount'].forEach((id) => {
           const el = document.getElementById(id);
@@ -1526,17 +1528,11 @@
       }
 
       (function loadLiveCatalogStats() {
+        applyCatalogStats([]);
         if (/^https?:$/.test(window.location.protocol)) {
           fetch('/api/books')
             .then((r) => (r.ok ? r.json() : null))
-            .then((d) => { if (d && Array.isArray(d.books)) applyCatalogStats(d.books); })
-            .catch(() => {});
-        }
-        const cfg = getSupabaseCfg();
-        if (cfg) {
-          fetch(`${cfg.url}/rest/v1/books?select=copies,category`, { headers: { apikey: cfg.key } })
-            .then((r) => (r.ok ? r.json() : null))
-            .then((rows) => { if (Array.isArray(rows) && rows.length) applyCatalogStats(rows); })
+            .then((d) => { if (d && Array.isArray(d.books) && d.books.length > 0) applyCatalogStats(d.books); })
             .catch(() => {});
         }
       })();
