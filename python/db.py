@@ -511,19 +511,17 @@ class LibraryDB:
                             book = candidate
                             break
                 if not book and clean_title:
-                    book = self._conn.execute(
-                        "SELECT * FROM books WHERE LOWER(TRIM(title)) = LOWER(TRIM(?)) ORDER BY id DESC LIMIT 1",
-                        (clean_title,),
-                    ).fetchone()
+                    for candidate in self._conn.execute("SELECT * FROM books").fetchall():
+                        if str(candidate["title"] or "").strip().lower() == clean_title.lower():
+                            book = candidate
+                            break
                 if not book and clean_title:
-                    self._conn.execute(
+                    b_cur = self._conn.execute(
                         "INSERT INTO books (title, author, isbn, category, copies, available, cover_index) VALUES (?, ?, ?, ?, 3, 3, 1)",
                         (clean_title, "ACLC Collection", clean_isbn or "", "BSIT / CS"),
                     )
-                    book = self._conn.execute(
-                        "SELECT * FROM books WHERE LOWER(TRIM(title)) = LOWER(TRIM(?)) ORDER BY id DESC LIMIT 1",
-                        (clean_title,),
-                    ).fetchone()
+                    if b_cur.lastrowid:
+                        book = {"id": int(b_cur.lastrowid), "title": clean_title}
                 if not book:
                     self._conn.rollback()
                     return {"ok": False, "error": "Book was not found in the library catalog"}
