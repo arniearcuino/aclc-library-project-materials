@@ -4,7 +4,7 @@
   <script>try{if(!localStorage.getItem("aclc_student_session"))window.location.replace("/login");}catch(e){window.location.replace("/login");}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Learning AMA</title>
+  <title>ACLC Student Resource Hub</title>
   <link rel="icon" type="image/png" href="assets/aclc-favicon.png" />
 
   <!-- Google Fonts: Plus Jakarta Sans, Montserrat, Playfair Display -->
@@ -20,17 +20,17 @@
        DESIGN TOKENS & RESET
        ========================================================= */
     :root {
-      --bg-page: #eff3f8;
-      --navy-primary: #0b244c;
-      --navy-accent: #133463;
-      --navy-btn: #153668;
-      --navy-btn-hover: #0e264c;
-      --crimson: #c81e32;
-      --crimson-bright: #d32234;
-      --crimson-hover: #a91628;
+      --bg-page: #F6F5FF;
+      --navy-primary: #5142C5;
+      --navy-accent: #30246D;
+      --navy-btn: #5B4BDB;
+      --navy-btn-hover: #4938CB;
+      --crimson: #0F9D8A;
+      --crimson-bright: #14B8A6;
+      --crimson-hover: #0A7567;
       --surface: #ffffff;
-      --border-soft: #e6ebf2;
-      --text-primary: #0b244c;
+      --border-soft: #E4E1F7;
+      --text-primary: #5142C5;
       --text-secondary: #475569;
       --text-muted: #64748b;
       --shadow-card: 0 2px 10px rgba(11, 36, 76, 0.05);
@@ -748,7 +748,7 @@
 
     /* Extra Cover 5: Deep Navy Tech */
     .cover-navy {
-      background: linear-gradient(155deg, #163b73 0%, #0b244c 100%);
+      background: linear-gradient(155deg, #163b73 0%, #5142C5 100%);
       padding: 8px 5px;
     }
 
@@ -1913,7 +1913,7 @@
               <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z" />
               <path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z" />
             </svg>
-            <span>Catalog</span>
+            <span>Resources</span>
           </button>
 
           <button type="button" class="nav-item" data-nav="My Loans">
@@ -1923,14 +1923,14 @@
               <path d="M3 3v5h5" />
               <path d="M12 7v5l3 2" />
             </svg>
-            <span>My Loans</span>
+            <span>My Items</span>
           </button>
         </nav>
       </div>
 
       <div class="nav-right">
         <div class="cart-wrap">
-        <button type="button" class="btn-cart" id="cartBtn" aria-label="Open Borrowed Cart">
+        <button type="button" class="btn-cart" id="cartBtn" aria-label="Open Reserved Items Cart">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="9" cy="21" r="1"></circle>
             <circle cx="20" cy="21" r="1"></circle>
@@ -1939,14 +1939,14 @@
           <span>Reserve Cart</span>
           <span class="cart-badge" id="cartBadge">2</span>
         </button>
-          <div class="cart-preview" id="cartPreview" role="region" aria-label="Borrowed books quick preview">
+          <div class="cart-preview" id="cartPreview" role="region" aria-label="Reserved resources quick preview">
             <div class="cart-preview-head">
               <span>Reserve Cart</span>
               <span id="cartPreviewStatus" style="color:#166534;">Cleared ✓</span>
             </div>
             <div id="cartPreviewList"></div>
             <div class="cart-preview-foot" style="padding-top:10px;display:block;">
-              <button type="button" id="previewLockReserveBtn" style="width:100%;background:var(--navy-primary);color:#fff;border:none;border-radius:8px;padding:10px 14px;font-size:13px;font-weight:800;cursor:pointer;">Lock &amp; Reserve Books</button>
+              <button type="button" id="previewLockReserveBtn" style="width:100%;background:var(--navy-primary);color:#fff;border:none;border-radius:8px;padding:10px 14px;font-size:13px;font-weight:800;cursor:pointer;">Reserve Resources</button>
             </div>
           </div>
         </div>
@@ -1967,8 +1967,8 @@
 
           <div class="student-dropdown" id="studentDropdown" role="menu">
             <button type="button" class="dropdown-item" data-profile="Student Profile" role="menuitem">Student Profile</button>
-            <button type="button" class="dropdown-item" data-profile="Borrowing History" role="menuitem">Borrowing History</button>
-            <button type="button" class="dropdown-item" data-profile="Library Card" role="menuitem">Library Card</button>
+            <button type="button" class="dropdown-item" data-profile="Borrowing History" role="menuitem">My Activity</button>
+            <button type="button" class="dropdown-item" data-profile="Library Card" role="menuitem">Student Resource Pass</button>
             <button type="button" class="dropdown-item" id="adminSettingsMenuItem" data-profile="Settings" role="menuitem" hidden>Settings</button>
           </div>
         </div>
@@ -1991,7 +1991,7 @@
   <main class="main-container">
     <div id="homePanel" class="view-panel">
     <!-- A. HERO WELCOME BANNER -->
-    <section class="hero-banner" aria-label="Welcome and Catalog Search">
+    <section class="hero-banner" aria-label="Welcome and Resource Search">
       <div class="hero-content">
         <h1 class="hero-title" id="heroGreetingTitle">Magandang gabi, Student.</h1>
         <p class="hero-subtitle">Discover. Learn. Grow.</p>
@@ -2007,23 +2007,23 @@
               id="catalogSearchInput"
               class="search-input"
               placeholder="Search title, author, call number, or subject..."
-              aria-label="Search library catalog"
+              aria-label="Search learning resources"
             />
           </div>
-          <button type="submit" class="btn-search">Search Catalog</button>
-          <button type="button" id="dashScanBtn" class="btn-search" style="background:transparent;color:#fff;border:1.5px solid #fff;margin-left:8px;">Scan Book</button>
+          <button type="submit" class="btn-search">Search Resources</button>
+          <button type="button" id="dashScanBtn" class="btn-search" style="background:transparent;color:#fff;border:1.5px solid #fff;margin-left:8px;">Scan Resource</button>
         </form>
       </div>
 
       <!-- Bottom-right diagonal crimson + dark navy corner accent -->
       <svg class="hero-corner-ribbon" viewBox="0 0 110 110" preserveAspectRatio="none" aria-hidden="true">
-        <polygon points="36,110 110,16 110,44 58,110" fill="#C81E32" />
-        <polygon points="58,110 110,44 110,110" fill="#0B244C" />
+        <polygon points="36,110 110,16 110,44 58,110" fill="#0F9D8A" />
+        <polygon points="58,110 110,44 110,110" fill="#5142C5" />
       </svg>
     </section>
 
     <!-- B. KPI SUMMARY ROW -->
-    <section class="kpi-grid" aria-label="Library Account Summary">
+    <section class="kpi-grid" aria-label="Student Account Summary">
       <!-- Card 1: Borrowed -->
       <div class="kpi-card">
         <div class="kpi-icon-circle" aria-hidden="true">
@@ -2033,7 +2033,7 @@
           </svg>
         </div>
         <div class="kpi-info">
-          <span class="kpi-label">Borrowed</span>
+          <span class="kpi-label">Checked Out</span>
           <div class="kpi-value-row">
             <span class="kpi-value" id="borrowedKpiVal">2</span>
             <button type="button" class="kpi-due-link" id="dueSoonBtn">All on time</button>
@@ -2082,11 +2082,11 @@
             <h2 class="section-title">Recommended for You</h2>
           </div>
 
-          <div class="filter-controls" role="tablist" aria-label="Filter recommended books">
+          <div class="filter-controls" role="tablist" aria-label="Filter recommended resources">
             <button type="button" class="filter-pill active" data-filter="All">All</button>
             <button type="button" class="filter-pill" data-filter="BSIT / CS">BSIT / CS</button>
             <button type="button" class="filter-pill" data-filter="General Ed">General Ed</button>
-            <button type="button" class="carousel-next-btn" id="carouselNextBtn" aria-label="Scroll books right">
+            <button type="button" class="carousel-next-btn" id="carouselNextBtn" aria-label="Scroll resources right">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="9 18 15 12 9 6" />
               </svg>
@@ -2100,22 +2100,22 @@
       </div>
 
       <!-- RIGHT PANEL: MY ACTIVE LOANS -->
-      <aside class="loans-panel" aria-label="My Active Loans">
+      <aside class="loans-panel" aria-label="My Active Check-Outs">
         <div>
           <div class="loans-header">
             <div class="loans-title-wrap">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B244C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5142C5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
                 <path d="M3 3v5h5" />
                 <path d="M12 7v5l3 2" />
               </svg>
-              <h2 class="loans-title">My Active Loans</h2>
+              <h2 class="loans-title">My Active Items</h2>
             </div>
             <button type="button" class="btn-view-all" id="viewAllLoansBtn">View All &rarr;</button>
           </div>
 
           <div class="loan-list" id="sidebarLoanList">
-            <p style="font-size:12.5px;color:var(--text-muted);padding:8px 0;">No active loans yet. Scan a reserved book to borrow.</p>
+            <p style="font-size:12.5px;color:var(--text-muted);padding:8px 0;">No active check-outs yet. Scan a reserved item to check it out.</p>
           </div>
 
           <!-- Ready for Pick-up Accordion -->
@@ -2133,7 +2133,7 @@
           </button>
 
           <div class="pickup-details" id="pickupDetails">
-            No books ready for pick-up yet. Place a hold from the catalog.
+            No resources ready for pickup yet. Reserve an item from Resources.
           </div>
         </div>
 
@@ -2148,10 +2148,10 @@
             <span class="help-info-icon" aria-hidden="true">i</span>
             <span>
               <span class="help-callout-title" style="display:block;">Need help?</span>
-              <span class="help-callout-sub" style="display:block;">Visit the library help desk or contact us.</span>
+              <span class="help-callout-sub" style="display:block;">Need help? Contact your course coordinator.</span>
             </span>
           </span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B244C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5142C5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="9 18 15 12 9 6" />
           </svg>
         </button>
@@ -2160,14 +2160,14 @@
     </div><!-- /#homePanel -->
 
     <!-- DEDICATED CATALOG PANEL -->
-    <section id="catalogPanel" class="view-panel panel-card" aria-label="Book Catalog" hidden>
+    <section id="catalogPanel" class="view-panel panel-card" aria-label="Resource Hub" hidden>
       <div class="panel-header">
         <div class="section-title-group">
           <span class="crimson-bar" aria-hidden="true"></span>
-          <h2 class="section-title">Book Catalog <span id="fullCatalogCount" style="font-size:12.5px;font-weight:500;color:var(--text-muted);margin-left:8px;"></span></h2>
+          <h2 class="section-title" >Resource Hub <span id="fullCatalogCount" style="font-size:12.5px;font-weight:500;color:var(--text-muted);margin-left:8px;"></span></h2>
         </div>
 
-        <div class="filter-controls" role="tablist" aria-label="Filter full catalog">
+        <div class="filter-controls" role="tablist" aria-label="Filter resources">
           <button type="button" class="filter-pill full-cat-pill active" data-cat-filter="All">All</button>
           <button type="button" class="filter-pill full-cat-pill" data-cat-filter="BSIT / CS">BSIT / CS</button>
           <button type="button" class="filter-pill full-cat-pill" data-cat-filter="Networking">Networking</button>
@@ -2178,22 +2178,22 @@
       </div>
 
       <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-        <input type="search" id="fullCatalogSearch" class="search-input" placeholder="Filter by title, author, or ISBN..." style="background:#f8fafc;border:1px solid var(--border-soft);padding-left:14px;max-width:380px;flex:1;" aria-label="Filter catalog">
-        <button type="button" id="catalogScanBtn" style="background:var(--navy-primary);color:#fff;border:none;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">Scan Book</button>
+        <input type="search" id="fullCatalogSearch" class="search-input" placeholder="Filter by resource, subject, or code..." style="background:#f8fafc;border:1px solid var(--border-soft);padding-left:14px;max-width:380px;flex:1;" aria-label="Filter resources">
+        <button type="button" id="catalogScanBtn" style="background:var(--navy-primary);color:#fff;border:none;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">Scan Resource</button>
       </div>
 
       <div id="fullCatalogGrid" class="catalog-full-grid"></div>
     </section>
 
     <!-- DEDICATED MY LOANS & ANNUAL CHARGES PANEL -->
-    <section id="loansPanelView" class="view-panel panel-card" aria-label="My Loans and History" hidden>
+    <section id="loansPanelView" class="view-panel panel-card" aria-label="My Items and History" hidden>
       <div class="panel-header">
         <div class="section-title-group">
           <span class="crimson-bar" aria-hidden="true"></span>
-          <h2 class="section-title">My Loans &amp; 2026 History</h2>
+          <h2 class="section-title">My Items &amp; 2026 Activity</h2>
         </div>
 
-        <div class="filter-controls" role="tablist" aria-label="Filter loan history">
+        <div class="filter-controls" role="tablist" aria-label="Filter item activity">
           <button type="button" class="filter-pill history-pill active" data-hist-filter="all">All</button>
           <button type="button" class="filter-pill history-pill" data-hist-filter="clean">Returned</button>
           <button type="button" class="filter-pill history-pill" data-hist-filter="charge">Charges</button>
@@ -2202,7 +2202,7 @@
 
       <div class="kpi-grid" style="margin-top:16px;">
         <div class="kpi-card">
-          <div class="kpi-info"><span class="kpi-label">Active Loans</span><span class="kpi-value" id="loansPanelActiveVal">0</span></div>
+          <div class="kpi-info"><span class="kpi-label">Active Check-Outs</span><span class="kpi-value" id="loansPanelActiveVal">0</span></div>
         </div>
         <div class="kpi-card">
           <div class="kpi-info"><span class="kpi-label">2026 Total Owed</span><span class="kpi-value" id="loansPanelOwedVal">₱0.00</span></div>
@@ -2213,7 +2213,7 @@
       </div>
 
       <div style="margin-top:18px;">
-        <div style="font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--navy-primary);margin-bottom:10px;">Not Returned Yet (Currently Borrowed)</div>
+        <div style="font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--navy-primary);margin-bottom:10px;">Not Returned Yet (Checked Out)</div>
         <div id="activeLoansGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;"></div>
       </div>
 
@@ -2240,7 +2240,7 @@
 
         <div>
           <div id="historyLedger" class="history-ledger">
-            <p style="font-size:13px;color:var(--text-muted);padding:12px 0;text-align:center;">No loan history recorded yet.</p>
+            <p style="font-size:13px;color:var(--text-muted);padding:12px 0;text-align:center;">No activity recorded yet.</p>
           </div>
         </div>
       </div>
@@ -2276,10 +2276,10 @@
     <div class="footer-inner">
       <div class="footer-left">
         <svg width="22" height="22" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M32 4L14 38L20.5 38L32 16.5L43.5 38L50 38L32 4Z" fill="#0B244C" />
-          <path d="M32 23L43 41.5L32 59L21 41.5L32 23Z" fill="#C81E32" />
-          <path d="M16.5 29L7 40.5L17.5 47L16.5 29Z" fill="#C81E32" />
-          <path d="M47.5 29L57 40.5L46.5 47L47.5 29Z" fill="#C81E32" />
+          <path d="M32 4L14 38L20.5 38L32 16.5L43.5 38L50 38L32 4Z" fill="#5142C5" />
+          <path d="M32 23L43 41.5L32 59L21 41.5L32 23Z" fill="#0F9D8A" />
+          <path d="M16.5 29L7 40.5L17.5 47L16.5 29Z" fill="#0F9D8A" />
+          <path d="M47.5 29L57 40.5L46.5 47L47.5 29Z" fill="#0F9D8A" />
         </svg>
         <span class="footer-wordmark">ACLC</span>
         <span class="footer-divider" aria-hidden="true">|</span>
@@ -2296,8 +2296,8 @@
 
     <!-- Bottom-right diagonal crimson + deep navy corner ribbon -->
     <svg class="footer-corner-ribbon" viewBox="0 0 220 54" preserveAspectRatio="none" aria-hidden="true">
-      <polygon points="78,54 220,0 220,16 112,54" fill="#C81E32" />
-      <polygon points="112,54 220,16 220,54" fill="#0B244C" />
+      <polygon points="78,54 220,0 220,16 112,54" fill="#0F9D8A" />
+      <polygon points="112,54 220,16 220,54" fill="#5142C5" />
     </svg>
   </footer>
 
@@ -2486,7 +2486,7 @@
       revealAdminSettingsIfAuthorized();
 
       function openAdminSettings() {
-        openModal('Library Settings', `
+        openModal('Resource Settings', `
           <div style="display:flex;flex-direction:column;gap:12px;">
             <p style="margin:0;color:var(--text-muted);font-size:13px;line-height:1.6;">
               Send a test notification through the configured Google Apps Script. It is delivered to the script owner's Gmail and limited to one test every 30 seconds.
@@ -2589,7 +2589,7 @@
           const id = Number(holdBtn.getAttribute('data-hold-id'));
           const book = booksData.find((b) => b.id === id);
           if (!book) return;
-          if (isGuestMode) { showToast('Guest mode is browse-only. Sign in with a Student ID to reserve books.'); return; }
+          if (isGuestMode) { showToast('Guest mode is browse-only. Sign in with your Student ID to reserve resources.'); return; }
           await toggleStudentReservation(book, holdBtn);
           return;
         }
@@ -2724,7 +2724,7 @@
           const qOk = !q || `${b.title} ${b.author} ${b.isbn} ${b.category}`.toLowerCase().includes(q);
           return catOk && qOk;
         });
-        fullCatalogCount.textContent = `${list.length} ${list.length === 1 ? 'book' : 'books'}`;
+        fullCatalogCount.textContent = `${list.length} ${list.length === 1 ? 'resource' : 'resources'}`;
         fullCatalogGrid.innerHTML = list.map((b) => `
           <article class="book-card">
             <div class="book-top">
@@ -2750,7 +2750,7 @@
           const id = Number(hBtn.getAttribute('data-full-hold'));
           const b = fullCatalogBooks.find((x) => x.id === id);
           if (!b) return;
-          if (isGuestMode) { showToast('Guest mode is browse-only. Sign in with a Student ID to reserve books.'); return; }
+          if (isGuestMode) { showToast('Guest mode is browse-only. Sign in with your Student ID to reserve resources.'); return; }
           await toggleStudentReservation(b, hBtn);
           return;
         }
@@ -2990,7 +2990,7 @@
 
       function openScannerModal() {
         const reservedOpts = borrowedCart.map((i, idx) => `<option value="${idx}">${i.bookTitle}</option>`).join('');
-        openModal('Scan Book to Borrow', `
+        openModal('Scan Resource to Check Out', `
           <div style="display:grid;gap:12px;">
             <p style="font-size:13px;color:var(--text-muted);">Scan a book barcode/ISBN or select a book from your Reserve Cart to check it out into <strong>Not Returned Yet</strong>.</p>
             <div>
@@ -3061,8 +3061,10 @@
         document.getElementById('cartBtn')?.setAttribute('hidden', '');
         document.getElementById('dashScanBtn')?.setAttribute('hidden', '');
         document.getElementById('catalogScanBtn')?.setAttribute('hidden', '');
-        document.querySelector('[data-nav="Home"]')?.setAttribute('hidden', '');
-        document.querySelector('[data-nav="My Loans"]')?.setAttribute('hidden', '');
+        ['Home', 'My Loans'].forEach(nav => {
+          const btn = document.querySelector(`[data-nav="${nav}"]`);
+          if (btn) { btn.setAttribute('hidden', ''); btn.disabled = true; btn.style.display = 'none'; btn.style.pointerEvents = 'none'; }
+        });
         document.querySelector('[data-profile="Student Profile"]')?.setAttribute('hidden', '');
         document.querySelector('[data-profile="Borrowing History"]')?.setAttribute('hidden', '');
         document.querySelector('[data-profile="Library Card"]')?.setAttribute('hidden', '');
@@ -3163,7 +3165,7 @@
         const sidebarLoanList = document.getElementById('sidebarLoanList');
         if (sidebarLoanList) {
           if (activeLoans.length === 0) {
-            sidebarLoanList.innerHTML = '<p style="font-size:12.5px;color:var(--text-muted);padding:8px 0;">No active loans yet. Scan a reserved book to borrow.</p>';
+            sidebarLoanList.innerHTML = '<p style="font-size:12.5px;color:var(--text-muted);padding:8px 0;">No active check-outs yet. Scan a reserved item to check it out.</p>';
           } else {
             sidebarLoanList.innerHTML = activeLoans.map((l, idx) => `
               <div class="loan-row">
@@ -3211,7 +3213,7 @@
                 ? `Available · queue #${reservation.queue_position}; awaiting admin approval.`
                 : `Waitlist · queue #${reservation.queue_position}; waiting for a return.`}</div>
             `).join('')
-            : 'No books ready for pick-up yet. Place a hold from the catalog.';
+            : 'No resources ready for pickup yet. Reserve an item from Resources.';
         }
         const dueSoonBtn = document.getElementById('dueSoonBtn');
         if (dueSoonBtn) {
@@ -3305,7 +3307,7 @@
           lockBtn.style.background = canLock ? 'var(--navy-primary)' : '#cbd5e1';
           lockBtn.style.color = canLock ? '#ffffff' : '#64748b';
           lockBtn.style.cursor = canLock ? 'pointer' : 'not-allowed';
-          lockBtn.textContent = borrowedCart.length === 0 ? 'Lock & Reserve Books' : (hasUnlocked ? 'Lock & Reserve Books' : 'Books Locked & Reserved ✓');
+          lockBtn.textContent = borrowedCart.length === 0 ? 'Reserve Resources' : (hasUnlocked ? 'Reserve Resources' : 'Resources Reserved ✓');
         }
         const previewList = document.getElementById('cartPreviewList');
         const previewTotal = document.getElementById('cartPreviewTotal');
@@ -3330,7 +3332,7 @@
                     <div style="font-size:13px;font-weight:700;color:var(--navy-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${item.bookTitle}">${item.bookTitle}</div>
                     <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Due: ${item.dueDate}</div>
                     <div style="display:inline-block;margin-top:5px;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:${fine > 0 ? '#fee2e2' : '#fef3c7'};color:${fine > 0 ? '#b91c1c' : '#92400e'};">
-                      ${item.status || 'Borrowed'}${fine > 0 ? ` · ₱${fine.toFixed(2)}` : ''}
+                      ${item.status === 'Borrowed' ? 'Checked out' : (item.status || 'Checked out')}${fine > 0 ? ` · ₱${fine.toFixed(2)}` : ''}
                     </div>
                   </div>
                 </div>
@@ -3560,7 +3562,7 @@
               status: loan.returned_at ? 'Returned' : (loan.status || 'Borrowed'),
               studentId: activeStudent.studentId,
               fine: 0,
-              detail: `Borrowed ${loan.borrowed_date || '—'} · Due ${loan.due_date || '—'}`
+              detail: `Checked out ${loan.borrowed_date || '—'} · Due ${loan.due_date || '—'}`
             })),
             ...serverFineLogs.map((fine) => ({
               title: fine.book_title,
@@ -3584,7 +3586,7 @@
             }))
           ].sort((a, b) => new Date(b.sortDate || 0) - new Date(a.sortDate || 0));
           if (!historyRows.length) {
-            historyLedger.innerHTML = '<p style="font-size:13px;color:var(--text-muted);padding:12px 0;text-align:center;">No loan history recorded yet.</p>';
+            historyLedger.innerHTML = '<p style="font-size:13px;color:var(--text-muted);padding:12px 0;text-align:center;">No activity recorded yet.</p>';
           } else {
             historyLedger.innerHTML = historyRows.map((row) => {
               const hasCharge = Number(row.fine || 0) > 0;
@@ -3652,11 +3654,11 @@
               const ch = barcodeText.charCodeAt(i);
               for (let b = 0; b < 5; b++) {
                 const w = ((ch >> b) & 1) ? 3 : 1.5;
-                if (b % 2 === 0) bBars += `<rect x="${bx}" y="0" width="${w}" height="38" fill="#0b244c"/>`;
+                if (b % 2 === 0) bBars += `<rect x="${bx}" y="0" width="${w}" height="38" fill="#5142C5"/>`;
                 bx += w + 1.5;
               }
             }
-            openModal('Digital Library Card', `
+            openModal('Student Resource Pass', `
               <div class="aclc-lib-card" id="printableLibraryCard">
                 <div class="aclc-lib-name">${activeStudent.fullName}</div>
                 <div class="aclc-lib-id">${sid}</div>
@@ -3667,7 +3669,7 @@
                 </div>
               </div>
               <div class="no-print-card" style="margin-top:12px;display:flex;justify-content:flex-end;">
-                <button type="button" onclick="window.print()" style="background:var(--navy-primary);color:#fff;border:none;padding:9px 16px;border-radius:6px;font-weight:700;cursor:pointer;">Print Library Card</button>
+                <button type="button" onclick="window.print()" style="background:var(--navy-primary);color:#fff;border:none;padding:9px 16px;border-radius:6px;font-weight:700;cursor:pointer;">Print Student Pass</button>
               </div>
             `);
           }
