@@ -1214,7 +1214,13 @@
                 <div style="display:flex;gap:6px;"><input id="fineStudentInput" class="tabular" type="text" placeholder="e.g. 2024-00142 or ACLC-LIB-2024-00142" style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault();checkClearance();}" /><button type="button" class="btn" onclick="openAdminCameraScan('fineStudentInput', true)">Scan ID</button></div>
               </div>
               <button type="button" class="btn btn-primary" onclick="checkClearance()">Check Clearance</button>
-              <button type="button" id="settleFinesDynamicBtn" class="btn" style="display:none;background:#166534;border-color:#166534;color:#ffffff;" onclick="settleAllFines()">Settle ₱0.00</button>
+              <div id="finePaymentWrap" style="display:none;align-items:flex-end;gap:8px;flex-wrap:wrap;">
+                <div class="form-field" style="min-width:140px;max-width:170px;">
+                  <label for="finePaymentAmountInput">Cash Paid (&#8369;)</label>
+                  <input id="finePaymentAmountInput" class="tabular" type="number" min="0.01" step="0.01" placeholder="0.00" />
+                </div>
+                <button type="button" id="settleFinesDynamicBtn" class="btn" style="background:#166534;border-color:#166534;color:#ffffff;" onclick="settleAllFines()">Pay &amp; Print Receipt</button>
+              </div>
             </div>
 
             <div id="fineStatusBox" class="status-box" style="display:none;"></div>
@@ -1858,6 +1864,8 @@
         box.className = 'status-box ok';
         box.innerHTML = `<strong>Student ID:</strong> <span class="tabular">${escapeHtml(studentId)}</span> &nbsp;|&nbsp; <span class="tag tag-green">CLEARED &mdash; &#8369;0.00</span> &nbsp; No unpaid fines on record.`;
         wrap.style.display = 'none';
+        const payWrap = document.getElementById('finePaymentWrap');
+        if (payWrap) payWrap.style.display = 'none';
       } else {
         box.className = 'status-box err';
         box.innerHTML = `<strong>Student ID:</strong> <span class="tabular">${escapeHtml(studentId)}</span> &nbsp;|&nbsp; <span class="tag tag-red">HOLD &mdash; UNPAID FINES</span> &nbsp; Total Outstanding: <strong class="tabular">${formatPeso(total)}</strong>`;
@@ -1870,7 +1878,21 @@
           </tr>
         `).join('');
         wrap.style.display = 'block';
+        const payWrap = document.getElementById('finePaymentWrap');
+        const payInput = document.getElementById('finePaymentAmountInput');
+        const settleBtn = document.getElementById('settleFinesDynamicBtn');
+        if (payWrap) payWrap.style.display = 'flex';
+        if (payInput) payInput.value = total.toFixed(2);
+        if (settleBtn) settleBtn.textContent = `Pay & Print Receipt`;
       }
+    }
+
+    function printFineReceipt() {
+      const content = document.getElementById('fineReceiptContent')?.innerHTML || '';
+      const w = window.open('', '_blank', 'width=460,height=640');
+      if (!w) { window.print(); return; }
+      w.document.write(`<!DOCTYPE html><html><head><title>ACLC Library Fine Receipt</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:24px;color:#0F172A;} .tabular{font-variant-numeric:tabular-nums;}</style></head><body>${content}<script>window.onload=function(){window.print();};<\/script></body></html>`);
+      w.document.close();
     }
 
     function settleAllFines() {
@@ -1882,34 +1904,85 @@
         return;
       }
 
-      let settledTotal = 0;
-      state.loans.forEach(l => {
-        if (normalizeStudentId(l.studentId).toLowerCase() === studentId.toLowerCase() && Number(l.fine) > 0) {
-          settledTotal += Number(l.fine);
-          l.fine = 0;
+      const matchingLoans = state.loans.filter(l => normalizeStudentId(l.studentId).toLowerCase() === studentId.toLowerCase() && Number(l.fine) > 0);
+      const totalBefore = matchingLoans.reduce((sum, l) => sum + Number(l.fine), 0);
+      if (totalBefore <= 0) {
+        box.className = 'status-box ok';
+        box.innerHTML = `Student ID <span class="tabular">${escapeHtml(studentId)}</span> already has <span class="tag tag-green">CLEARED &mdash; &#8369;0.00</span> balance.`;
+        return;
+      }
+
+      const rawPay = parseFloat(document.getElementById('finePaymentAmountInput')?.value || totalBefore);
+      const cashPaid = isNaN(rawPay) || rawPay <= 0 ? 0 : Math.round(rawPay * 100) / 100;
+      if (cashPaid <= 0) {
+        showAdminToast('Enter a valid cash payment amount greater than ₱0.00.', true);
+        return;
+      }
+
+      let remainingPay = cashPaid;
+      let applied = 0;
+      const receiptLines = [];
+      matchingLoans.forEach(l => {
+        const fee = Number(l.fine || 0);
+        const deduct = Math.min(fee, Math.max(0, remainingPay));
+        if (deduct > 0) {
+          l.fine = Math.round(Math.max(0, fee - deduct) * 100) / 100;
+          remainingPay = Math.round(Math.max(0, remainingPay - deduct) * 100) / 100;
+          applied = Math.round((applied + deduct) * 100) / 100;
+          receiptLines.push({ book: l.book, paid: deduct, left: l.fine });
         }
       });
-      if (settledTotal > 0) {
-        const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
-        fetch('/api/admin/loans/clear-fines', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
-          body: JSON.stringify({ studentId })
-        }).catch(() => {});
-      }
+      const remainingBalance = Math.round(Math.max(0, totalBefore - applied) * 100) / 100;
+      const change = Math.round(Math.max(0, cashPaid - applied) * 100) / 100;
+
+      const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
+      fetch('/api/admin/loans/clear-fines', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
+        body: JSON.stringify({ studentId, amountPaid: applied })
+      }).catch(() => {});
 
       state.lastCheckedStudentId = studentId;
       renderAll();
+      checkClearance(true);
 
-      if (settledTotal > 0) {
-        box.className = 'status-box ok';
-        box.innerHTML = `<strong>Settled ${formatPeso(settledTotal)}</strong> for Student ID <span class="tabular">${escapeHtml(studentId)}</span>. &nbsp;<span class="tag tag-green">CLEARED &mdash; &#8369;0.00</span>`;
-        document.getElementById('fineBreakdownWrap').style.display = 'none';
-      } else {
-        box.className = 'status-box ok';
-        box.innerHTML = `Student ID <span class="tabular">${escapeHtml(studentId)}</span> already has <span class="tag tag-green">CLEARED &mdash; &#8369;0.00</span> balance.`;
+      const stu = (state.roster || []).find(r => normalizeStudentId(r.studentId).toLowerCase() === studentId.toLowerCase());
+      const receiptNo = 'OR-' + Date.now().toString().slice(-6);
+      const nowStr = new Date().toLocaleString();
+      const rc = document.getElementById('fineReceiptContent');
+      if (rc) {
+        rc.innerHTML = `
+          <div style="background:#f8fafc;border:1px dashed #94a3b8;border-radius:8px;padding:16px;">
+            <div style="text-align:center;border-bottom:1px solid #cbd5e1;padding-bottom:10px;margin-bottom:10px;">
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#64748b;">ACLC College of Ormoc · Learning Commons</div>
+              <div style="font-size:16px;font-weight:800;color:#0D1F38;margin-top:2px;">FINE PAYMENT RECEIPT</div>
+              <div class="tabular" style="font-size:11px;color:#64748b;margin-top:2px;">${receiptNo} · ${escapeHtml(nowStr)}</div>
+            </div>
+            <div style="font-size:12.5px;margin-bottom:10px;">
+              <div><strong>Student ID:</strong> <span class="tabular">${escapeHtml(studentId)}</span></div>
+              ${stu ? `<div><strong>Name:</strong> ${escapeHtml(stu.fullName)}</div>` : ''}
+            </div>
+            <div style="border-top:1px dashed #cbd5e1;border-bottom:1px dashed #cbd5e1;padding:8px 0;margin-bottom:10px;">
+              ${receiptLines.map(x => `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;"><span>${escapeHtml(x.book)}</span><span class="tabular" style="font-weight:700;">-${formatPeso(x.paid)}</span></div>`).join('')}
+            </div>
+            <div style="font-size:12.5px;display:grid;gap:4px;">
+              <div style="display:flex;justify-content:space-between;"><span>Previous Balance</span><span class="tabular">${formatPeso(totalBefore)}</span></div>
+              <div style="display:flex;justify-content:space-between;"><span>Cash Tendered</span><span class="tabular">${formatPeso(cashPaid)}</span></div>
+              <div style="display:flex;justify-content:space-between;"><span>Applied to Fines</span><span class="tabular" style="font-weight:700;color:#166534;">${formatPeso(applied)}</span></div>
+              ${change > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Change</span><span class="tabular">${formatPeso(change)}</span></div>` : ''}
+              <div style="display:flex;justify-content:space-between;padding-top:6px;margin-top:4px;border-top:1px solid #cbd5e1;font-size:14px;font-weight:800;">
+                <span>Remaining Balance</span>
+                <span class="tabular" style="color:${remainingBalance > 0 ? '#B91C1C' : '#166534'};">${formatPeso(remainingBalance)}</span>
+              </div>
+            </div>
+            <div style="margin-top:10px;padding:8px 10px;border-radius:6px;font-size:12px;font-weight:600;background:${remainingBalance > 0 ? '#FEE2E2' : '#DCFCE7'};color:${remainingBalance > 0 ? '#991B1B' : '#166534'};">
+              ${remainingBalance > 0 ? `Partial payment recorded. ${formatPeso(remainingBalance)} remaining — borrowing remains blocked.` : 'Account CLEARED. Student may now borrow and reserve books.'}
+            </div>
+          </div>`;
       }
+      const rm = document.getElementById('fineReceiptModal');
+      if (rm) rm.style.display = 'flex';
     }
 
     // ==================== PANEL 3: SCANNER BORROW & RETURN ====================
@@ -2873,6 +2946,16 @@
       <div style="display:flex;justify-content:flex-end;gap:8px;">
         <button type="button" class="btn" onclick="document.getElementById('scannerReturnModal').style.display='none'">Cancel</button>
         <button type="button" class="btn btn-primary" onclick="confirmScannerReturn()">Confirm Return</button>
+      </div>
+    </div>
+  </div>
+  <!-- Fine Payment Receipt Modal -->
+  <div id="fineReceiptModal" style="display:none;position:fixed;inset:0;z-index:10003;background:rgba(13,31,56,0.65);align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:420px;background:#fff;border:1px solid #C8D2DE;border-radius:8px;padding:20px;box-shadow:0 12px 30px rgba(13,31,56,0.2);">
+      <div id="fineReceiptContent"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button type="button" class="btn" onclick="document.getElementById('fineReceiptModal').style.display='none'">Close</button>
+        <button type="button" class="btn btn-primary" onclick="printFineReceipt()">Print Receipt</button>
       </div>
     </div>
   </div>

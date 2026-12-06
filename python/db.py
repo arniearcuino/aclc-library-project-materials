@@ -850,20 +850,31 @@ class LibraryDB:
         )
         return {"ok": True, "fine": new_fee, "fineNote": combined_note[:500]}
 
-    def clear_student_fines(self, student_id: str) -> Dict[str, Any]:
+    def clear_student_fines(self, student_id: str, amount_paid: Optional[float] = None) -> Dict[str, Any]:
         sid = self._normalize_student_id(student_id)
         if not sid:
             return {"ok": False, "error": "Student ID is required"}
-        rows = self._rest_table("loans", "GET", {"select": "id,external_id,damage_fee,members(student_id)"})
-        cleared = 0
+        rows = self._rest_table("loans", "GET", {"select": "id,external_id,damage_fee,members(student_id)", "order": "id.asc"})
+        matching = []
         for row in (rows if isinstance(rows, list) else []):
             m_obj = row.get("members") if isinstance(row.get("members"), dict) else {}
             ext = str(row.get("external_id") or "")
             r_sid = self._normalize_student_id(str(m_obj.get("student_id") or (ext.split("::", 1)[0] if "::" in ext else "")))
             if r_sid == sid and float(row.get("damage_fee") or 0) > 0:
-                self._rest_table("loans", "PATCH", {"id": f"eq.{row['id']}"}, {"damage_fee": 0}, prefer="return=minimal")
-                cleared += 1
-        return {"ok": True, "cleared": cleared}
+                matching.append(row)
+        remaining_pay = float(amount_paid) if amount_paid is not None else sum(float(r.get("damage_fee") or 0) for r in matching)
+        applied = 0.0
+        remaining_balance = 0.0
+        for row in matching:
+            fee = float(row.get("damage_fee") or 0)
+            deduct = min(fee, max(0.0, remaining_pay))
+            new_fee = round(max(0.0, fee - deduct), 2)
+            remaining_pay = round(max(0.0, remaining_pay - deduct), 2)
+            applied = round(applied + deduct, 2)
+            remaining_balance = round(remaining_balance + new_fee, 2)
+            if deduct > 0:
+                self._rest_table("loans", "PATCH", {"id": f"eq.{row['id']}"}, {"damage_fee": new_fee}, prefer="return=minimal")
+        return {"ok": True, "applied": applied, "remaining": remaining_balance}
 
     def delete_loan_by_id(self, loan_id: Any) -> Dict[str, Any]:
         self._rest_table("loans", "DELETE", {"id": f"eq.{loan_id}"}, prefer="return=minimal")

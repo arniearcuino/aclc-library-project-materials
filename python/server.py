@@ -886,7 +886,8 @@ def create_handler(
                 except (ValueError, UnicodeDecodeError):
                     return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
                 try:
-                    res = db.clear_student_fines(str(body.get("studentId") or ""))
+                    amt = float(body["amountPaid"]) if body.get("amountPaid") is not None else None
+                    res = db.clear_student_fines(str(body.get("studentId") or ""), amount_paid=amt)
                     return self._send_json(res, status=200 if res.get("ok") else 400)
                 except RuntimeError as exc:
                     return self._send_json({"ok": False, "error": str(exc)}, status=503)
