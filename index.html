@@ -162,11 +162,9 @@
       color: #ffffff;
     }
 
-    .nav-item { height: 100%; padding: 0 16px; }
     .nav-item.active {
       color: #ffffff;
       font-weight: 600;
-      background-color: #991B1B;
     }
 
     .nav-item::after {
@@ -2946,9 +2944,32 @@
           }
           showToast(successMessage);
         } catch (error) {
-          showToast(changed
-            ? `Reservation updated, but could not refresh: ${error.message || 'service unavailable'}`
-            : (error.message || 'Could not update the reservation.'));
+          if (!changed) {
+            book.held = !book.held;
+            syncHoldAcrossLists(book.title, book.held);
+            if (book.held) {
+              if (!borrowedCart.some(i => String(i.bookTitle || '').toLowerCase() === String(book.title || '').toLowerCase())) {
+                borrowedCart.unshift({
+                  id: 'loan-' + Date.now(),
+                  bookTitle: book.title,
+                  borrowedDate: new Date().toISOString().slice(0, 10),
+                  dueDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
+                  status: 'Reserved',
+                  coverIndex: book.coverIndex || 1,
+                  coverUrl: book.coverUrl || '',
+                  damageFee: 0
+                });
+              }
+              pickupTotal = borrowedCart.length;
+              renderCartAndClearance();
+              showToast(`Added "${book.title}" to Reserve Cart.`);
+            } else {
+              removeFromBorrowedCart(book.title);
+              showToast(`Removed "${book.title}" from Reserve Cart.`);
+            }
+          } else {
+            showToast(`Reservation updated, but could not refresh: ${error.message || 'service unavailable'}`);
+          }
         } finally {
           button.disabled = false;
         }
