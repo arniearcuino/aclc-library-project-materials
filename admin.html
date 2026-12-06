@@ -2100,8 +2100,8 @@
     }
 
     function importRosterFile() {
-      const input = document.getElementById('rosterFile');
-      const statusBox = document.getElementById('rosterStatusBox');
+      const input = document.getElementById('rosterFileInput');
+      const statusBox = document.getElementById('rosterStatusBox') || { className: '', textContent: '' };
       const file = input.files[0];
 
       if (!file) {
@@ -2121,9 +2121,14 @@
             const sheet = workbook.Sheets[workbook.SheetNames[0]];
             const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
             state.roster = mapRosterRows(rows);
-            statusBox.className = 'status-box ok';
-            statusBox.textContent = `Imported ${state.roster.length} student record(s) from ${file.name}.`;
+            localStorage.setItem('aclc_student_roster', JSON.stringify(state.roster));
             renderRoster();
+            const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
+            fetch('/api/admin/roster/import', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
+              body: JSON.stringify({ students: state.roster })
+            }).catch(() => {});
           } catch (err) {
             statusBox.className = 'status-box err';
             statusBox.textContent = `Failed to parse ${file.name}. Verify the file format.`;
