@@ -1008,7 +1008,7 @@
       <a href="/login" style="color:#E2E8F0;font-size:12.5px;font-weight:600;text-decoration:none;">Student Portal &rarr;</a>
     </header>
     <div style="flex:1;display:grid;grid-template-columns:1.4fr 1fr;min-height:0;">
-      <div style="background:linear-gradient(135deg,#071936 0%,#0B244C 100%);color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden;">
+      <div style="background:linear-gradient(115deg,rgba(7,25,54,0.88) 0%,rgba(11,36,76,0.72) 55%,rgba(11,36,76,0.58) 100%),url('/campus-bg.jpg') center/cover no-repeat;color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden;">
         <h1 style="font-size:36px;font-weight:800;line-height:1.15;margin-bottom:14px;">Library Admin<br><span style="color:#F3C12E;">Control Desk.</span></h1>
         <div style="width:96px;height:4px;background:linear-gradient(90deg,#CF1D24 50%,#F3C12E 50%);margin-bottom:16px;"></div>
         <p style="font-size:15px;color:#CBD5E1;max-width:440px;line-height:1.6;">Verify student reservations, process book borrow &amp; return scans, settle fines, and manage the ACLC Ormoc catalog.</p>
@@ -2222,7 +2222,7 @@
         const email = document.getElementById('adminGateEmail').value.trim();
         const password = document.getElementById('adminGatePass').value;
         const err = document.getElementById('adminGateErr');
-        err.style.display = 'none';
+        err.style.display = 'none'; if (window.showAclcLoader) showAclcLoader('Signing in to Admin Desk...');
         const env = window.__ACLC_ENV__ || window.ACLC_ENV || {};
         const sbUrl = env.SUPABASE_URL || '';
         const sbKey = env.SUPABASE_ANON_KEY || '';
@@ -2245,9 +2245,9 @@
             if (r.ok && d.ok) { localStorage.setItem(KEY, JSON.stringify({ email, token: d.token || 'local' })); ok = true; }
             else err.textContent = d.error || 'Invalid admin credentials.';
           }
-          if (ok) gate.style.display = 'none';
-          else err.style.display = 'block';
-        } catch (ex) { err.textContent = 'Connection error.'; err.style.display = 'block'; }
+          if (ok) { gate.style.display = 'none'; setTimeout(() => { if (window.hideAclcLoader) hideAclcLoader(); }, 350); }
+          else { if (window.hideAclcLoader) hideAclcLoader(); err.style.display = 'block'; }
+        } catch (ex) { if (window.hideAclcLoader) hideAclcLoader(); err.textContent = 'Connection error.'; err.style.display = 'block'; }
       });
       // Sync catalog from /api/books if available
       const DEFAULT_ACLC_CATALOG = [
@@ -2394,6 +2394,24 @@
       const d = document.getElementById('topbarLiveDate');
       if (d) d.textContent = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
     })();
+  </script>
+  <script>
+    window.showAclcLoader = function(msg) {
+      let sp = document.getElementById('aclcFanSplash');
+      if (!sp) {
+        sp = document.createElement('div');
+        sp.id = 'aclcFanSplash';
+        sp.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#0B244C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity 0.3s ease;';
+        sp.innerHTML = '<div class="aclc-fan-emblem" style="position:relative;width:84px;height:84px;display:flex;align-items:center;justify-content:center;"><span class="aclc-fan-ring aclc-fan-ring-1"></span><span class="aclc-fan-ring aclc-fan-ring-2"></span><img src="/aclc-logo-no-rim.png" alt="ACLC" width="54" height="54" style="position:relative;z-index:2;object-fit:contain;animation:aclcLogoFanPulse 0.9s ease both;" /></div><span id="aclcLoaderLabel" style="color:#E2E8F0;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;">Signing in...</span>';
+        document.body.appendChild(sp);
+      }
+      sp.style.opacity = '1'; sp.style.visibility = 'visible';
+      const lbl = sp.querySelector('#aclcLoaderLabel'); if (lbl && msg) lbl.textContent = msg;
+    };
+    window.hideAclcLoader = function() {
+      const sp = document.getElementById('aclcFanSplash');
+      if (sp) { sp.style.opacity = '0'; sp.style.visibility = 'hidden'; setTimeout(() => sp.remove(), 320); }
+    };
   </script>
 </body>
 </html>

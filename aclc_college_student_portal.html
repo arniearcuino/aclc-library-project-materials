@@ -1328,7 +1328,7 @@
 
         const cfg = getSupabaseCfg();
         if (cfg) {
-          if (submitBtn) submitBtn.disabled = true;
+          if (submitBtn) submitBtn.disabled = true; if (window.showAclcLoader) showAclcLoader('Signing in...');
           try {
             if (authMode === 'signup') {
               let verifiedSid = sid;
@@ -1343,7 +1343,7 @@
                 const vd = await vr.json().catch(() => ({}));
                 if (vr.status === 403 || vd.matched === false) {
                   showToast(vd.error || 'Only students in the Admin Excel roster can sign up.', true);
-                  if (submitBtn) submitBtn.disabled = false;
+                  if (submitBtn) submitBtn.disabled = false; if (window.hideAclcLoader) hideAclcLoader();
                   return;
                 }
                 if (vd.studentId) verifiedSid = vd.studentId;
@@ -1356,7 +1356,7 @@
                   const m = lr.find(r => String(r.email || '').trim().toLowerCase() === email);
                   if (!m) {
                     showToast('Email not found in Admin Excel Roster. Only enrolled students can sign up.', true);
-                    if (submitBtn) submitBtn.disabled = false;
+                    if (submitBtn) submitBtn.disabled = false; if (window.hideAclcLoader) hideAclcLoader();
                     return;
                   }
                   if (m.studentId) verifiedSid = m.studentId;
@@ -1375,7 +1375,7 @@
               const data = await res.json();
               if (!res.ok) {
                 showToast(data.msg || data.error_description || 'Sign up failed.', true);
-                if (submitBtn) submitBtn.disabled = false;
+                if (submitBtn) submitBtn.disabled = false; if (window.hideAclcLoader) hideAclcLoader();
                 return;
               }
               const user = data.user || {};
@@ -1388,7 +1388,7 @@
                 });
               } else {
                 showToast(`Check ${email} to confirm your account, then sign in.`, false);
-                if (submitBtn) submitBtn.disabled = false;
+                if (submitBtn) submitBtn.disabled = false; if (window.hideAclcLoader) hideAclcLoader();
               }
             } else {
               const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
@@ -1399,7 +1399,7 @@
               const data = await res.json();
               if (!res.ok || !data.access_token) {
                 showToast(data.error_description || data.msg || 'Invalid email or password.', true);
-                if (submitBtn) submitBtn.disabled = false;
+                if (submitBtn) submitBtn.disabled = false; if (window.hideAclcLoader) hideAclcLoader();
                 return;
               }
               const user = data.user || {};
@@ -1417,7 +1417,7 @@
               });
             }
           } catch (err) {
-            if (submitBtn) submitBtn.disabled = false;
+            if (submitBtn) submitBtn.disabled = false; if (window.hideAclcLoader) hideAclcLoader();
             showToast('Network error connecting to Supabase.', true);
           }
           return;
@@ -1570,6 +1570,24 @@
         }
       })();
     })();
+  </script>
+  <script>
+    window.showAclcLoader = function(msg) {
+      let sp = document.getElementById('aclcFanSplash');
+      if (!sp) {
+        sp = document.createElement('div');
+        sp.id = 'aclcFanSplash';
+        sp.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#0B244C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity 0.3s ease;';
+        sp.innerHTML = '<div class="aclc-fan-emblem" style="position:relative;width:84px;height:84px;display:flex;align-items:center;justify-content:center;"><span class="aclc-fan-ring aclc-fan-ring-1"></span><span class="aclc-fan-ring aclc-fan-ring-2"></span><img src="/aclc-logo-no-rim.png" alt="ACLC" width="54" height="54" style="position:relative;z-index:2;object-fit:contain;animation:aclcLogoFanPulse 0.9s ease both;" /></div><span id="aclcLoaderLabel" style="color:#E2E8F0;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;">Signing in...</span>';
+        document.body.appendChild(sp);
+      }
+      sp.style.opacity = '1'; sp.style.visibility = 'visible';
+      const lbl = sp.querySelector('#aclcLoaderLabel'); if (lbl && msg) lbl.textContent = msg;
+    };
+    window.hideAclcLoader = function() {
+      const sp = document.getElementById('aclcFanSplash');
+      if (sp) { sp.style.opacity = '0'; sp.style.visibility = 'hidden'; setTimeout(() => sp.remove(), 320); }
+    };
   </script>
 </body>
 </html>
