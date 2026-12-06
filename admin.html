@@ -1703,6 +1703,33 @@
       });
 
       state.reservations.splice(idx, 1);
+      // Sync to student localStorage (remove from aclc_reserve_cart -> add to aclc_active_loans)
+      try {
+        const cart = JSON.parse(localStorage.getItem('aclc_reserve_cart') || '[]');
+        const nextCart = cart.filter(c => String(c.bookTitle || '').toLowerCase() !== String(r.book || '').toLowerCase());
+        localStorage.setItem('aclc_reserve_cart', JSON.stringify(nextCart));
+        const active = JSON.parse(localStorage.getItem('aclc_active_loans') || '[]');
+        active.unshift({
+          id: 'active-' + Date.now(),
+          bookTitle: r.book,
+          isbn: r.isbn || (book ? book.isbn : ''),
+          borrowedDate: new Date().toISOString().slice(0, 10),
+          dueDate: addDaysToIso(14),
+          status: 'Borrowed',
+          coverIndex: 1,
+          coverUrl: '',
+          damageFee: 0,
+          renewed: false
+        });
+        localStorage.setItem('aclc_active_loans', JSON.stringify(active));
+      } catch (e) {}
+      if (r.serverId) {
+        fetch('/api/reservations/approve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reservationId: r.serverId, studentId: r.studentId })
+        }).catch(() => {});
+      }
       renderAll();
     }
 
@@ -2221,6 +2248,46 @@
             copies: Number(b.copies ?? 1), available: Number(b.available ?? b.copies ?? 1)
           }));
           if (typeof renderCatalog === 'function') renderCatalog();
+      // Hydrate Reservation Queue from /api/reservations + localStorage aclc_reserve_cart
+      (async function hydrateAdminReservations() {
+        let loaded = [];
+        try {
+          const res = await fetch('/api/reservations');
+          if (res.ok) {
+            const d = await res.json();
+            if (Array.isArray(d.reservations)) {
+              loaded = d.reservations.filter(rv => !['fulfilled','cancelled','canceled','expired','completed'].includes(String(rv.status || '').toLowerCase())).map(rv => ({
+                id: 'RES-' + rv.id,
+                serverId: rv.id,
+                book: rv.book_title || 'Book',
+                isbn: rv.isbn || '',
+                studentId: rv.student_id || '—',
+                studentName: rv.student_name || 'Student'
+              }));
+            }
+          }
+        } catch (e) {}
+        try {
+          const cart = JSON.parse(localStorage.getItem('aclc_reserve_cart') || '[]');
+          const sess = JSON.parse(localStorage.getItem('aclc_student_session') || '{}');
+          cart.forEach((c, idx) => {
+            if (!loaded.some(x => x.book.toLowerCase() === String(c.bookTitle || '').toLowerCase())) {
+              loaded.push({
+                id: 'CART-' + idx,
+                book: c.bookTitle,
+                isbn: c.isbn || '',
+                studentId: sess.studentId || '2024-00142',
+                studentName: sess.fullName || 'Student'
+              });
+            }
+          });
+        } catch (e) {}
+        if (loaded.length && typeof state !== 'undefined') {
+          state.reservations = loaded;
+          if (typeof renderAll === 'function') renderAll();
+        }
+      })();
+
         }
       }).catch(() => {});
     })();
