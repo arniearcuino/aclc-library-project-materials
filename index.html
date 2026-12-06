@@ -3084,7 +3084,7 @@
           serverFineLogs = historyResult.fine_logs || [];
           fineRatePerDay = Number(historyResult.fine_rate_per_day) || fineRatePerDay;
           activeLoans = serverLoanHistory
-            .filter((loan) => !loan.returned_at)
+            .filter((loan) => !loan.returned_at && String(loan.status || '').toLowerCase() !== 'returned')
             .map((loan) => ({
               id: String(loan.id),
               bookTitle: loan.book_title,

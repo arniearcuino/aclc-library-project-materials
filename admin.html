@@ -1889,6 +1889,15 @@
           l.fine = 0;
         }
       });
+      if (settledTotal > 0) {
+        const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
+        fetch('/api/admin/loans/clear-fines', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
+          body: JSON.stringify({ studentId })
+        }).catch(() => {});
+      }
 
       state.lastCheckedStudentId = studentId;
       renderAll();
@@ -1978,6 +1987,15 @@
         return;
       }
 
+      const pendingFine = Math.max(Number(activeLoan.fine || 0), getStudentUnpaidFines(activeLoan.studentId));
+      if (pendingFine > 0) {
+        const fineInput = document.getElementById('fineStudentInput');
+        if (fineInput) fineInput.value = activeLoan.studentId;
+        switchPanel('fines');
+        checkClearance();
+        showAdminToast(`Cannot return "${activeLoan.book}" while ${activeLoan.studentId} has unpaid fines (${formatPeso(pendingFine)}). Settle at Fine Payment Desk first.`, true);
+        return;
+      }
       window._pendingScannerReturn = { activeLoan, book };
       const wrap = document.getElementById('scannerReturnTableWrap');
       if (wrap) {
@@ -2079,6 +2097,15 @@
     function markLoanReturned(idx) {
       const l = state.loans[idx];
       if (!l || l.status === 'Returned') return;
+      const pendingFine = Math.max(Number(l.fine || 0), getStudentUnpaidFines(l.studentId));
+      if (pendingFine > 0) {
+        const fineInput = document.getElementById('fineStudentInput');
+        if (fineInput) fineInput.value = l.studentId;
+        switchPanel('fines');
+        checkClearance();
+        showAdminToast(`Cannot mark returned while ${l.studentId} has unpaid fines (${formatPeso(pendingFine)}). Settle at Fine Payment Desk first.`, true);
+        return;
+      }
       l.status = 'Returned';
       const book = state.catalog.find(b =>
         (l.isbn && b.isbn.toLowerCase() === l.isbn.toLowerCase()) ||

@@ -876,6 +876,21 @@ def create_handler(
                 except RuntimeError as exc:
                     return self._send_json({"ok": False, "error": str(exc)}, status=503)
 
+            if path == "/api/admin/loans/clear-fines":
+                if not self._require_roster_admin():
+                    return
+                if not db:
+                    return self._send_json({"ok": False, "error": "Database unavailable."}, status=503)
+                try:
+                    body = self._read_json_body()
+                except (ValueError, UnicodeDecodeError):
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                try:
+                    res = db.clear_student_fines(str(body.get("studentId") or ""))
+                    return self._send_json(res, status=200 if res.get("ok") else 400)
+                except RuntimeError as exc:
+                    return self._send_json({"ok": False, "error": str(exc)}, status=503)
+
             if path == "/api/admin/loans/delete":
                 if not self._require_roster_admin():
                     return
