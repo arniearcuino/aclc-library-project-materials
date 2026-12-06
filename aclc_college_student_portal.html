@@ -857,6 +857,42 @@
   <script src="/env.js" onerror="void 0"></script>
 </head>
 <body>
+  <!-- Fanning ACLC Logo Splash Preloader -->
+  <div id="aclcFanSplash" style="position:fixed;inset:0;z-index:10000;background:#0B244C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity 0.35s ease,visibility 0.35s ease;">
+    <div class="aclc-fan-emblem" style="position:relative;width:84px;height:84px;display:flex;align-items:center;justify-content:center;">
+      <span class="aclc-fan-ring aclc-fan-ring-1"></span>
+      <span class="aclc-fan-ring aclc-fan-ring-2"></span>
+      <img src="/aclc-logo-no-rim.png" alt="ACLC" width="54" height="54" style="position:relative;z-index:2;object-fit:contain;animation:aclcLogoFanPulse 0.9s cubic-bezier(0.22,1,0.36,1) both;" />
+    </div>
+    <span style="color:#E2E8F0;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;">ACLC College of Ormoc</span>
+  </div>
+  <style>
+    .aclc-fan-ring {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 2.5px solid transparent; border-top-color: #CF1D24; border-right-color: #F3C12E;
+      animation: aclcFanSpin 0.9s linear infinite;
+    }
+    .aclc-fan-ring-2 {
+      inset: 8px; border-top-color: #F3C12E; border-right-color: transparent; border-bottom-color: #CF1D24;
+      animation: aclcFanSpinRev 0.7s linear infinite;
+    }
+    @keyframes aclcFanSpin { to { transform: rotate(360deg); } }
+    @keyframes aclcFanSpinRev { to { transform: rotate(-360deg); } }
+    @keyframes aclcLogoFanPulse {
+      0% { opacity: 0; transform: scale(0.72) rotate(-14deg); }
+      60% { opacity: 1; transform: scale(1.06) rotate(3deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+  </style>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        const sp = document.getElementById('aclcFanSplash');
+        if (sp) { sp.style.opacity = '0'; sp.style.visibility = 'hidden'; setTimeout(() => sp.remove(), 380); }
+      }, 650);
+    });
+  </script>
+
   <div class="page-shell">
     <!-- =========================================================
          TOP NAVIGATION BAR

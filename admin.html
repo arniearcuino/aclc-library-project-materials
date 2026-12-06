@@ -960,28 +960,84 @@
   </style>
 </head>
 <body>
-  <!-- Supabase Admin Login Gate -->
-  <div id="adminLoginGate" style="position:fixed;inset:0;z-index:9999;background:#EEF2F6;display:flex;align-items:center;justify-content:center;padding:20px;">
-    <div style="width:100%;max-width:400px;background:#fff;border:1px solid #C8D2DE;border-top:4px solid #B91C1C;padding:26px;box-shadow:0 12px 30px rgba(13,31,56,0.12);">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
-        <img src="/aclc-logo-no-rim.png" alt="ACLC" style="width:32px;height:32px;object-fit:contain;" />
-        <div>
-          <div style="font-size:14px;font-weight:700;color:#0D1F38;text-transform:uppercase;">ACLC College of Ormoc</div>
-          <div style="font-size:11px;color:#5B6B7F;">Supabase Librarian Admin Sign-In</div>
+  <!-- Fanning ACLC Logo Splash Preloader -->
+  <div id="aclcFanSplash" style="position:fixed;inset:0;z-index:10000;background:#0B244C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity 0.35s ease,visibility 0.35s ease;">
+    <div class="aclc-fan-emblem" style="position:relative;width:84px;height:84px;display:flex;align-items:center;justify-content:center;">
+      <span class="aclc-fan-ring aclc-fan-ring-1"></span>
+      <span class="aclc-fan-ring aclc-fan-ring-2"></span>
+      <img src="/aclc-logo-no-rim.png" alt="ACLC" width="54" height="54" style="position:relative;z-index:2;object-fit:contain;animation:aclcLogoFanPulse 0.9s cubic-bezier(0.22,1,0.36,1) both;" />
+    </div>
+    <span style="color:#E2E8F0;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;">ACLC College of Ormoc</span>
+  </div>
+  <style>
+    .aclc-fan-ring {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 2.5px solid transparent; border-top-color: #CF1D24; border-right-color: #F3C12E;
+      animation: aclcFanSpin 0.9s linear infinite;
+    }
+    .aclc-fan-ring-2 {
+      inset: 8px; border-top-color: #F3C12E; border-right-color: transparent; border-bottom-color: #CF1D24;
+      animation: aclcFanSpinRev 0.7s linear infinite;
+    }
+    @keyframes aclcFanSpin { to { transform: rotate(360deg); } }
+    @keyframes aclcFanSpinRev { to { transform: rotate(-360deg); } }
+    @keyframes aclcLogoFanPulse {
+      0% { opacity: 0; transform: scale(0.72) rotate(-14deg); }
+      60% { opacity: 1; transform: scale(1.06) rotate(3deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+  </style>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        const sp = document.getElementById('aclcFanSplash');
+        if (sp) { sp.style.opacity = '0'; sp.style.visibility = 'hidden'; setTimeout(() => sp.remove(), 380); }
+      }, 650);
+    });
+  </script>
+
+  <!-- Supabase Admin Login Gate (Split-Screen matching /login) -->
+  <div id="adminLoginGate" style="position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;">
+    <header style="height:52px;background:#0B244C;border-bottom:3px solid #CF1D24;padding:0 24px;display:flex;align-items:center;justify-content:space-between;color:#fff;flex-shrink:0;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="/aclc-logo-no-rim.png" alt="ACLC" width="26" height="26" style="object-fit:contain;" />
+        <span style="font-weight:800;font-size:15px;letter-spacing:0.04em;">ACLC</span>
+        <span style="width:1px;height:16px;background:rgba(255,255,255,0.22);"></span>
+        <span style="font-size:12.5px;color:#E2E8F0;">Learn. Lead. Belong.</span>
+      </div>
+      <a href="/login" style="color:#E2E8F0;font-size:12.5px;font-weight:600;text-decoration:none;">Student Portal &rarr;</a>
+    </header>
+    <div style="flex:1;display:grid;grid-template-columns:1.4fr 1fr;min-height:0;">
+      <div style="background:linear-gradient(135deg,#071936 0%,#0B244C 100%);color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden;">
+        <h1 style="font-size:36px;font-weight:800;line-height:1.15;margin-bottom:14px;">Library Admin<br><span style="color:#F3C12E;">Control Desk.</span></h1>
+        <div style="width:96px;height:4px;background:linear-gradient(90deg,#CF1D24 50%,#F3C12E 50%);margin-bottom:16px;"></div>
+        <p style="font-size:15px;color:#CBD5E1;max-width:440px;line-height:1.6;">Verify student reservations, process book borrow &amp; return scans, settle fines, and manage the ACLC Ormoc catalog.</p>
+      </div>
+      <div style="background:#fff;padding:40px 36px;display:flex;flex-direction:column;justify-content:center;">
+        <div style="max-width:360px;width:100%;margin:0 auto;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <img src="/aclc-logo-no-rim.png" alt="ACLC" width="38" height="38" style="object-fit:contain;" />
+            <div>
+              <div style="font-size:16px;font-weight:800;color:#0B244C;letter-spacing:0.03em;">ACLC COLLEGE</div>
+              <div style="font-size:11px;color:#64748B;font-weight:600;">Ormoc City · Librarian Desk</div>
+            </div>
+          </div>
+          <h2 style="font-size:22px;font-weight:800;color:#0B244C;margin-bottom:6px;">Admin Portal</h2>
+          <div style="width:68px;height:3px;background:linear-gradient(90deg,#0B244C 50%,#CF1D24 50%);margin-bottom:18px;"></div>
+          <form id="adminGateForm" style="display:grid;gap:12px;border:1.5px solid #0B244C;border-radius:10px;padding:18px;">
+            <div>
+              <label style="display:block;font-size:12.5px;font-weight:600;color:#334155;margin-bottom:4px;">Admin Email (Supabase)</label>
+              <input id="adminGateEmail" type="email" required placeholder="librarian@aclc.edu.ph" style="width:100%;" />
+            </div>
+            <div>
+              <label style="display:block;font-size:12.5px;font-weight:600;color:#334155;margin-bottom:4px;">Password</label>
+              <input id="adminGatePass" type="password" required placeholder="Enter admin password" style="width:100%;" />
+            </div>
+            <div id="adminGateErr" style="display:none;font-size:12.5px;color:#B91C1C;font-weight:600;"></div>
+            <button type="submit" class="btn btn-primary" style="width:100%;background:#0B244C;color:#fff;">Sign In to Admin Desk</button>
+          </form>
         </div>
       </div>
-      <form id="adminGateForm" style="display:grid;gap:10px;">
-        <div>
-          <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">ADMIN EMAIL (SUPABASE)</label>
-          <input id="adminGateEmail" type="email" required placeholder="librarian@aclc.edu.ph" style="width:100%;padding:8px 10px;border:1px solid #C8D2DE;font-size:13px;" />
-        </div>
-        <div>
-          <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">PASSWORD</label>
-          <input id="adminGatePass" type="password" required placeholder="Enter admin password" style="width:100%;padding:8px 10px;border:1px solid #C8D2DE;font-size:13px;" />
-        </div>
-        <div id="adminGateErr" style="display:none;font-size:12px;color:#B91C1C;font-weight:600;"></div>
-        <button type="submit" style="background:#0D1F38;color:#fff;border:none;padding:10px;font-size:13px;font-weight:700;cursor:pointer;">Sign In to Admin Desk</button>
-      </form>
     </div>
   </div>
   <div class="shell">
