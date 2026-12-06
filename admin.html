@@ -1449,7 +1449,38 @@
 
         <!-- ==================== PANEL 6.5: REPORTS & ANALYTICS ==================== -->
         <section id="panel-reports" class="panel">
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+            <div style="font-size:13px;color:#475569;">Returned &amp; settled loans move here automatically after 4 seconds as read-only history.</div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <label for="reportMonthFilter" style="font-size:12.5px;font-weight:700;color:#0D1F38;">Month:</label>
+              <select id="reportMonthFilter" onchange="renderReports()" style="padding:6px 10px;border:1px solid #CBD5E1;border-radius:6px;font-size:13px;background:#fff;color:#0F172A;">
+                <option value="all">All Months</option>
+                <option value="0">January</option><option value="1">February</option><option value="2">March</option>
+                <option value="3">April</option><option value="4">May</option><option value="5">June</option>
+                <option value="6">July</option><option value="7">August</option><option value="8">September</option>
+                <option value="9">October</option><option value="10">November</option><option value="11">December</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px;">
+            <div style="background:#fff;border:1px solid #C8D2DE;border-radius:8px;padding:14px 16px;">
+              <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:#64748B;">Money Collected</div>
+              <div id="repMoneyCollected" class="tabular" style="font-size:22px;font-weight:800;color:#166534;margin-top:4px;">₱0.00</div>
+            </div>
+            <div style="background:#fff;border:1px solid #C8D2DE;border-radius:8px;padding:14px 16px;">
+              <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:#64748B;">Unpaid Fines</div>
+              <div id="repUnpaidFines" class="tabular" style="font-size:22px;font-weight:800;color:#B91C1C;margin-top:4px;">₱0.00</div>
+            </div>
+            <div style="background:#fff;border:1px solid #C8D2DE;border-radius:8px;padding:14px 16px;">
+              <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:#64748B;">Returned Loans</div>
+              <div id="repReturnedCount" class="tabular" style="font-size:22px;font-weight:800;color:#0D1F38;margin-top:4px;">0</div>
+            </div>
+            <div style="background:#fff;border:1px solid #C8D2DE;border-radius:8px;padding:14px 16px;">
+              <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:#64748B;">Damage Incidents</div>
+              <div id="repDamageCount" class="tabular" style="font-size:22px;font-weight:800;color:#D97706;margin-top:4px;">0</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:18px;">
             <div style="background:#fff;border:1px solid #C8D2DE;border-radius:8px;padding:18px;">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;min-height:40px;margin-bottom:12px;">
                 <h3 style="font-size:15px;line-height:1.3;font-weight:700;color:#0D1F38;margin:0;">Top 5 Students with Most Fines</h3>
@@ -1472,8 +1503,18 @@
               <div id="reportDamagedBooksChart"></div>
             </div>
           </div>
+          <div class="panel" style="display:block;margin:0;">
+            <div class="panel-head"><span class="panel-title">Returned &amp; Settled Loan History (Read-Only)</span></div>
+            <div class="panel-body" style="padding:0;">
+              <div class="table-wrap">
+                <table class="ledger-table">
+                  <thead><tr><th>Book</th><th>Student ID</th><th>Due Date</th><th>Status</th><th>Paid / Notes</th></tr></thead>
+                  <tbody id="reportHistoryTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </section>
-
         <!-- ==================== PANEL 7: SETTINGS & DANGER ZONE ==================== -->
         <section id="panel-settings" class="panel">
           <div class="panel-head" onclick="const b=document.getElementById('dangerZoneBody');b.style.display=b.style.display==='none'?'block':'none';">
@@ -2036,6 +2077,7 @@
         const deduct = Math.min(fee, Math.max(0, remainingPay));
         if (deduct > 0) {
           l.fine = Math.round(Math.max(0, fee - deduct) * 100) / 100;
+          if (l.fine <= 0) { const tag = `[Paid ₱${deduct.toFixed(2)}]`; l.fineNote = l.fineNote ? `${l.fineNote}; ${tag}` : tag; l._settledAt = Date.now(); setTimeout(() => { if (typeof renderAll === 'function') renderAll(); }, 4100); }
           remainingPay = Math.round(Math.max(0, remainingPay - deduct) * 100) / 100;
         }
       });
@@ -2206,6 +2248,8 @@
         }).catch(() => {});
       });
       activeLoan.status = 'Returned';
+      activeLoan._settledAt = Date.now();
+      setTimeout(() => { if (typeof renderAll === 'function') renderAll(); }, 4100);
       if (book && book.available < book.copies) {
         book.available += 1;
       }
@@ -2241,14 +2285,21 @@
       renderAll();
     }
 
+    function isLoanArchived(l) {
+      if (!l || l.status !== 'Returned' || Number(l.fine || 0) > 0) return false;
+      if (l._settledAt && (Date.now() - l._settledAt) < 4000) return false;
+      return true;
+    }
+
     function renderLoans() {
       const tbody = document.getElementById('loanTableBody');
-      if (!state.loans.length) {
-        tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No loan history records yet.</td></tr>`;
+      const activeRows = state.loans.map((l, origIdx) => ({ l, origIdx })).filter(({ l }) => !isLoanArchived(l));
+      if (!activeRows.length) {
+        tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No active or unsettled loans. Returned items move to Reports &amp; Analytics.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = state.loans.map((l, idx) => {
+      tbody.innerHTML = activeRows.map(({ l, origIdx }) => {
         const tagCls = l.status === 'Returned' ? 'tag-green' : (l.status === 'Borrowed' ? 'tag-navy' : 'tag-red');
         return `
           <tr>
@@ -2259,9 +2310,9 @@
             <td class="tabular" style="font-weight:${l.fine > 0 ? '700' : '400'}; color:${l.fine > 0 ? 'var(--crimson)' : 'inherit'};">${formatPeso(l.fine)}${l.fineNote ? `<div style="font-size:11px;font-weight:500;color:#64748B;">${escapeHtml(l.fineNote)}</div>` : ''}</td>
             <td>
               <div class="actions-cell">
-                <button class="btn btn-sm" ${l.status === 'Returned' ? 'disabled' : ''} onclick="markLoanReturned(${idx})">Mark Returned</button>
-                <button class="btn btn-sm" onclick="openAddFineModal(${idx})">Add Fine</button>
-                <button class="btn btn-danger-outline btn-sm" onclick="deleteLoan(${idx})">Delete</button>
+                <button class="btn btn-sm" ${l.status === 'Returned' ? 'disabled' : ''} onclick="markLoanReturned(${origIdx})">Mark Returned</button>
+                <button class="btn btn-sm" ${l.status === 'Returned' ? 'disabled' : ''} onclick="openAddFineModal(${origIdx})">Add Fine</button>
+                <button class="btn btn-danger-outline btn-sm" onclick="deleteLoan(${origIdx})">Delete</button>
               </div>
             </td>
           </tr>
@@ -2293,6 +2344,8 @@
         }).catch(() => {});
       });
       l.status = 'Returned';
+      l._settledAt = Date.now();
+      setTimeout(() => { if (typeof renderAll === 'function') renderAll(); }, 4100);
       const book = state.catalog.find(b =>
         (l.isbn && b.isbn.toLowerCase() === l.isbn.toLowerCase()) ||
         b.title.toLowerCase() === l.book.toLowerCase()
@@ -2612,11 +2665,41 @@
       showAdminToast(`Removed ${removed.fullName} (${removed.studentId}) from roster.`);
     }
 
+    function parsePaidFromNote(note) {
+      const matches = [...String(note || '').matchAll(/\[Paid\s*₱([0-9]+(?:\.[0-9]+)?)[^\]]*\]/g)];
+      return matches.reduce((sum, m) => sum + Number(m[1] || 0), 0);
+    }
+
     function renderReports() {
       const finesEl = document.getElementById('reportTopFinesChart');
       const booksEl = document.getElementById('reportTopBooksChart');
       const dmgEl = document.getElementById('reportDamagedBooksChart');
+      const histBody = document.getElementById('reportHistoryTableBody');
       if (!finesEl || !booksEl || !dmgEl) return;
+
+      const monthSel = document.getElementById('reportMonthFilter')?.value || 'all';
+      const matchesMonth = (dateStr) => {
+        if (monthSel === 'all') return true;
+        const d = new Date(dateStr || '');
+        return !isNaN(d.getTime()) && String(d.getMonth()) === monthSel;
+      };
+      const loans = (state.loans || []).filter(l => matchesMonth(l.dueDate));
+
+      let moneyCollected = 0;
+      let unpaidFines = 0;
+      let returnedCount = 0;
+      let damageCount = 0;
+      loans.forEach(l => {
+        moneyCollected += parsePaidFromNote(l.fineNote);
+        unpaidFines += Number(l.fine || 0);
+        if (l.status === 'Returned') returnedCount += 1;
+        const note = String(l.fineNote || '').toLowerCase();
+        if (note.includes('[damage]') || (Number(l.fine || 0) > 0 && !note.includes('[late]'))) damageCount += 1;
+      });
+      const elCol = document.getElementById('repMoneyCollected'); if (elCol) elCol.textContent = formatPeso(moneyCollected);
+      const elUnp = document.getElementById('repUnpaidFines'); if (elUnp) elUnp.textContent = formatPeso(unpaidFines);
+      const elRet = document.getElementById('repReturnedCount'); if (elRet) elRet.textContent = String(returnedCount);
+      const elDmg = document.getElementById('repDamageCount'); if (elDmg) elDmg.textContent = String(damageCount);
 
       const renderBarList = (el, rows, emptyMsg) => {
         if (!rows.length) {
@@ -2640,7 +2723,7 @@
 
       // 1. Top 5 Students with Most Fines
       const fineMap = {};
-      (state.loans || []).forEach(l => {
+      loans.forEach(l => {
         const f = Number(l.fine || 0);
         if (f <= 0) return;
         const sid = normalizeStudentId(l.studentId || 'Unknown');
@@ -2651,70 +2734,76 @@
         .slice(0, 5)
         .map(([sid, amt]) => {
           const stu = (state.roster || []).find(r => normalizeStudentId(r.studentId).toLowerCase() === sid.toLowerCase());
-          return {
-            label: stu ? `${stu.fullName} (${sid})` : sid,
-            val: amt,
-            badge: formatPeso(amt),
-            color: '#B91C1C',
-            sub: stu && stu.email ? stu.email : ''
-          };
+          return { label: stu ? `${stu.fullName} (${sid})` : sid, val: amt, badge: formatPeso(amt), color: '#B91C1C', sub: stu && stu.email ? stu.email : '' };
         });
-      renderBarList(finesEl, topFines, 'No student fines recorded yet.');
+      renderBarList(finesEl, topFines, 'No unpaid student fines for this period.');
 
       // 2. Most Borrowed & Reserved Books
       const demandMap = {};
-      (state.loans || []).forEach(l => {
+      loans.forEach(l => {
         const t = String(l.book || '').trim();
         if (!t) return;
         if (!demandMap[t]) demandMap[t] = { borrowed: 0, reserved: 0 };
         demandMap[t].borrowed += 1;
       });
-      (state.reservations || []).forEach(r => {
-        const t = String(r.book || '').trim();
-        if (!t) return;
-        if (!demandMap[t]) demandMap[t] = { borrowed: 0, reserved: 0 };
-        demandMap[t].reserved += 1;
-      });
+      if (monthSel === 'all') {
+        (state.reservations || []).forEach(r => {
+          const t = String(r.book || '').trim();
+          if (!t) return;
+          if (!demandMap[t]) demandMap[t] = { borrowed: 0, reserved: 0 };
+          demandMap[t].reserved += 1;
+        });
+      }
       const topBooks = Object.entries(demandMap)
         .map(([title, c]) => ({ title, total: c.borrowed + c.reserved, ...c }))
         .sort((a, b) => b.total - a.total)
         .slice(0, 5)
-        .map(b => ({
-          label: b.title,
-          val: b.total,
-          badge: `${b.total} total`,
-          color: '#0D1F38',
-          sub: `${b.borrowed} borrowed · ${b.reserved} reserved`
-        }));
-      renderBarList(booksEl, topBooks, 'No borrow or reservation activity yet.');
+        .map(b => ({ label: b.title, val: b.total, badge: `${b.total} total`, color: '#0D1F38', sub: `${b.borrowed} borrowed · ${b.reserved} reserved` }));
+      renderBarList(booksEl, topBooks, 'No borrow or reservation activity for this period.');
 
-      // 3. Most Damaged Books
+      // 3. Most Damaged Books (counts both unpaid and paid damage records)
       const dmgMap = {};
-      (state.loans || []).forEach(l => {
+      loans.forEach(l => {
         const f = Number(l.fine || 0);
+        const paid = parsePaidFromNote(l.fineNote);
         const note = String(l.fineNote || '').trim();
-        const isLateOnly = note.toLowerCase().includes('[late]') && !note.toLowerCase().includes('[damage]');
-        if (f <= 0 || isLateOnly) return;
+        const hasDmgTag = note.toLowerCase().includes('[damage]');
+        const isLateOnly = note.toLowerCase().includes('[late]') && !hasDmgTag;
+        if (!hasDmgTag && (f <= 0 || isLateOnly)) return;
         const t = String(l.book || '').trim();
         if (!t) return;
         if (!dmgMap[t]) dmgMap[t] = { count: 0, amount: 0, notes: [] };
         dmgMap[t].count += 1;
-        dmgMap[t].amount += f;
+        dmgMap[t].amount += (f + paid);
         if (note) dmgMap[t].notes.push(note);
       });
       const topDmg = Object.entries(dmgMap)
         .sort((a, b) => b[1].count - a[1].count || b[1].amount - a[1].amount)
         .slice(0, 5)
-        .map(([title, d]) => ({
-          label: title,
-          val: d.count,
-          badge: `${d.count}x · ${formatPeso(d.amount)}`,
-          color: '#D97706',
-          sub: d.notes.slice(0, 2).join('; ')
-        }));
-      renderBarList(dmgEl, topDmg, 'No damaged books recorded yet.');
-    }
+        .map(([title, d]) => ({ label: title, val: d.count, badge: `${d.count}x · ${formatPeso(d.amount)}`, color: '#D97706', sub: d.notes.slice(0, 2).join('; ') }));
+      renderBarList(dmgEl, topDmg, 'No damaged books recorded for this period.');
 
+      // 4. Read-Only Returned & Settled Loan History Table
+      if (histBody) {
+        const archived = loans.filter(l => isLoanArchived(l));
+        if (!archived.length) {
+          histBody.innerHTML = '<tr class="empty-row"><td colspan="5">No returned &amp; settled loans for this period.</td></tr>';
+        } else {
+          histBody.innerHTML = archived.map(l => {
+            const paidAmt = parsePaidFromNote(l.fineNote);
+            return `
+              <tr>
+                <td><strong>${escapeHtml(l.book)}</strong></td>
+                <td class="tabular">${escapeHtml(l.studentId)}</td>
+                <td class="tabular">${formatDisplayDate(l.dueDate)}</td>
+                <td><span class="tag tag-green">Returned</span></td>
+                <td class="tabular">${paidAmt > 0 ? `<span style="color:#166534;font-weight:700;">Paid ${formatPeso(paidAmt)}</span>` : '₱0.00'}${l.fineNote ? `<div style="font-size:11px;color:#64748B;">${escapeHtml(l.fineNote)}</div>` : ''}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+    }
     function toggleRosterFineSort() {
       window._rosterFineSort = window._rosterFineSort === 'desc' ? 'asc' : 'desc';
       const ind = document.getElementById('rosterFineSortIndicator');
