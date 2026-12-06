@@ -1332,102 +1332,53 @@
           return;
         }
 
-        const cfg = getSupabaseCfg();
-        if (cfg) {
-          if (submitBtn) submitBtn.disabled = true; if (window.showAclcLoader) showAclcLoader('Signing in...');
-          try {
-            if (authMode === 'signup') {
-              let verifiedSid = sid;
-              let verifiedDept = dept;
-              // 1. Verify against backend/Supabase student_roster
-              try {
-                const vr = await fetch('/api/auth/verify-roster', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ email, fullName })
-                });
-                const vd = await vr.json().catch(() => ({}));
-                if (vr.status === 403 || vd.matched === false) {
-                  showToast(vd.error || 'Only students in the Admin Excel roster can sign up.', true);
-                  if (submitBtn) submitBtn.disabled = false; if (window.hideAclcLoader) hideAclcLoader();
-                  return;
-                }
-                if (vd.studentId) verifiedSid = vd.studentId;
-                if (vd.course) verifiedDept = vd.course;
-              } catch (e) {}
-              // 2. Also check localStorage aclc_student_roster if imported locally
-              try {
-                const lr = JSON.parse(localStorage.getItem('aclc_student_roster') || '[]');
-                if (Array.isArray(lr) && lr.length > 0) {
-                  const m = lr.find(r => String(r.email || '').trim().toLowerCase() === email);
-                  if (!m) {
-                    showToast('Email not found in Admin Excel Roster. Only enrolled students can sign up.', true);
-                    if (submitBtn) submitBtn.disabled = false; if (window.hideAclcLoader) hideAclcLoader();
-                    return;
-                  }
-                  if (m.studentId) verifiedSid = m.studentId;
-                  if (m.course) verifiedDept = m.course;
-                }
-              } catch (e) {}
-              const res = await fetch(`${cfg.url}/auth/v1/signup`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', apikey: cfg.key },
-                body: JSON.stringify({
-                  email,
-                  password,
-                  data: { full_name: fullName, student_id: verifiedSid, dept: verifiedDept || 'BSIT' }
-                })
-              });
-              const data = await res.json();
-              if (!res.ok) {
-                showToast(data.msg || data.error_description || 'Sign up failed.', true);
-                if (submitBtn) submitBtn.disabled = false; if (window.hideAclcLoader) hideAclcLoader();
-                return;
-              }
-              const user = data.user || {};
-              if (data.access_token && user.id) {
-                await upsertMember(cfg, data.access_token, user.id, fullName, sid, dept);
-                showToast(`Account created for ${email}. Opening dashboard...`, false);
-                saveSessionAndRedirect({
-                  email, fullName, studentId: sid, dept: dept || 'BSIT',
-                  userId: user.id, accessToken: data.access_token, guest: false
-                });
-              } else {
-                showToast(`Check ${email} to confirm your account, then sign in.`, false);
-                if (submitBtn) submitBtn.disabled = false; if (window.hideAclcLoader) hideAclcLoader();
-              }
-            } else {
-              const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', apikey: cfg.key },
-                body: JSON.stringify({ email, password })
-              });
-              const data = await res.json();
-              if (!res.ok || !data.access_token) {
-                showToast(data.error_description || data.msg || 'Invalid email or password.', true);
-                if (submitBtn) submitBtn.disabled = false; if (window.hideAclcLoader) hideAclcLoader();
-                return;
-              }
-              const user = data.user || {};
-              const meta = user.user_metadata || {};
-              const resolvedName = meta.full_name || '';
-              const resolvedSid = meta.student_id || '';
-              const resolvedDept = meta.dept || '';
-              if (user.id && resolvedName) {
-                await upsertMember(cfg, data.access_token, user.id, resolvedName, resolvedSid, resolvedDept);
-              }
-              showToast(`Welcome back, ${resolvedName || email}. Opening dashboard...`, false);
-              saveSessionAndRedirect({
-                email, fullName: resolvedName, studentId: resolvedSid, dept: resolvedDept,
-                userId: user.id, accessToken: data.access_token, guest: false
-              });
-            }
-          } catch (err) {
-            if (submitBtn) submitBtn.disabled = false; if (window.hideAclcLoader) hideAclcLoader();
-            showToast('Network error connecting to Supabase.', true);
+        if (submitBtn) submitBtn.disabled = true;
+        if (window.showAclcLoader) showAclcLoader(authMode === 'signup' ? 'Creating account...' : 'Signing in...');
+        try {
+          const res = await fetch('/api/auth/student', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode: authMode, email, password, fullName, dept })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok && data.student) {
+            saveSessionAndRedirect({
+              email: data.student.email,
+              fullName: data.student.fullName,
+              studentId: data.student.studentId,
+              dept: data.student.dept || 'BSIT',
+              guest: false,
+              loggedInAt: new Date().toISOString()
+            });
+            return;
           }
-          return;
+          // Check localStorage aclc_student_roster if server roster was not yet synced
+          const lr = JSON.parse(localStorage.getItem('aclc_student_roster') || '[]');
+          const lm = Array.isArray(lr) ? lr.find(r => String(r.email || '').trim().toLowerCase() === email) : null;
+          if (lm) {
+            if (authMode === 'signin' && lm.password && lm.password !== password) {
+              showToast('Invalid password for this student account.', true);
+            } else {
+              saveSessionAndRedirect({
+                email,
+                fullName: lm.fullName || fullName || email.split('@')[0],
+                studentId: lm.studentId || sid || '2026-00001',
+                dept: lm.course || dept || 'BSIT',
+                guest: false,
+                loggedInAt: new Date().toISOString()
+              });
+              return;
+            }
+          } else {
+            showToast(data.error || 'Email not found in Admin Excel Roster.', true);
+          }
+        } catch (err) {
+          showToast('Unable to verify account right now.', true);
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+          if (window.hideAclcLoader) hideAclcLoader();
         }
+        return;
 
         // Offline localStorage fallback when config/env.local.js is not present
         let store = {};

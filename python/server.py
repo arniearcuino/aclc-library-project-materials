@@ -919,6 +919,22 @@ def create_handler(
                     )
                 return self._send_png(png)
 
+            if path == "/api/auth/student":
+                if not db:
+                    return self._send_json({"ok": False, "error": "Database unavailable."}, status=503)
+                try:
+                    body = self._read_json_body()
+                except (ValueError, UnicodeDecodeError):
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                res = db.authenticate_or_register_student(
+                    mode=str(body.get("mode") or "signin"),
+                    email=str(body.get("email") or ""),
+                    password=str(body.get("password") or ""),
+                    full_name=str(body.get("fullName") or ""),
+                    dept=str(body.get("dept") or "BSIT"),
+                )
+                return self._send_json(res, status=200 if res.get("ok") else 401)
+
             if path == "/api/auth/verify-roster":
                 if not db:
                     return self._send_json({"ok": False, "error": "Database unavailable."}, status=503)

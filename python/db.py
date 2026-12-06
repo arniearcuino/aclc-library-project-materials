@@ -314,6 +314,50 @@ class LibraryDB:
         delta = (now - due).days
         return max(0, delta)
 
+    def authenticate_or_register_student(
+        self,
+        mode: str,
+        email: str,
+        password: str,
+        full_name: str = "",
+        dept: str = "BSIT",
+    ) -> Dict[str, Any]:
+        clean_email = str(email or "").strip().lower()
+        if not clean_email or not password:
+            return {"ok": False, "error": "Email and password are required."}
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT student_id, full_name, email, course, password_hash FROM public.student_roster WHERE LOWER(TRIM(email)) = ? LIMIT 1",
+                (clean_email,),
+            ).fetchone()
+            if not row:
+                return {"ok": False, "error": "Email not found in Admin Excel Roster. Contact the Library Admin."}
+            row_d = dict(row)
+            sid = str(row_d.get("student_id") or "")
+            name = str(full_name or row_d.get("full_name") or clean_email.split("@")[0])
+            course = str(row_d.get("course") or dept or "BSIT")
+            stored_hash = str(row_d.get("password_hash") or "")
+            if mode == "signup":
+                new_hash = hash_password(password)
+                self._conn.execute(
+                    "UPDATE public.student_roster SET password_hash = ?, full_name = COALESCE(NULLIF(?, ''), full_name), updated_at = NOW() WHERE student_id = ?",
+                    (new_hash, name, sid),
+                )
+                self._conn.commit()
+                return {"ok": True, "student": {"studentId": sid, "fullName": name, "email": clean_email, "dept": course}}
+            # signin
+            if stored_hash:
+                if not verify_password(password, stored_hash):
+                    return {"ok": False, "error": "Invalid email or password."}
+            else:
+                # First-time signin before password_hash set: set it now
+                self._conn.execute(
+                    "UPDATE public.student_roster SET password_hash = ?, updated_at = NOW() WHERE student_id = ?",
+                    (hash_password(password), sid),
+                )
+                self._conn.commit()
+            return {"ok": True, "student": {"studentId": sid, "fullName": str(row_d.get("full_name") or name), "email": clean_email, "dept": course}}
+
     def list_books(self) -> List[Dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute(
