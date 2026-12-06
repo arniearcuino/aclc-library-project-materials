@@ -375,7 +375,7 @@ class LibraryDB:
             except Exception:
                 rows = []
         if not rows:
-            return {"ok": False, "error": f"Email ({clean_email}) not found in Admin Excel Roster. Make sure it is saved in Admin -> Student Excel Roster."}
+            return {"ok": False, "error": "Student account not found."}
         row_d = rows[0]
         sid = str(row_d.get("student_id") or "")
         name = str(full_name or row_d.get("full_name") or clean_email.split("@")[0])
