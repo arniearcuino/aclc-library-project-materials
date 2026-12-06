@@ -1425,6 +1425,7 @@
                     <th>Student ID</th>
                     <th>Full name</th>
                     <th>Email</th>
+                    <th onclick="toggleRosterFineSort()" style="cursor:pointer;user-select:none;" title="Click to sort by fine">Fine <span id="rosterFineSortIndicator">⇅</span></th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -2373,20 +2374,31 @@
       showAdminToast(`Removed ${removed.fullName} (${removed.studentId}) from roster.`);
     }
 
+    function toggleRosterFineSort() {
+      window._rosterFineSort = window._rosterFineSort === 'desc' ? 'asc' : 'desc';
+      const ind = document.getElementById('rosterFineSortIndicator');
+      if (ind) ind.textContent = window._rosterFineSort === 'desc' ? '↓' : '↑';
+      renderRoster();
+    }
+
     function renderRoster() {
       const tbody = document.getElementById('rosterTableBody');
       if (!tbody) return;
       if (!state.roster.length) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:32px 16px;color:#64748B;"><strong style="display:block;color:#0F172A;font-size:14px;margin-bottom:4px;">No students yet</strong>Import a roster or add a student above.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px 16px;color:#64748B;"><strong style="display:block;color:#0F172A;font-size:14px;margin-bottom:4px;">No students yet</strong>Import a roster or add a student above.</td></tr>';
         return;
       }
-      tbody.innerHTML = state.roster.map((r, idx) => `
+      const rows = state.roster.map((r, origIdx) => ({ r, origIdx, fine: getStudentUnpaidFines(r.studentId) }));
+      if (window._rosterFineSort === 'desc') rows.sort((a, b) => b.fine - a.fine);
+      else if (window._rosterFineSort === 'asc') rows.sort((a, b) => a.fine - b.fine);
+      tbody.innerHTML = rows.map(({ r, origIdx, fine }) => `
         <tr>
           <td class="tabular"><strong>${escapeHtml(r.studentId)}</strong></td>
           <td>${escapeHtml(r.fullName)}</td>
           <td>${escapeHtml(r.email)}</td>
+          <td class="tabular" style="font-weight:${fine > 0 ? '700' : '400'};color:${fine > 0 ? 'var(--crimson)' : '#64748B'};">${formatPeso(fine)}</td>
           <td>
-            <button type="button" class="btn btn-sm" style="background:#FEE2E2;color:#B91C1C;border:1px solid #FECACA;padding:4px 10px !important;height:32px !important;min-height:32px !important;font-size:12.5px !important;" onclick="askDeleteRosterStudent(${idx})">Delete</button>
+            <button type="button" class="btn btn-sm" style="background:#FEE2E2;color:#B91C1C;border:1px solid #FECACA;padding:4px 10px !important;height:32px !important;min-height:32px !important;font-size:12.5px !important;" onclick="askDeleteRosterStudent(${origIdx})">Delete</button>
           </td>
         </tr>
       `).join('');
