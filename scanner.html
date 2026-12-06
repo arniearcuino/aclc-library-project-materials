@@ -52,17 +52,17 @@
       background-size: 16px 10px;
     }
 
-    body { background: #F6F5FF !important; }
-    #scannerHeader, #coverCapturePanel > header, #returnClearancePanel > header, #skyIdPanel > header { background: linear-gradient(115deg, #071936, #5B4BDB) !important; }
+    body { background: #F4F6FA !important; }
+    #scannerHeader, #coverCapturePanel > header, #returnClearancePanel > header, #skyIdPanel > header { background: linear-gradient(115deg, #071936, #0B244C) !important; }
     #scannerHeader { border-bottom: 4px solid #F3C12E; }
     #scannerWorkspace > section, #newBookPanel, #mixedActionPanel, #savedBarcodesDetails, #scannerAuthGate { border-radius: 18px !important; border-color: #E4E1F7 !important; box-shadow: 0 12px 34px rgba(48, 36, 109, .08); }
     #scannerWorkspace > section:first-of-type > div:first-child { background: linear-gradient(145deg, #211A4A, #373078) !important; }
-    .tactile-btn, [class*="bg-[#0B244C]"] { background-color: #5B4BDB !important; }
-    [class*="text-[#0B244C]"], [class*="border-[#0B244C]"] { color: #0B244C !important; border-color: #BEB7F2 !important; }
-    [class*="bg-[#F4F6FA]"] { background-color: #F6F5FF !important; }
+    .tactile-btn, [class*="bg-[#0B244C]"] { background-color: #0B244C !important; }
+    [class*="text-[#0B244C]"], [class*="border-[#0B244C]"] { color: #0B244C !important; border-color: #CBD5E1 !important; }
+    [class*="bg-[#F4F6FA]"] { background-color: #F4F6FA !important; }
     #newBookPanel input, #newBookPanel select, #manualCodeInput { border-radius: 12px !important; }
     #newBookPanel h2 { color: #071936 !important; }
-    .tactile-btn { box-shadow: 0 4px 0 #342784; }
+    .tactile-btn { box-shadow: 0 4px 0 #071936; }
     .site-footer {
       background: #ffffff;
       border-top: 1px solid #E2E8F0;
@@ -100,19 +100,16 @@
   </style>
 </head>
 <body class="font-sans bg-[#F4F6FA] text-[#111827] antialiased min-h-screen flex flex-col overflow-x-hidden">
-  <header id="scannerHeader" class="bg-[#0B244C] text-white px-4 py-3.5 flex items-center justify-between gap-2 transition-colors duration-200">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <img src="/aclc-logo-no-rim.png" alt="ACLC" width="32" height="32" class="w-8 h-8 rounded-full object-cover shrink-0" />
-      <div class="min-w-0">
-        <h1 class="text-[15px] font-bold leading-tight truncate">Smart Barcode Scanner</h1>
-        <p class="text-[11.5px] text-[#F3C12E] truncate">Register · Check out · Check in</p>
-      </div>
+  <header id="scannerHeader" style="background:#0B244C;color:#fff;height:56px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #CF1D24;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <a href="/dashboard" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#fff;">
+        <img src="/aclc-logo-no-rim.png" alt="ACLC" width="28" height="28" style="object-fit:contain;display:block;" />
+        <span style="font-weight:800;font-size:16px;letter-spacing:0.04em;">ACLC</span>
+      </a>
+      <span style="width:1px;height:18px;background:rgba(255,255,255,0.22);"></span>
+      <span style="font-size:13px;font-weight:600;color:#E2E8F0;">AMA / ACLC Learning Commons</span>
     </div>
-    <div class="flex items-center gap-1.5 shrink-0">
-      <a href="/dashboard#catalog" class="inline-flex items-center justify-center whitespace-nowrap text-[11.5px] font-bold px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors" style="text-decoration:none;">Resources</a>
-      <span id="connStatus" class="inline-flex items-center justify-center text-center whitespace-nowrap text-[11.5px] font-medium px-2.5 py-1 rounded-full bg-white/15 text-[#F3C12E]">Ready</span>
-      <button id="scannerLogoutBtn" type="button" class="hidden inline-flex items-center justify-center text-center whitespace-nowrap text-[11.5px] font-medium px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors">Sign Out</button>
-    </div>
+    <span id="connStatus" hidden></span>
   </header>
 
   <main class="flex-1 w-full max-w-[480px] mx-auto px-4 py-5 space-y-5 relative">
