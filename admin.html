@@ -1758,14 +1758,22 @@
         fetch('/api/reservations/approve', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ reservationId: r.serverId, studentId: r.studentId })
+          body: JSON.stringify({ reservationId: r.serverId, verifiedStudentId: r.studentId })
         }).catch(() => {});
       }
       renderAll();
     }
 
     function cancelReservation(idx) {
+      const r = state.reservations[idx];
       state.reservations.splice(idx, 1);
+      if (r && r.serverId) {
+        fetch('/api/reservations/cancel', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reservationId: r.serverId, studentId: r.studentId })
+        }).catch(() => {});
+      }
       renderAll();
     }
 
@@ -2574,6 +2582,23 @@
           if (typeof renderRoster === 'function') renderRoster();
         }
       } catch (e) {}
+      (async function hydrateAdminReservations() {
+        try {
+          const res = await fetch('/api/reservations');
+          if (!res.ok) return;
+          const d = await res.json();
+          if (d && Array.isArray(d.reservations) && typeof state !== 'undefined') {
+            state.reservations = d.reservations.map(r => ({
+              serverId: r.id,
+              book: r.book_title || '',
+              isbn: r.isbn || '',
+              studentId: r.student_id || '',
+              studentName: r.requester_name || ''
+            }));
+            if (typeof renderAll === 'function') renderAll();
+          }
+        } catch (e) {}
+      })();
       (async function hydrateAdminRoster() {
         try {
           const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
