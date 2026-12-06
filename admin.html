@@ -1470,6 +1470,17 @@
           <input id="addFineLoanId" type="hidden" />
           <div id="addFineLoanMeta" style="font-size: 12px; color: var(--text-secondary);"></div>
           <div class="form-field">
+            <label for="addFineTypeInput">Fine Type</label>
+            <select id="addFineTypeInput" onchange="onFineTypeChange()">
+              <option value="Damage">Damage</option>
+              <option value="Late">Late (Auto-calculate overdue)</option>
+            </select>
+          </div>
+          <div class="form-field" id="addFineReasonWrap">
+            <label for="addFineReasonInput">Damage / Fine Details</label>
+            <input id="addFineReasonInput" type="text" placeholder="e.g. Torn pages, Water damage, Missing cover" />
+          </div>
+          <div class="form-field">
             <label for="addFineAmountInput">Additional Charge (&#8369;)</label>
             <input id="addFineAmountInput" class="tabular" type="number" min="0.01" step="0.01" value="50" required />
           </div>
@@ -1937,11 +1948,45 @@
         return;
       }
 
+      window._pendingScannerReturn = { activeLoan, book };
+      const wrap = document.getElementById('scannerReturnTableWrap');
+      if (wrap) {
+        wrap.innerHTML = `
+          <table class="ledger-table" style="width:100%;border:1px solid #DDE4ED;">
+            <tbody>
+              <tr><th style="width:36%;">Book Title</th><td><strong>${escapeHtml(activeLoan.book)}</strong></td></tr>
+              <tr><th>ISBN / Barcode</th><td class="tabular">${escapeHtml(activeLoan.isbn || barcode)}</td></tr>
+              <tr><th>Student ID</th><td class="tabular">${escapeHtml(activeLoan.studentId)}</td></tr>
+              <tr><th>Due Date</th><td class="tabular">${formatDisplayDate(activeLoan.dueDate)}</td></tr>
+              <tr><th>Status</th><td>${escapeHtml(activeLoan.status)}</td></tr>
+              <tr><th>Fine</th><td class="tabular">${formatPeso(activeLoan.fine || 0)}</td></tr>
+            </tbody>
+          </table>`;
+      }
+      const modal = document.getElementById('scannerReturnModal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function confirmScannerReturn() {
+      const modal = document.getElementById('scannerReturnModal');
+      if (modal) modal.style.display = 'none';
+      const pending = window._pendingScannerReturn;
+      if (!pending || !pending.activeLoan) return;
+      const { activeLoan, book } = pending;
+      const readout = document.getElementById('scannerReadout');
       activeLoan.status = 'Returned';
       if (book && book.available < book.copies) {
         book.available += 1;
       }
-
+      if (activeLoan.serverId) {
+        const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
+        fetch('/api/admin/loans/return', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
+          body: JSON.stringify({ loanId: activeLoan.serverId })
+        }).catch(() => {});
+      }
       document.getElementById('scanBookBarcode').value = '';
       readout.className = 'status-box ok';
       readout.textContent = `Returned: "${activeLoan.book}" from Student ID ${activeLoan.studentId}. Inventory updated.`;
@@ -1988,7 +2033,7 @@
             <td class="tabular">${escapeHtml(l.studentId)}</td>
             <td class="tabular">${formatDisplayDate(l.dueDate)}</td>
             <td><span class="tag ${tagCls}">${escapeHtml(l.status)}</span></td>
-            <td class="tabular" style="font-weight:${l.fine > 0 ? '700' : '400'}; color:${l.fine > 0 ? 'var(--crimson)' : 'inherit'};">${formatPeso(l.fine)}</td>
+            <td class="tabular" style="font-weight:${l.fine > 0 ? '700' : '400'}; color:${l.fine > 0 ? 'var(--crimson)' : 'inherit'};">${formatPeso(l.fine)}${l.fineNote ? `<div style="font-size:11px;font-weight:500;color:#64748B;">${escapeHtml(l.fineNote)}</div>` : ''}</td>
             <td>
               <div class="actions-cell">
                 <button class="btn btn-sm" ${l.status === 'Returned' ? 'disabled' : ''} onclick="markLoanReturned(${idx})">Mark Returned</button>
@@ -2022,12 +2067,38 @@
       renderAll();
     }
 
+    function onFineTypeChange() {
+      const typeEl = document.getElementById('addFineTypeInput');
+      const reasonWrap = document.getElementById('addFineReasonWrap');
+      const reasonEl = document.getElementById('addFineReasonInput');
+      const amountEl = document.getElementById('addFineAmountInput');
+      const idx = parseInt(document.getElementById('addFineLoanId').value, 10);
+      const l = state.loans[idx];
+      if (typeEl && typeEl.value === 'Late') {
+        if (reasonWrap) reasonWrap.style.display = 'none';
+        if (reasonEl) reasonEl.value = 'Overdue return';
+        if (l && l.dueDate && amountEl) {
+          const due = new Date(l.dueDate + "T00:00:00");
+          const diffDays = Math.max(1, Math.floor((Date.now() - due.getTime()) / 86400000));
+          amountEl.value = (diffDays * 10).toFixed(2);
+        }
+      } else {
+        if (reasonWrap) reasonWrap.style.display = '';
+        if (reasonEl && reasonEl.value === 'Overdue return') reasonEl.value = '';
+      }
+    }
+
     function openAddFineModal(idx) {
       const l = state.loans[idx];
       if (!l) return;
       document.getElementById('addFineLoanId').value = idx;
       document.getElementById('addFineLoanMeta').textContent = `${l.book} — Student ID: ${l.studentId} (Current Fine: ${formatPeso(l.fine)})`;
+      const typeEl = document.getElementById('addFineTypeInput');
+      const reasonEl = document.getElementById('addFineReasonInput');
+      if (typeEl) typeEl.value = 'Damage';
+      if (reasonEl) reasonEl.value = '';
       document.getElementById('addFineAmountInput').value = '50';
+      onFineTypeChange();
       openModal('addFineModal');
     }
 
@@ -2035,8 +2106,22 @@
       e.preventDefault();
       const idx = parseInt(document.getElementById('addFineLoanId').value, 10);
       const amount = parseFloat(document.getElementById('addFineAmountInput').value) || 0;
-      if (state.loans[idx] && amount > 0) {
-        state.loans[idx].fine = Number(state.loans[idx].fine || 0) + amount;
+      const fineType = document.getElementById('addFineTypeInput')?.value || 'Damage';
+      const reason = (document.getElementById('addFineReasonInput')?.value || '').trim();
+      const l = state.loans[idx];
+      if (l && amount > 0) {
+        l.fine = Number(l.fine || 0) + amount;
+        const label = reason ? `[${fineType}] ${reason}` : `[${fineType}]`;
+        l.fineNote = l.fineNote ? `${l.fineNote}; ${label}` : label;
+        if (l.serverId) {
+          const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');
+          fetch('/api/admin/loans/fine', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', ...(sess.token ? { Authorization: 'Bearer ' + sess.token } : {}) },
+            body: JSON.stringify({ loanId: l.serverId, amount, fineType, reason })
+          }).catch(() => {});
+        }
       }
       closeModal('addFineModal');
       renderAll();
@@ -2608,6 +2693,18 @@
       if (sp) { sp.style.opacity = '0'; sp.style.visibility = 'hidden'; setTimeout(() => sp.remove(), 320); }
     };
   </script>
+  <!-- Barcode Return Confirmation Modal -->
+  <div id="scannerReturnModal" style="display:none;position:fixed;inset:0;z-index:10002;background:rgba(13,31,56,0.65);align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:480px;background:#fff;border:1px solid #C8D2DE;border-radius:8px;padding:20px;box-shadow:0 12px 30px rgba(13,31,56,0.2);">
+      <h3 style="font-size:16px;font-weight:700;color:#0F172A;margin-bottom:8px;">Confirm Book Return</h3>
+      <p style="font-size:13px;color:#475569;margin-bottom:12px;">Review the loan details below before marking this book as returned:</p>
+      <div id="scannerReturnTableWrap" style="margin-bottom:16px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn" onclick="document.getElementById('scannerReturnModal').style.display='none'">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="confirmScannerReturn()">Confirm Return</button>
+      </div>
+    </div>
+  </div>
   <!-- Loan History Delete Confirmation Modal -->
   <div id="loanConfirmModal" style="display:none;position:fixed;inset:0;z-index:10002;background:rgba(13,31,56,0.65);align-items:center;justify-content:center;padding:16px;">
     <div style="width:100%;max-width:400px;background:#fff;border:1px solid #C8D2DE;border-radius:8px;padding:20px;box-shadow:0 12px 30px rgba(13,31,56,0.2);">
@@ -2657,7 +2754,8 @@
               studentId: l.studentId || '',
               dueDate: l.dueDate || '',
               status: l.status || 'Borrowed',
-              fine: Number(l.fine || 0)
+              fine: Number(l.fine || 0),
+              fineNote: l.fineNote || ''
             }));
             if (typeof renderAll === 'function') renderAll();
           }
@@ -2681,6 +2779,26 @@
           }
         } catch (e) {}
       })();
+      setInterval(async () => {
+        if (document.visibilityState !== 'visible') return;
+        try {
+          const res = await fetch('/api/reservations');
+          if (res.ok) {
+            const d = await res.json();
+            if (d && Array.isArray(d.reservations) && typeof state !== 'undefined') {
+              state.reservations = d.reservations.map(r => ({
+                serverId: r.id,
+                book: r.book_title || '',
+                isbn: r.isbn || '',
+                studentId: r.student_id || '',
+                studentName: r.requester_name || '',
+                queuePosition: r.queue_position
+              }));
+              if (typeof renderAll === 'function') renderAll();
+            }
+          }
+        } catch (e) {}
+      }, 8000);
       (async function hydrateAdminRoster() {
         try {
           const sess = JSON.parse(localStorage.getItem('aclc_supabase_admin_session') || '{}');

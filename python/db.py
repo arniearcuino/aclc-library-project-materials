@@ -626,6 +626,12 @@ class LibraryDB:
         if item["student_id"] and sid != verified_id:
             return {"ok": False, "error": "Scanned student ID does not match the reservation"}
 
+        # Block approval if student has any unpaid fines
+        hist = self.get_member_loan_history(sid)
+        unpaid_total = sum(float(f.get("amount") or 0) for f in (hist.get("fine_logs") or []) if not int(f.get("paid") or 0))
+        if unpaid_total > 0:
+            return {"ok": False, "blocked": True, "error": f"Student has an unpaid fine of ₱{unpaid_total:.2f}. Settle at the library desk before approval."}
+
         # Ensure member exists in Supabase public.members
         member_id = rows[0].get("member_id")
         if not member_id:
@@ -698,11 +704,12 @@ class LibraryDB:
             "loans",
             "GET",
             {
-                "select": "id,external_id,book_id,member_id,book_title,borrower_name,borrowed_date,due_date,status,cover_index,returned_at,damage_fee,members(student_id),books(isbn,cover_index,cover_url)",
+                "select": "id,external_id,book_id,member_id,book_title,borrower_name,borrowed_date,due_date,status,cover_index,returned_at,damage_fee,damage_note,members(student_id),books(isbn,cover_index,cover_url)",
                 "order": "id.desc",
             },
         )
         loans: List[Dict[str, Any]] = []
+        fine_logs: List[Dict[str, Any]] = []
         for row in (rows if isinstance(rows, list) else []):
             member_obj = row.get("members") if isinstance(row.get("members"), dict) else {}
             ext = str(row.get("external_id") or "")
@@ -710,6 +717,8 @@ class LibraryDB:
             if self._normalize_student_id(row_sid) != normalized_id:
                 continue
             book_obj = row.get("books") if isinstance(row.get("books"), dict) else {}
+            fee = float(row.get("damage_fee") or 0)
+            note = str(row.get("damage_note") or "").strip()
             loans.append({
                 "id": int(row["id"]),
                 "book_id": row.get("book_id"),
@@ -723,16 +732,29 @@ class LibraryDB:
                 "isbn": str(book_obj.get("isbn") or ""),
                 "cover_index": int(book_obj.get("cover_index") or row.get("cover_index") or 1),
                 "cover_url": str(book_obj.get("cover_url") or ""),
-                "damage_fee": float(row.get("damage_fee") or 0),
+                "damage_fee": fee,
+                "damage_note": note,
             })
-        return {"loans": loans, "fine_logs": [], "fine_rate_per_day": 10.0}
+            if fee > 0:
+                is_late = "[late]" in note.lower() or "late" in note.lower() or "overdue" in note.lower()
+                fine_logs.append({
+                    "id": f"loan-fine-{row['id']}",
+                    "loan_id": int(row["id"]),
+                    "book_title": str(row.get("book_title") or ""),
+                    "reason": note or ("Overdue Return" if is_late else "Damage / Library Charge"),
+                    "kind": "late" if is_late else "damage",
+                    "amount": fee,
+                    "paid": 0,
+                    "created_at": str(row.get("due_date") or ""),
+                })
+        return {"loans": loans, "fine_logs": fine_logs, "fine_rate_per_day": 10.0}
 
     def list_all_loans(self) -> List[Dict[str, Any]]:
         rows = self._rest_table(
             "loans",
             "GET",
             {
-                "select": "id,external_id,book_id,book_title,borrower_name,borrowed_date,due_date,status,returned_at,damage_fee,members(student_id),books(isbn)",
+                "select": "id,external_id,book_id,book_title,borrower_name,borrowed_date,due_date,status,returned_at,damage_fee,damage_note,members(student_id),books(isbn)",
                 "order": "id.desc",
             },
         )
@@ -751,6 +773,7 @@ class LibraryDB:
                 "dueDate": str(row.get("due_date") or ""),
                 "status": str(row.get("status") or "Borrowed"),
                 "fine": float(row.get("damage_fee") or 0),
+                "fineNote": str(row.get("damage_note") or ""),
             })
         return out
 
@@ -775,6 +798,29 @@ class LibraryDB:
                 if avail < copies:
                     self._rest_table("books", "PATCH", {"id": f"eq.{b['id']}"}, {"available": avail + 1}, prefer="return=minimal")
         return {"ok": True}
+
+    def add_loan_fine_by_id(self, loan_id: Any, amount: float, fine_type: str = "Damage", reason: str = "") -> Dict[str, Any]:
+        rows = self._rest_table("loans", "GET", {"select": "id,due_date,damage_fee,damage_note", "id": f"eq.{loan_id}", "limit": "1"})
+        if not rows:
+            return {"ok": False, "error": "Loan not found"}
+        loan = rows[0]
+        kind = str(fine_type or "Damage").strip()
+        clean_reason = str(reason or "").strip()
+        if kind.lower() == "late" and float(amount or 0) <= 0:
+            overdue_days = self._calc_overdue_days(str(loan.get("due_date") or ""))
+            amount = max(1, overdue_days) * 10.0
+        new_fee = round(float(loan.get("damage_fee") or 0) + max(0.0, float(amount or 0)), 2)
+        label = f"[{kind}] {clean_reason}" if clean_reason else f"[{kind}]"
+        prev_note = str(loan.get("damage_note") or "").strip()
+        combined_note = f"{prev_note}; {label}" if prev_note else label
+        self._rest_table(
+            "loans",
+            "PATCH",
+            {"id": f"eq.{loan_id}"},
+            {"damage_fee": new_fee, "damage_note": combined_note[:500]},
+            prefer="return=minimal",
+        )
+        return {"ok": True, "fine": new_fee, "fineNote": combined_note[:500]}
 
     def delete_loan_by_id(self, loan_id: Any) -> Dict[str, Any]:
         self._rest_table("loans", "DELETE", {"id": f"eq.{loan_id}"}, prefer="return=minimal")

@@ -2921,7 +2921,47 @@
         localStorage.setItem(migrationKey, '1');
       }
 
+      function getStudentBalanceOwed() {
+        const activeFees = activeLoans.reduce((sum, loan) => sum + computeLoanFine(loan), 0);
+        const unpaidLogs = serverFineLogs
+          .filter((fine) => !Number(fine.paid))
+          .reduce((sum, fine) => sum + Number(fine.amount || 0), 0);
+        return activeFees + unpaidLogs;
+      }
+
+      function showFineReceiptModal(balance) {
+        const itemsHtml = serverFineLogs
+          .filter((f) => !Number(f.paid) && Number(f.amount || 0) > 0)
+          .map((f) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed #cbd5e1;font-size:12.5px;"><span><strong>${escapeHtml(f.book_title || 'Library Charge')}</strong><br><span style="color:#64748b;font-size:11.5px;">${escapeHtml(f.reason || 'Unpaid fine')}</span></span><span class="tabular" style="font-weight:700;color:#b91c1c;">₱${Number(f.amount || 0).toFixed(2)}</span></div>`)
+          .join('');
+        openModal('Library Clearance Receipt', `
+          <div style="background:#f8fafc;border:1px dashed #94a3b8;border-radius:10px;padding:16px;font-family:inherit;">
+            <div style="text-align:center;border-bottom:1px solid #cbd5e1;padding-bottom:10px;margin-bottom:10px;">
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#64748b;">ACLC College of Ormoc · Library</div>
+              <div style="font-size:15px;font-weight:800;color:#0d1f38;margin-top:2px;">UNPAID BALANCE NOTICE</div>
+            </div>
+            ${itemsHtml || `<div style="font-size:12.5px;color:#475569;padding:6px 0;">Outstanding library charges</div>`}
+            <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;margin-top:6px;font-size:14px;font-weight:800;color:#0f172a;">
+              <span>TOTAL OWED</span>
+              <span class="tabular" style="color:#b91c1c;">₱${Number(balance).toFixed(2)}</span>
+            </div>
+            <p style="margin:12px 0 0;font-size:12.5px;color:#991b1b;background:#fee2e2;border:1px solid #fecaca;border-radius:8px;padding:10px 12px;line-height:1.45;">
+              You cannot reserve books while you have an unpaid balance. Please go to the library desk to settle your fine.
+            </p>
+          </div>
+        `);
+      }
+
       async function toggleStudentReservation(book, button) {
+        if (button) button.disabled = false;
+        const wasHeldPre = !!book.held || !!reservationForBook(book);
+        if (!wasHeldPre) {
+          const owed = getStudentBalanceOwed();
+          if (owed > 0) {
+            showFineReceiptModal(owed);
+            return;
+          }
+        }
         if (button) button.disabled = false;
         const wasHeld = !!book.held || !!reservationForBook(book);
         const existing = reservationForBook(book);
@@ -3203,6 +3243,11 @@
 
       document.getElementById('previewLockReserveBtn')?.addEventListener('click', async (e) => {
         e.stopPropagation();
+        const owed = getStudentBalanceOwed();
+        if (owed > 0) {
+          showFineReceiptModal(owed);
+          return;
+        }
         const btn = document.getElementById('previewLockReserveBtn');
         if (btn && btn.dataset.busy === "1") return;
         if (!borrowedCart.length) { showToast('Your Reserve Cart is empty.'); return; }
@@ -3259,23 +3304,11 @@
                 </div>
                 <div class="loan-right">
                   <div class="loan-due">Due ${l.dueDate}</div>
-                  <button type="button" class="btn-renew" data-active-renew="${idx}" ${l.renewRequested || l.renewed ? 'disabled' : ''}>${l.renewed ? 'Renewed ✓' : (l.renewRequested ? 'Requested ✓' : 'Request Renew')}</button>
+                  
                 </div>
               </div>
             `).join('');
-            sidebarLoanList.querySelectorAll('[data-active-renew]').forEach((btn) => {
-              btn.addEventListener('click', () => {
-                const l = activeLoans[Number(btn.dataset.activeRenew)];
-                if (!l || l.renewed || l.renewRequested) return;
-                l.renewRequested = true;
-                const reqs = JSON.parse(localStorage.getItem('aclc_renew_requests') || '[]');
-                reqs.unshift({ bookTitle: l.bookTitle, studentId: activeStudent.studentId, currentDue: l.dueDate, requestedAt: new Date().toISOString() });
-                localStorage.setItem('aclc_renew_requests', JSON.stringify(reqs));
-                saveActiveLoans();
-                renderCartAndClearance();
-                showToast(`Renewal request for "${l.bookTitle}" sent to Library Admin.`);
-              });
-            });
+
           }
         }
         const pickupAccordionBtnEl = document.getElementById('pickupAccordionBtn');
@@ -3844,6 +3877,11 @@
       appModal.addEventListener('click', (e) => {
         if (e.target === appModal) closeModal();
       });
+      setInterval(() => {
+        if (document.visibilityState !== 'visible' || isGuestMode || !activeStudent.studentId) return;
+        refreshLibraryState().catch(() => {});
+      }, 8000);
+
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeModal();
       });
