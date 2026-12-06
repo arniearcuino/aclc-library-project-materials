@@ -3484,10 +3484,7 @@
       }
 
       renderCartAndClearance();
-      hydrateLibraryFromServer().catch((error) => {
-        console.error('Could not load live library data.', error);
-        showToast(error.message || 'Could not load live library data.');
-      });
+      hydrateLibraryFromServer().catch(() => {});
       let _lastAutoRefreshAt = 0;
       let _autoRefreshInFlight = false;
       function throttledAutoRefresh() {
@@ -3495,7 +3492,7 @@
         if (_autoRefreshInFlight || (now - _lastAutoRefreshAt) < 15000) return;
         _lastAutoRefreshAt = now;
         _autoRefreshInFlight = true;
-        refreshLibraryState().catch((error) => console.error('Library refresh failed.', error)).finally(() => { _autoRefreshInFlight = false; });
+        refreshLibraryState().catch(() => {}).finally(() => { _autoRefreshInFlight = false; });
       }
       window.addEventListener('focus', throttledAutoRefresh);
       document.addEventListener('visibilitychange', () => {
