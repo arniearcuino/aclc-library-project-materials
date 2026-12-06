@@ -526,6 +526,26 @@ class LibraryDB:
                 "order": "created_at.asc,id.asc",
             },
         )
+        # Compute unpaid fines per student from public.loans in one fast query
+        unpaid_by_sid: Dict[str, float] = {}
+        try:
+            loan_rows = self._rest_table("loans", "GET", {"select": "external_id,due_date,returned_at,damage_fee,members(student_id)"})
+            for lr in (loan_rows if isinstance(loan_rows, list) else []):
+                m_obj = lr.get("members") if isinstance(lr.get("members"), dict) else {}
+                l_ext = str(lr.get("external_id") or "")
+                l_sid = self._normalize_student_id(str(m_obj.get("student_id") or (l_ext.split("::", 1)[0] if "::" in l_ext else "")))
+                if not l_sid:
+                    continue
+                fee = float(lr.get("damage_fee") or 0)
+                if fee <= 0 and not lr.get("returned_at"):
+                    od = self._calc_overdue_days(str(lr.get("due_date") or ""))
+                    if od > 0:
+                        fee = od * 10.0
+                if fee > 0:
+                    unpaid_by_sid[l_sid] = unpaid_by_sid.get(l_sid, 0.0) + fee
+        except Exception:
+            pass
+
         inactive = {"fulfilled", "complete", "completed", "cancelled", "canceled", "expired", "borrowed"}
         positions: Dict[str, int] = {}
         reservations: List[Dict[str, Any]] = []
@@ -539,6 +559,9 @@ class LibraryDB:
             item["queue_position"] = positions[book_key]
             if expected_id and self._normalize_student_id(item["student_id"]) != expected_id:
                 continue
+            sid_norm = self._normalize_student_id(item["student_id"])
+            u_fine = round(unpaid_by_sid.get(sid_norm, 0.0), 2)
+            item["clearance"] = {"cleared": u_fine <= 0, "unpaid_fines": u_fine, "overdue_count": 0}
             reservations.append(item)
         return reservations
 
@@ -629,6 +652,11 @@ class LibraryDB:
         # Block approval if student has any unpaid fines
         hist = self.get_member_loan_history(sid)
         unpaid_total = sum(float(f.get("amount") or 0) for f in (hist.get("fine_logs") or []) if not int(f.get("paid") or 0))
+        for l_item in (hist.get("loans") or []):
+            if float(l_item.get("damage_fee") or 0) <= 0 and not l_item.get("returned_at"):
+                od = self._calc_overdue_days(str(l_item.get("due_date") or ""))
+                if od > 0:
+                    unpaid_total += od * 10.0
         if unpaid_total > 0:
             return {"ok": False, "blocked": True, "error": f"Student has an unpaid fine of ₱{unpaid_total:.2f}. Settle at the library desk before approval."}
 

@@ -1730,9 +1730,9 @@
         const bKey = String(r.book || '').trim().toLowerCase();
         perBookCounts[bKey] = (perBookCounts[bKey] || 0) + 1;
         const queueNum = Number(r.queuePosition) || perBookCounts[bKey];
-        const unpaid = getStudentUnpaidFines(r.studentId);
+        const unpaid = Math.max(getStudentUnpaidFines(r.studentId), Number(r.serverUnpaidFines || 0));
         const hasFines = unpaid > 0;
-        const canApprove = queueNum === 1 && !hasFines;
+        const canApprove = !!window._loansHydrated && queueNum === 1 && !hasFines;
 
         let statusTag = '';
         if (hasFines) {
@@ -1760,25 +1760,52 @@
       }).join('');
     }
 
-    function approveReservation(idx) {
+    async function approveReservation(idx) {
       const r = state.reservations[idx];
       if (!r) return;
       const bKey = String(r.book || '').trim().toLowerCase();
       const firstIdxForBook = state.reservations.findIndex(item => String(item.book || '').trim().toLowerCase() === bKey);
       if (firstIdxForBook !== idx) return;
-      if (!r || getStudentUnpaidFines(r.studentId) > 0) return;
+      const unpaid = Math.max(getStudentUnpaidFines(r.studentId), Number(r.serverUnpaidFines || 0));
+      if (unpaid > 0) {
+        showAdminToast(`Cannot approve: ${r.studentId} has an unpaid fine of ${formatPeso(unpaid)}.`, true);
+        return;
+      }
 
-      // Decrement catalog availability if matched
+      let serverLoanId = null;
+      let serverAvail = null;
+      if (r.serverId) {
+        try {
+          const resp = await fetch('/api/reservations/approve', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reservationId: r.serverId, verifiedStudentId: r.studentId })
+          });
+          const d = await resp.json().catch(() => ({}));
+          if (!resp.ok || d.ok === false) {
+            showAdminToast(d.error || 'Approval blocked by server.', true);
+            return;
+          }
+          if (d.loan && d.loan.id) serverLoanId = d.loan.id;
+          if (d.book && typeof d.book.available === 'number') serverAvail = d.book.available;
+        } catch (err) {
+          showAdminToast('Could not reach server to approve reservation.', true);
+          return;
+        }
+      }
+
       const book = state.catalog.find(b =>
         (r.isbn && b.isbn.toLowerCase() === r.isbn.toLowerCase()) ||
         b.title.toLowerCase() === r.book.toLowerCase()
       );
-      if (book && book.available > 0) {
-        book.available -= 1;
+      if (book) {
+        if (serverAvail !== null) book.available = serverAvail;
+        else if (book.available > 0) book.available -= 1;
       }
 
       state.loans.unshift({
-        id: 'LN-' + (1001 + state.loans.length),
+        serverId: serverLoanId,
+        id: serverLoanId ? ('LN-' + serverLoanId) : ('LN-' + (1001 + state.loans.length)),
         book: r.book,
         isbn: r.isbn || (book ? book.isbn : ''),
         studentId: r.studentId,
@@ -1788,40 +1815,6 @@
       });
 
       state.reservations.splice(idx, 1);
-      // Sync to student localStorage (remove from aclc_reserve_cart -> add to aclc_active_loans)
-      try {
-        const cart = JSON.parse(localStorage.getItem('aclc_reserve_cart') || '[]');
-        const nextCart = cart.filter(c => String(c.bookTitle || '').toLowerCase() !== String(r.book || '').toLowerCase());
-        localStorage.setItem('aclc_reserve_cart', JSON.stringify(nextCart));
-        const active = JSON.parse(localStorage.getItem('aclc_active_loans') || '[]');
-        active.unshift({
-          id: 'active-' + Date.now(),
-          bookTitle: r.book,
-          isbn: r.isbn || (book ? book.isbn : ''),
-          borrowedDate: new Date().toISOString().slice(0, 10),
-          dueDate: addDaysToIso(14),
-          status: 'Borrowed',
-          coverIndex: 1,
-          coverUrl: '',
-          damageFee: 0,
-          renewed: false
-        });
-        localStorage.setItem('aclc_active_loans', JSON.stringify(active));
-      } catch (e) {}
-      const createdLoan = state.loans[0];
-      if (r.serverId) {
-        fetch('/api/reservations/approve', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ reservationId: r.serverId, verifiedStudentId: r.studentId })
-        }).then(resp => resp.ok ? resp.json() : null).then(d => {
-          if (d && d.loan && d.loan.id && createdLoan) createdLoan.serverId = d.loan.id;
-          if (d && d.book && book && typeof d.book.available === "number") {
-            book.available = d.book.available;
-            renderCatalog();
-          }
-        }).catch(() => {});
-      }
       renderAll();
     }
 
@@ -2908,6 +2901,7 @@
               fine: Number(l.fine || 0),
               fineNote: l.fineNote || ''
             }));
+            window._loansHydrated = true;
             if (typeof renderAll === 'function') renderAll();
           }
         } catch (e) {}
@@ -2924,7 +2918,8 @@
               isbn: r.isbn || '',
               studentId: r.student_id || '',
               studentName: r.requester_name || '',
-              queuePosition: r.queue_position
+              queuePosition: r.queue_position,
+                serverUnpaidFines: Number((r.clearance && r.clearance.unpaid_fines) || 0)
             }));
             if (typeof renderAll === 'function') renderAll();
           }
@@ -2943,7 +2938,8 @@
                 isbn: r.isbn || '',
                 studentId: r.student_id || '',
                 studentName: r.requester_name || '',
-                queuePosition: r.queue_position
+                queuePosition: r.queue_position,
+                serverUnpaidFines: Number((r.clearance && r.clearance.unpaid_fines) || 0)
               }));
               if (typeof renderAll === 'function') renderAll();
             }
