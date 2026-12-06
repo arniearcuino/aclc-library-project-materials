@@ -941,7 +941,7 @@
     .form-field label, label { font-size: 13px !important; font-weight: 500 !important; color: #64748B !important; text-transform: none !important; letter-spacing: 0 !important; }
     .ledger-table th { font-size: 13px !important; font-weight: 500 !important; color: #64748B !important; text-transform: none !important; letter-spacing: 0 !important; background: #F8FAFC !important; padding: 12px 16px !important; }
     .ledger-table td { font-size: 14px !important; font-weight: 400 !important; padding: 12px 16px !important; }
-    input, select { font-size: 14px !important; font-weight: 400 !important; border-radius: 6px !important; border: 1px solid #CBD5E1 !important; }
+    input, select { font-size: 14px !important; font-weight: 400 !important; border-radius: 6px !important; border: 1px solid #CBD5E1 !important; height: auto !important; min-height: 42px !important; line-height: 1.4 !important; padding: 9px 12px !important; }
     .btn, button[type="submit"] { font-size: 14px !important; font-weight: 600 !important; border-radius: 6px !important; padding: 8px 16px !important; }
     .roster-dropzone {
       border: 1.5px dashed #CBD5E1;
@@ -1133,6 +1133,7 @@
           <div class="panel-head">
             <span class="panel-title">Student Fine Payment &amp; Clearance</span>
           </div>
+          <div class="panel-subbar">Enter or scan a Student ID (or ACLC-LIB barcode) to check unpaid fines and settle balances.</div>
           <div class="panel-body">
             <div class="form-grid-inline">
               <div class="form-field" style="flex: 1; min-width: 260px; max-width: 420px;">
@@ -1143,9 +1144,7 @@
               <button type="button" id="settleFinesDynamicBtn" class="btn btn-crimson" style="display:none;" onclick="settleAllFines()">Settle ₱0.00</button>
             </div>
 
-            <div id="fineStatusBox" class="status-box">
-              Enter a Student ID to inspect unpaid fines and clearance status.
-            </div>
+            <div id="fineStatusBox" class="status-box" style="display:none;"></div>
 
             <div id="fineBreakdownWrap" class="table-wrap table-wrap-boxed" style="display: none;">
               <table class="ledger-table">
@@ -1168,6 +1167,7 @@
           <div class="panel-head">
             <span class="panel-title">Barcode Borrow &amp; Return</span>
           </div>
+          <div class="panel-subbar">Scan or enter the Student ID and Book ISBN/Barcode, then click Approve &amp; Borrow or Return Book.</div>
           <div class="panel-body">
             <form id="scannerForm" class="form-grid-inline" onsubmit="event.preventDefault(); handleScannerBorrow();">
               <div class="form-field" style="flex: 1; min-width: 200px; max-width: 280px;">
@@ -1182,9 +1182,7 @@
               <button type="button" class="btn" onclick="handleScannerReturn()">Return Book</button>
             </form>
 
-            <div id="scannerReadout" class="status-box">
-              Ready for barcode input.
-            </div>
+            <div id="scannerReadout" class="status-box" style="display:none;"></div>
           </div>
         </section>
 
@@ -1193,6 +1191,7 @@
           <div class="panel-head">
             <span class="panel-title">Loan &amp; History (Add Damages / Charges)</span>
           </div>
+          <div class="panel-subbar">Log new loans, mark returns, or add late/damage charges to a student's record.</div>
           <div class="panel-body">
             <form id="loanForm" class="form-grid form-grid-loans" onsubmit="addLoanRecord(event)">
               <div class="form-field">
@@ -1245,6 +1244,7 @@
           <div class="panel-head">
             <span class="panel-title">Catalog Books &amp; Barcodes</span>
           </div>
+          <div class="panel-subbar">Add new books with ISBN/barcodes, edit copy counts, or remove books from the catalog.</div>
           <div class="sub-ledger">
             <div class="sub-ledger-cell">
               <div class="sub-ledger-lbl">Titles</div>
@@ -2138,14 +2138,23 @@
     })();
   </script>
   <!-- Admin Camera Barcode Scanner Modal -->
-  <div id="adminCamModal" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(13,31,56,0.72);align-items:center;justify-content:center;padding:16px;">
-    <div style="width:100%;max-width:440px;background:#fff;border:1px solid #C8D2DE;border-top:4px solid #B91C1C;padding:16px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <strong id="adminCamTitle" style="color:#0D1F38;font-size:15px;">Scan Barcode</strong>
+  <div id="adminCamModal" style="display:none;position:fixed;inset:0;z-index:9998;background:rgba(13,31,56,0.75);align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:440px;background:#fff;border:1px solid #C8D2DE;border-radius:8px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <strong id="adminCamTitle" style="color:#0F172A;font-size:16px;">Scan Barcode</strong>
         <button type="button" class="btn btn-sm" onclick="closeAdminCameraScan()">Close</button>
       </div>
-      <video id="adminCamVideo" autoplay playsinline muted style="width:100%;height:260px;background:#0F172A;object-fit:cover;display:block;"></video>
-      <div id="adminCamStatus" style="margin-top:8px;font-size:12.5px;color:#5B6B7F;">Point camera at barcode...</div>
+      <div style="position:relative;width:100%;height:260px;background:#0F172A;border-radius:6px;overflow:hidden;">
+        <video id="adminCamVideo" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;"></video>
+        <!-- 4 L-Corner Viewfinder Guides -->
+        <div style="position:absolute;inset:28px;pointer-events:none;">
+          <span style="position:absolute;top:0;left:0;width:28px;height:28px;border-top:3px solid #F3C12E;border-left:3px solid #F3C12E;"></span>
+          <span style="position:absolute;top:0;right:0;width:28px;height:28px;border-top:3px solid #F3C12E;border-right:3px solid #F3C12E;"></span>
+          <span style="position:absolute;bottom:0;left:0;width:28px;height:28px;border-bottom:3px solid #F3C12E;border-left:3px solid #F3C12E;"></span>
+          <span style="position:absolute;bottom:0;right:0;width:28px;height:28px;border-bottom:3px solid #F3C12E;border-right:3px solid #F3C12E;"></span>
+        </div>
+      </div>
+      <div id="adminCamStatus" style="margin-top:10px;font-size:13px;color:#475569;">Requesting camera permission...</div>
     </div>
   </div>
   <script>
@@ -2162,13 +2171,19 @@
       const video = document.getElementById('adminCamVideo');
       const status = document.getElementById('adminCamStatus');
       document.getElementById('adminCamTitle').textContent = stripLibPrefix ? 'Scan Student Library Card' : 'Scan Book Barcode / ISBN';
-      status.textContent = 'Starting camera...';
+      status.textContent = 'Requesting camera permission...';
       modal.style.display = 'flex';
       try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Camera API requires HTTPS or localhost.');
+        }
+        _camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        video.srcObject = _camStream;
+        await video.play();
+        status.textContent = 'Align barcode inside the 4 corner guides...';
         if (window.ZXing && ZXing.BrowserMultiFormatReader) {
           _camReader = new ZXing.BrowserMultiFormatReader();
-          status.textContent = 'Point camera at barcode...';
-          _camReader.decodeFromVideoDevice(null, video, (result) => {
+          _camReader.decodeFromVideoElement(video, (result) => {
             if (result && result.getText) {
               let val = String(result.getText()).trim();
               if (stripLibPrefix) val = val.replace(/^ACLC-LIB-/i, '');
@@ -2177,23 +2192,11 @@
               closeAdminCameraScan();
             }
           });
-        } else {
-          _camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-          video.srcObject = _camStream;
-          status.textContent = 'Camera active. (ZXing unavailable — type barcode if needed.)';
         }
       } catch (err) {
-        status.textContent = 'Camera access denied or unavailable: ' + (err.message || err);
+        status.textContent = 'Camera permission denied or unavailable: ' + (err.message || err);
       }
     };
-  </script>
-  <script>
-    document.querySelectorAll('.panel-head').forEach(head => {
-      head.addEventListener('click', () => {
-        const sub = head.nextElementSibling;
-        if (sub && sub.classList.contains('panel-subbar')) sub.classList.toggle('open');
-      });
-    });
   </script>
 </body>
 </html>
