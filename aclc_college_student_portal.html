@@ -1356,26 +1356,46 @@
             });
             return;
           }
-          // Check localStorage aclc_student_roster if server roster was not yet synced
+          if (res.status !== 503) {
+            showToast(data.error || 'Unable to sign in. Please check your credentials.', true);
+            return;
+          }
+          // Offline fallback only when database is unavailable (503)
           const lr = JSON.parse(localStorage.getItem('aclc_student_roster') || '[]');
           const lm = Array.isArray(lr) ? lr.find(r => String(r.email || '').trim().toLowerCase() === email) : null;
-          if (lm) {
-            if (authMode === 'signin' && lm.password && lm.password !== password) {
-              showToast('Invalid password for this student account.', true);
-            } else {
-              saveSessionAndRedirect({
-                email,
-                fullName: lm.fullName || fullName || email.split('@')[0],
-                studentId: lm.studentId || sid || '2026-00001',
-                dept: lm.course || dept || 'BSIT',
-                guest: false,
-                loggedInAt: new Date().toISOString()
-              });
+          if (!lm) {
+            showToast(data.error || 'Email not found in Admin Excel Roster.', true);
+            return;
+          }
+          let store = {};
+          try { store = JSON.parse(localStorage.getItem('aclc_local_students') || '{}'); } catch (e) {}
+          if (authMode === 'signup') {
+            if (store[email]) {
+              showToast('Account already registered. Please sign in instead.', true);
               return;
             }
-          } else {
-            showToast(data.error || 'Email not found in Admin Excel Roster.', true);
+            store[email] = { email, password, fullName: lm.fullName || fullName, studentId: lm.studentId || sid || '2026-00001', dept: dept || lm.course || 'BSIT' };
+            try { localStorage.setItem('aclc_local_students', JSON.stringify(store)); } catch (e) {}
+            saveSessionAndRedirect({ ...store[email], guest: false, loggedInAt: new Date().toISOString() });
+            return;
           }
+          const rec = store[email];
+          if (!rec) {
+            showToast('Account not signed up yet. Please switch to Sign Up first.', true);
+            return;
+          }
+          if (rec.password !== password) {
+            showToast('Invalid email or password.', true);
+            return;
+          }
+          saveSessionAndRedirect({
+            email,
+            fullName: rec.fullName || lm.fullName || email.split('@')[0],
+            studentId: rec.studentId || lm.studentId || '2026-00001',
+            dept: rec.dept || lm.course || 'BSIT',
+            guest: false,
+            loggedInAt: new Date().toISOString()
+          });
         } catch (err) {
           showToast('Unable to verify account right now.', true);
         } finally {

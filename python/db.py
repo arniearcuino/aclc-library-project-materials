@@ -360,13 +360,14 @@ class LibraryDB:
                 pass
 
         if mode == "signup":
-            _patch_roster({"password_hash": hash_password(password), "full_name": name})
+            if stored_hash:
+                return {"ok": False, "error": "Account already registered. Please sign in instead."}
+            _patch_roster({"password_hash": hash_password(password), "full_name": name, "course": course})
             return {"ok": True, "student": {"studentId": sid, "fullName": name, "email": clean_email, "dept": course}}
-        if stored_hash:
-            if not verify_password(password, stored_hash):
-                return {"ok": False, "error": "Invalid email or password."}
-        else:
-            _patch_roster({"password_hash": hash_password(password)})
+        if not stored_hash:
+            return {"ok": False, "error": "Account not signed up yet. Please switch to Sign Up first."}
+        if not verify_password(password, stored_hash):
+            return {"ok": False, "error": "Invalid email or password."}
         return {"ok": True, "student": {"studentId": sid, "fullName": str(row_d.get("full_name") or name), "email": clean_email, "dept": course}}
 
     def list_books(self) -> List[Dict[str, Any]]:
