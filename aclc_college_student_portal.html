@@ -853,6 +853,12 @@
     .btn-submit, .btn-guest { height: 40px !important; }
     .signup-extra[hidden] { display: none; }
     .signup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    /* Unified single-scroll split layout (eliminates double scrollbar on Sign up) */
+    html, body { height: auto !important; min-height: 100vh; overflow-y: auto !important; overflow-x: hidden !important; }
+    .page-wrapper, .portal-shell { height: auto !important; min-height: 100vh; overflow: visible !important; }
+    .split-body { height: auto !important; min-height: calc(100vh - 54px) !important; align-items: stretch !important; overflow: visible !important; }
+    .hero-panel { height: auto !important; min-height: 100% !important; }
+    .login-panel, .right-panel { height: auto !important; overflow: visible !important; }
   </style>
   <script src="config/env.js" onerror="void 0"></script>
   <script src="/env.js" onerror="void 0"></script>
