@@ -4,7 +4,7 @@
   <script>try{if(!localStorage.getItem("aclc_student_session"))window.location.replace("/login");}catch(e){window.location.replace("/login");}</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ACLC Student Resource Hub</title>
+  <title>AMA / ACLC Learning Commons</title>
   <link rel="icon" type="image/png" href="assets/aclc-favicon.png" />
 
   <!-- Google Fonts: Plus Jakarta Sans, Montserrat, Playfair Display -->
@@ -26,8 +26,8 @@
       --navy-btn: #5B4BDB;
       --navy-btn-hover: #4938CB;
       --crimson: #CF1D24;
-      --crimson-bright: #14B8A6;
-      --crimson-hover: #0A7567;
+      --crimson-bright: #E11D48;
+      --crimson-hover: #A8141A;
       --surface: #ffffff;
       --border-soft: #E4E1F7;
       --text-primary: #0B244C;
@@ -1980,8 +1980,8 @@
 
           <div class="student-dropdown" id="studentDropdown" role="menu">
             <button type="button" class="dropdown-item" data-profile="Student Profile" role="menuitem">Student Profile</button>
-            <button type="button" class="dropdown-item" data-profile="Borrowing History" role="menuitem">My Activity</button>
-            <button type="button" class="dropdown-item" data-profile="Library Card" role="menuitem">Student Resource Pass</button>
+            <button type="button" class="dropdown-item" data-profile="Borrowing History" role="menuitem">Borrowing History</button>
+            <button type="button" class="dropdown-item" data-profile="Library Card" role="menuitem">Library Card</button>
             <button type="button" class="dropdown-item" id="adminSettingsMenuItem" data-profile="Settings" role="menuitem" hidden>Settings</button>
           </div>
         </div>
@@ -2023,8 +2023,8 @@
               aria-label="Search learning resources"
             />
           </div>
-          <button type="submit" class="btn-search">Search Resources</button>
-          <button type="button" id="dashScanBtn" class="btn-search" style="background:transparent;color:#fff;border:1.5px solid #fff;">Scan Resource</button>
+          <button type="submit" class="btn-search">Search Catalog</button>
+          <button type="button" id="dashScanBtn" class="btn-search" style="background:transparent;color:#fff;border:1.5px solid #fff;">Scan Book</button>
         </form>
       </div>
 
@@ -2046,7 +2046,7 @@
           </svg>
         </div>
         <div class="kpi-info">
-          <span class="kpi-label">Checked Out</span>
+          <span class="kpi-label">Borrowed</span>
           <div class="kpi-value-row">
             <span class="kpi-value" id="borrowedKpiVal">2</span>
             <button type="button" class="kpi-due-link" id="dueSoonBtn">All on time</button>
@@ -2192,7 +2192,7 @@
 
       <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
         <input type="search" id="fullCatalogSearch" class="search-input" placeholder="Filter by resource, subject, or code..." style="background:#f8fafc;border:1px solid var(--border-soft);padding-left:14px;max-width:380px;flex:1;" aria-label="Filter resources">
-        <button type="button" id="catalogScanBtn" style="background:var(--navy-primary);color:#fff;border:none;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">Scan Resource</button>
+        <button type="button" id="catalogScanBtn" style="background:var(--navy-primary);color:#fff;border:none;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">Scan Book</button>
       </div>
 
       <div id="fullCatalogGrid" class="catalog-full-grid"></div>
@@ -2226,7 +2226,7 @@
       </div>
 
       <div style="margin-top:18px;">
-        <div style="font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--navy-primary);margin-bottom:10px;">Not Returned Yet (Checked Out)</div>
+        <div style="font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--navy-primary);margin-bottom:10px;">Not Returned Yet (Currently Borrowed)</div>
         <div id="activeLoansGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;"></div>
       </div>
 
@@ -3003,7 +3003,7 @@
 
       function openScannerModal() {
         const reservedOpts = borrowedCart.map((i, idx) => `<option value="${idx}">${i.bookTitle}</option>`).join('');
-        openModal('Scan Resource to Check Out', `
+        openModal('Scan Book to Borrow', `
           <div style="display:grid;gap:12px;">
             <p style="font-size:13px;color:var(--text-muted);">Scan a book barcode/ISBN or select a book from your Reserve Cart to check it out into <strong>Not Returned Yet</strong>.</p>
             <div>
@@ -3671,7 +3671,7 @@
                 bx += w + 1.5;
               }
             }
-            openModal('Student Resource Pass', `
+            openModal('Digital Library Card', `
               <div class="aclc-lib-card" id="printableLibraryCard">
                 <div class="aclc-lib-name">${activeStudent.fullName}</div>
                 <div class="aclc-lib-id">${sid}</div>
