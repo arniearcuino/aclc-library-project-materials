@@ -579,7 +579,7 @@ class LibraryDB:
                 raise
 
         reservation = next(
-            (item for item in self.list_reservations() if int(item["id"]) == reservation_id),
+            (item for item in self.list_reservations(student_id=normalized_student_id) if int(item["id"]) == reservation_id),
             None,
         )
         return {"ok": True, "created": created, "reservation": reservation}

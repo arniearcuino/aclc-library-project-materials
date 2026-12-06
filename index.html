@@ -2507,7 +2507,17 @@
         const requestOptions = options || {};
         const headers = { ...getStudentAuthHeaders(), ...(requestOptions.headers || {}) };
         if (requestOptions.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
-        const response = await fetch(`${API_BASE}${path}`, { ...requestOptions, headers });
+        const ac = requestOptions.signal ? null : new AbortController();
+        const timer = ac ? setTimeout(() => ac.abort(), 12000) : null;
+        let response;
+        try {
+          response = await fetch(`${API_BASE}${path}`, { ...requestOptions, headers, ...(ac ? { signal: ac.signal } : {}) });
+        } catch (err) {
+          if (err && err.name === 'AbortError') throw new Error('Request timed out. Please try again.');
+          throw err;
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
         let data;
         try {
           data = await response.json();
