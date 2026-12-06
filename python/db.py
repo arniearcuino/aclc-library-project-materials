@@ -154,6 +154,17 @@ class LibraryDB:
             )
             self._conn.commit()
 
+    def reset_activity_keep_books(self) -> None:
+        """Clear loans, reservations, fines, roster, and logs in Supabase while keeping catalog books intact."""
+        with self._lock:
+            self._conn.execute(
+                "TRUNCATE TABLE public.fines, public.fine_logs, public.reservations, public.loans, "
+                "public.members, public.calendar_events, public.notifications, public.scan_events, "
+                "public.student_roster RESTART IDENTITY CASCADE"
+            )
+            self._conn.execute("UPDATE public.books SET available = copies")
+            self._conn.commit()
+
     def _request_student_roster(self, method: str, payload: Optional[List[Dict[str, str]]] = None) -> List[Dict[str, Any]]:
         columns = "student_id,full_name,email,course,created_at,updated_at"
         query = urllib.parse.urlencode({"select": columns, "order": "student_id.asc"})
