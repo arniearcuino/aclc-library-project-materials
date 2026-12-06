@@ -903,7 +903,6 @@
     th { font-size: 12px; }
     /* Decluttered top-to-bottom hierarchy */
     .panel-note, .panel-desc, .panel-sub { display: none !important; }
-    #loadSampleBtn, [onclick*="loadSample"] { display: none !important; }
   </style>
 </head>
 <body>
@@ -1011,7 +1010,6 @@
         <div class="topbar-right">
           <span class="topbar-date tabular">December 6, 2026</span>
           <span class="topbar-sep topbar-date"></span>
-          <button id="sampleDataToggleBtn" class="btn btn-sm" onclick="toggleSampleData()">Load Sample Data</button>
         </div>
       </header>
 
@@ -1502,54 +1500,6 @@
       }
     }
 
-    // ==================== LOAD / CLEAR SAMPLE DATA ====================
-    function toggleSampleData() {
-      if (!state.sampleLoaded) {
-        state.catalog = [
-          { title: 'Introduction to Computing', author: 'J. Glenn Brookshear', category: 'BSIT / CS', isbn: '978-0-13-487546-0', copies: 5, available: 4 },
-          { title: 'Database Management Systems', author: 'Raghu Ramakrishnan', category: 'BSIT / CS', isbn: '978-0-07-246563-1', copies: 4, available: 3 },
-          { title: 'College Algebra', author: 'Ron Larson', category: 'Mathematics', isbn: '978-1-33-728229-1', copies: 6, available: 6 },
-          { title: 'Philippine History', author: 'Teodoro Agoncillo', category: 'General Ed', isbn: '978-9-71-871106-4', copies: 4, available: 3 }
-        ];
-        state.loans = [
-          { id: 'LN-1001', book: 'Introduction to Computing', isbn: '978-0-13-487546-0', studentId: '2024-00142', dueDate: '2026-12-13', status: 'Borrowed', fine: 0 },
-          { id: 'LN-1002', book: 'Philippine History', isbn: '978-9-71-871106-4', studentId: '2023-00088', dueDate: '2026-11-28', status: 'Overdue', fine: 150 },
-          { id: 'LN-1003', book: 'Database Management Systems', isbn: '978-0-07-246563-1', studentId: '2024-00188', dueDate: '2026-12-10', status: 'Borrowed', fine: 0 }
-        ];
-        state.reservations = [
-          { id: 'RES-1', book: 'College Algebra', isbn: '978-1-33-728229-1', studentId: '2024-00142', studentName: 'Juan Dela Cruz' },
-          { id: 'RES-2', book: 'Database Management Systems', isbn: '978-0-07-246563-1', studentId: '2023-00088', studentName: 'Mark Aquino' }
-        ];
-        state.roster = [
-          { studentId: '2024-00142', fullName: 'Juan Dela Cruz', email: 'j.delacruz@aclcormoc.edu.ph', course: 'BSIT', password: 'ACLC-2024-142' },
-          { studentId: '2023-00088', fullName: 'Mark Aquino', email: 'm.aquino@aclcormoc.edu.ph', course: 'BSCS', password: 'ACLC-2023-088' },
-          { studentId: '2024-00188', fullName: 'Elena Villanueva', email: 'e.villanueva@aclcormoc.edu.ph', course: 'BSIT', password: 'ACLC-2024-188' }
-        ];
-        state.sampleLoaded = true;
-        document.getElementById('sampleDataToggleBtn').textContent = 'Clear Data';
-        document.getElementById('rosterStatusBox').className = 'status-box ok';
-        document.getElementById('rosterStatusBox').textContent = `Loaded ${state.roster.length} student roster records.`;
-      } else {
-        state.catalog = [];
-        state.loans = [];
-        state.reservations = [];
-        state.roster = [];
-        state.lastCheckedStudentId = '';
-        state.sampleLoaded = false;
-        document.getElementById('sampleDataToggleBtn').textContent = 'Load Sample Data';
-        document.getElementById('fineStudentInput').value = '';
-        document.getElementById('fineStatusBox').className = 'status-box';
-        document.getElementById('fineStatusBox').textContent = 'Enter a Student ID to inspect unpaid fines and clearance status.';
-        document.getElementById('fineBreakdownWrap').style.display = 'none';
-        document.getElementById('scannerReadout').className = 'status-box';
-        document.getElementById('scannerReadout').textContent = 'Ready for barcode input.';
-        document.getElementById('rosterStatusBox').className = 'status-box';
-        document.getElementById('rosterStatusBox').textContent = 'No roster imported yet.';
-      }
-      renderAll();
-    }
-
-    // ==================== PANEL 1: RESERVATION QUEUE ====================
     function renderReservations() {
       const tbody = document.getElementById('resTableBody');
       if (!state.reservations.length) {
