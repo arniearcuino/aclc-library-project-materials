@@ -1677,8 +1677,11 @@
         return;
       }
 
+      const perBookCounts = {};
       tbody.innerHTML = state.reservations.map((r, idx) => {
-        const queueNum = idx + 1;
+        const bKey = String(r.book || '').trim().toLowerCase();
+        perBookCounts[bKey] = (perBookCounts[bKey] || 0) + 1;
+        const queueNum = Number(r.queuePosition) || perBookCounts[bKey];
         const unpaid = getStudentUnpaidFines(r.studentId);
         const hasFines = unpaid > 0;
         const canApprove = queueNum === 1 && !hasFines;
@@ -1710,8 +1713,11 @@
     }
 
     function approveReservation(idx) {
-      if (idx !== 0) return;
       const r = state.reservations[idx];
+      if (!r) return;
+      const bKey = String(r.book || '').trim().toLowerCase();
+      const firstIdxForBook = state.reservations.findIndex(item => String(item.book || '').trim().toLowerCase() === bKey);
+      if (firstIdxForBook !== idx) return;
       if (!r || getStudentUnpaidFines(r.studentId) > 0) return;
 
       // Decrement catalog availability if matched
@@ -2593,7 +2599,8 @@
               book: r.book_title || '',
               isbn: r.isbn || '',
               studentId: r.student_id || '',
-              studentName: r.requester_name || ''
+              studentName: r.requester_name || '',
+              queuePosition: r.queue_position
             }));
             if (typeof renderAll === 'function') renderAll();
           }
