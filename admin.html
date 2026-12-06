@@ -955,6 +955,7 @@
     .panel-head::after { content: '?'; width: 20px; height: 20px; border-radius: 50%; border: 1px solid #CBD5E1; color: #64748B; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
     .panel-subbar { display: none; padding: 12px 24px; background: #F8FAFC; border-bottom: 1px solid #DDE4ED; font-size: 13.5px; color: #475569; }
     .panel-subbar.open { display: block; }
+    .ledger-table td[colspan] { text-align: center !important; padding: 32px 16px !important; color: #64748B !important; }
   </style>
 </head>
 <body>
@@ -1313,8 +1314,8 @@
         <section id="panel-roster" class="panel">
           <div class="panel-head">
             <span class="panel-title">Import student roster</span>
-            <p style="font-size:14px;color:#64748B;margin-top:4px;font-weight:400;">Students can only sign up or sign in if they're on this list.</p>
           </div>
+          <div class="panel-subbar">Students can only sign up or sign in if they're on this list.</div>
           <div class="panel-body">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:14px;color:#334155;">
               <span>Columns: Student ID, Full Name, Email, Course, Password</span>
