@@ -1331,13 +1331,45 @@
           if (submitBtn) submitBtn.disabled = true;
           try {
             if (authMode === 'signup') {
+              let verifiedSid = sid;
+              let verifiedDept = dept;
+              // 1. Verify against backend/Supabase student_roster
+              try {
+                const vr = await fetch('/api/auth/verify-roster', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ email, fullName })
+                });
+                const vd = await vr.json().catch(() => ({}));
+                if (vr.status === 403 || vd.matched === false) {
+                  showToast(vd.error || 'Only students in the Admin Excel roster can sign up.', true);
+                  if (submitBtn) submitBtn.disabled = false;
+                  return;
+                }
+                if (vd.studentId) verifiedSid = vd.studentId;
+                if (vd.course) verifiedDept = vd.course;
+              } catch (e) {}
+              // 2. Also check localStorage aclc_student_roster if imported locally
+              try {
+                const lr = JSON.parse(localStorage.getItem('aclc_student_roster') || '[]');
+                if (Array.isArray(lr) && lr.length > 0) {
+                  const m = lr.find(r => String(r.email || '').trim().toLowerCase() === email);
+                  if (!m) {
+                    showToast('Email not found in Admin Excel Roster. Only enrolled students can sign up.', true);
+                    if (submitBtn) submitBtn.disabled = false;
+                    return;
+                  }
+                  if (m.studentId) verifiedSid = m.studentId;
+                  if (m.course) verifiedDept = m.course;
+                }
+              } catch (e) {}
               const res = await fetch(`${cfg.url}/auth/v1/signup`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', apikey: cfg.key },
                 body: JSON.stringify({
                   email,
                   password,
-                  data: { full_name: fullName, student_id: sid, dept: dept || 'BSIT' }
+                  data: { full_name: fullName, student_id: verifiedSid, dept: verifiedDept || 'BSIT' }
                 })
               });
               const data = await res.json();

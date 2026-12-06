@@ -919,6 +919,24 @@ def create_handler(
                     )
                 return self._send_png(png)
 
+            if path == "/api/auth/verify-roster":
+                if not db:
+                    return self._send_json({"ok": False, "error": "Database unavailable."}, status=503)
+                try:
+                    body = self._read_json_body()
+                except (ValueError, UnicodeDecodeError):
+                    return self._send_json({"ok": False, "error": "Invalid JSON body."}, status=400)
+                email_q = str(body.get("email") or "").strip().lower()
+                if not email_q:
+                    return self._send_json({"ok": False, "error": "Student email is required."}, status=400)
+                roster_rows = db.list_student_roster()
+                if roster_rows:
+                    match = next((r for r in roster_rows if str(r.get("email") or "").strip().lower() == email_q), None)
+                    if not match:
+                        return self._send_json({"ok": False, "matched": False, "error": "Email not found in Admin Excel Roster. Only enrolled students can sign up."}, status=403)
+                    return self._send_json({"ok": True, "matched": True, "studentId": match.get("student_id", ""), "course": match.get("course", "")})
+                return self._send_json({"ok": True, "matched": True, "empty_roster": True})
+
             if path == "/api/auth/login":
                 try:
                     body = self._read_json_body()
