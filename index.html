@@ -2951,21 +2951,19 @@
           showToast(`Removed "${book.title}" from Reserve Cart.`);
         }
 
-        // Sync with server in background without blocking or disabling the button
-        (async () => {
-          try {
-            if (wasHeld && existing) {
+        // Only cancel on server if user is releasing an already-submitted reservation
+        if (wasHeld && existing) {
+          (async () => {
+            try {
               await libraryApi('/api/reservations/cancel', {
                 method: 'POST',
                 body: JSON.stringify({ reservationId: existing.id, studentId: activeStudent.studentId })
               });
-            } else if (!wasHeld) {
-              await postStudentReservation(book);
+            } catch (err) {
+              console.warn('Background reservation cancel:', err && err.message ? err.message : err);
             }
-          } catch (err) {
-            console.warn('Background reservation sync:', err && err.message ? err.message : err);
-          }
-        })();
+          })();
+        }
       }
 
       async function reserveLocalCart(items) {

@@ -55,8 +55,9 @@ class SupabaseSqlConnection:
         if pragma:
             columns = self._COLUMNS.get(pragma.group(1).lower(), ())
             return SupabaseCursor({"rows": [{"name": name} for name in columns], "rowcount": len(columns)})
-        clean_sql = re.sub(r"^\s*BEGIN\s+IMMEDIATE\s*;?\s*$", "SELECT 1 WHERE FALSE", sql, flags=re.I)
-        clean_sql = re.sub(r"^\s*(COMMIT|ROLLBACK)\s*;?\s*$", "SELECT 1 WHERE FALSE", clean_sql, flags=re.I)
+        if re.fullmatch(r"\s*(BEGIN\s+IMMEDIATE|COMMIT|ROLLBACK)\s*;?\s*", sql, re.IGNORECASE):
+            return SupabaseCursor({"rows": [], "rowcount": 0})
+        clean_sql = sql
         body = json.dumps({"p_sql": clean_sql, "p_parameters": list(parameters or ())}).encode("utf-8")
         request = urllib.request.Request(
             f"{self.url}/rest/v1/rpc/execute_sql",
